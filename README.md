@@ -29,6 +29,18 @@ npm run dev -- --hostname 0.0.0.0
 Open http://localhost:3000. The system-admin entry point is not linked in public navigation; authorized administrators can use `/admin` directly.
 To test from another device on the same network, open the frontend using this computer's LAN IP (for example, `http://192.168.x.x:3000`). The frontend proxies API requests to `API_INTERNAL_URL`, so that value should be the backend API base URL as seen from the computer running Next.js, including `/api/v1` (by default, `http://localhost:8000/api/v1`).
 
+## Cloud deployment
+
+This repository is a monorepo; keep the frontend and backend folders together:
+
+- In Vercel, set the Root Directory to `apps/web`. Set `NEXT_PUBLIC_API_URL=/api/v1` and `API_INTERNAL_URL=https://<your-render-api-host>/api/v1`.
+- In Render, create a Blueprint from the repository root using `render.yaml`. The API and dispatch worker both use `backend` as their root directory. The API runs Alembic migrations before each deploy and exposes `/api/v1/health`.
+- When Render prompts for `DATABASE_URL`, use the Supabase PostgreSQL connection string with the `postgresql+psycopg://` driver prefix and TLS enabled (`sslmode=require`). Use a direct or session-pooler connection; the dispatch worker uses PostgreSQL session advisory locks, which transaction pooling does not preserve.
+- When prompted for `REDIS_URL`, provide a Redis-compatible service URL. Production authentication rate limiting uses Redis.
+
+The Render background worker requires a paid worker plan. It is required for offer expiration, dispatch timeouts, and reassignment. Render's local filesystem is ephemeral, so delivery proof uploads need durable storage before production use.
+Render defaults new web and worker services to paid compute plans, and the migration pre-deploy command is available only on paid plans. Review the plan and pricing in Render before creating the Blueprint.
+
 ## Database migrations
 
 Apply migrations before starting application processes:
