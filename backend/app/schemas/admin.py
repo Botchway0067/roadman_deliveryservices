@@ -1,0 +1,67 @@
+import uuid
+from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel
+
+from app.models.enums import UserRole, VendorCategory
+
+
+class AdminOverviewOut(BaseModel):
+    total_users: int
+    customers: int
+    vendors: int
+    riders: int
+    admins: int
+    total_orders: int
+    active_orders: int
+    delivered_orders: int
+    gross_sales_pesewas: int
+    active_vendors: int
+    available_riders: int
+
+
+class AdminUserOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    full_name: str
+    role: UserRole
+    is_active: bool
+    is_verified: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class AdminUserStatusUpdate(BaseModel):
+    is_active: bool
+
+
+class AdminVendorOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    category: VendorCategory
+    owner_name: str
+    is_active: bool
+    is_verified: bool
+    commission_rate: Decimal
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class AdminVendorVerificationUpdate(BaseModel):
+    is_verified: bool
+
+
+class AdminOrderOut(BaseModel):
+    id: uuid.UUID
+    status: str
+    customer_name: str
+    vendor_name: str
+    rider_name: str | None
+    total_pesewas: int
+    delivery_address: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

@@ -1,0 +1,67 @@
+from functools import lru_cache
+from urllib.parse import parse_qs, urlsplit
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    APP_NAME: str = "RoadMan Delivery"
+    ENV: str = "development"
+    DEBUG: bool = False
+    API_V1_PREFIX: str = "/api/v1"
+
+    JWT_SECRET: str = "change-me"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    DATABASE_URL: str = "postgresql+psycopg://roadman:roadman_dev_password@db:5432/roadman"
+    REDIS_URL: str = "redis://redis:6379/0"
+
+    CORS_ORIGINS: str = "http://localhost:3000"
+    AUTH_RATE_LIMIT_PER_MINUTE: int = 10
+    AUTH_MAX_FAILURES_PER_WINDOW: int = 8
+    AUTH_LOCKOUT_SECONDS: int = 900
+
+    ORDER_REQUEST_EXPIRY_MINUTES: int = 15
+    RIDER_SEARCH_RADIUS_KM: float = 10.0
+    RIDER_LOCATION_MAX_AGE_MINUTES: int = 5
+    DISPATCH_WORKER_INTERVAL_SECONDS: int = 5
+    DELIVERY_PROOF_DIR: str = "./private_delivery_proofs"
+    DELIVERY_PROOF_MAX_BYTES: int = 5_242_880
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENV.strip().lower() in {"production", "prod"}
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        if self.is_production:
+            if self.JWT_SECRET == "change-me" or len(self.JWT_SECRET) < 32:
+                raise ValueError("JWT_SECRET must be a unique value of at least 32 characters in production")
+            database_url = urlsplit(self.DATABASE_URL)
+            database_options = parse_qs(database_url.query)
+            if database_url.scheme not in {"postgresql", "postgresql+psycopg"}:
+                raise ValueError("DATABASE_URL must use PostgreSQL in production")
+            if database_options.get("sslmode", [""])[-1] == "disable":
+                raise ValueError("DATABASE_URL cannot disable TLS in production")
+            if self.DEBUG:
+                raise ValueError("DEBUG must be disabled in production")
+            if "*" in self.CORS_ORIGINS:
+                raise ValueError("CORS_ORIGINS cannot contain a wildcard in production")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

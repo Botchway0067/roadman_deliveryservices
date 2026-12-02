@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>freshly · delivery pro</title>
+  <!-- Lucide Icons (modern, clean SVG icons) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Font: Plus Jakarta Sans (modern, friendly) -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f9f6ff 0%, #f0ebff 100%);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: #1e1b2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* main app container – floating card look */
+    .app-container {
+      max-width: 430px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 48px;
+      box-shadow: 0 30px 60px -20px rgba(90, 40, 180, 0.25), 0 10px 30px -10px rgba(0, 0, 0, 0.08);
+      padding: 28px 24px 32px;
+      transition: transform 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(2px);
+    }
+
+    /* header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .greeting h2 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #4a1d9e, #b12d9b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+    }
+
+    .greeting p {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #7d6b91;
+      margin-top: 4px;
+    }
+
+    .avatar {
+      background: linear-gradient(145deg, #f0e9ff, #e2d4ff);
+      width: 56px;
+      height: 56px;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #6a3bc1;
+      box-shadow: 0 8px 18px -6px rgba(106, 59, 193, 0.2);
+      border: 2px solid #ffffff;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .avatar svg {
+      width: 28px;
+      height: 28px;
+      stroke-width: 1.8;
+    }
+
+    .avatar:hover {
+      background: #e5d6ff;
+      transform: scale(0.96);
+    }
+
+    /* search bar */
+    .search-bar {
+      background: #f5f2ff;
+      border-radius: 30px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 26px;
+      border: 1.5px solid #ece6ff;
+      transition: 0.2s;
+      box-shadow: 0 6px 12px -8px rgba(90, 40, 180, 0.15);
+    }
+
+    .search-bar svg {
+      color: #9a82c0;
+      width: 20px;
+      height: 20px;
+      stroke-width: 1.8;
+      flex-shrink: 0;
+    }
+
+    .search-bar input {
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 500;
+      font-size: 0.95rem;
+      width: 100%;
+      color: #221c35;
+    }
+
+    .search-bar input::placeholder {
+      color: #a38ec7;
+      font-weight: 400;
+    }
+
+    /* category pills */
+    .categories {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .categories::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill {
+      background: #ffffff;
+      border: 1.5px solid #ede7ff;
+      padding: 10px 20px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      color: #3c2e59;
+      box-shadow: 0 4px 8px -6px rgba(80, 40, 140, 0.08);
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .pill svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 1.8;
+      color: #a883f0;
+    }
+
+    .pill.active {
+      background: #7c4dff;
+      border-color: #7c4dff;
+      color: white;
+      box-shadow: 0 12px 18px -8px #7c4dff80;
+    }
+
+    .pill.active svg {
+      color: white;
+    }
+
+    .pill:not(.active):hover {
+      background: #faf7ff;
+      border-color: #cdb5ff;
+    }
+
+    /* section title */
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin: 22px 0 16px;
+    }
+
+    .section-title h3 {
+      font-weight: 700;
+      font-size: 1.3rem;
+      letter-spacing: -0.3px;
+      color: #1c1533;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title h3 svg {
+      width: 22px;
+      height: 22px;
+      stroke-width: 1.8;
+      color: #8a5cf0;
+    }
+
+    .section-title a {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #a07dde;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+
+    .section-title a:hover {
+      color: #7b4ed4;
+    }
+
+    /* featured cards – horizontal scroll */
+    .featured-scroll {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 6px 2px 18px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .featured-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .featured-card {
+      flex: 0 0 180px;
+      background: linear-gradient(145deg, #ffffff, #faf7ff);
+      border-radius: 28px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 16px 30px -16px rgba(107, 70, 193, 0.2);
+      border: 1px solid #f0eaff;
+      transition: all 0.25s;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .featured-card:hover {
+      transform: translateY(-6px);
+      border-color: #d9c6ff;
+      box-shadow: 0 24px 36px -16px #7c4dff60;
+    }
+
+    .card-badge {
+      background: #2ecc71;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 40px;
+      align-self: flex-start;
+      letter-spacing: 0.2px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 10px -6px #2ecc71;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-badge svg {
+      width: 12px;
+      height: 12px;
+      stroke-width: 2;
+    }
+
+    .featured-card .icon-big {
+      margin-bottom: 10px;
+      color: #8a5cf0;
+      filter: drop-shadow(0 6px 12px rgba(124, 77, 255, 0.15));
+    }
+
+    .featured-card .icon-big svg {
+      width: 42px;
+      height: 42px;
+      stroke-width: 1.6;
+    }
+
+    .featured-card h4 {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.3px;
+      margin-bottom: 4px;
+      color: #1e1530;
+    }
+
+    .featured-card .price {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #6a3bc1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .featured-card .price span {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #a68ec9;
+      text-decoration: line-through;
+      margin-left: 4px;
+    }
+
+    .delivery-time {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #9a7ed6;
+      background: #f2ecff;
+      padding: 4px 10px;
+      border-radius: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 10px;
+      letter-spacing: 0.2px;
+    }
+
+    .delivery-time svg {
+      width: 12px;
+      height: 12px;
+      stroke-width: 2;
+    }
+
+    /* restaurant list – vertical */
+    .restaurant-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .restaurant-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #ffffff;
+      padding: 14px 18px;
+      border-radius: 28px;
+      border: 1px solid #f2edff;
+      box-shadow: 0 8px 18px -12px rgba(90, 40, 150, 0.12);
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .restaurant-item:hover {
+      background: #fdfbff;
+      border-color: #dccdff;
+      box-shadow: 0 16px 24px -16px #8a5cf050;
+    }
+
+    .restaurant-icon {
+      background: linear-gradient(135deg, #f1e8ff, #e2d4ff);
+      width: 58px;
+      height: 58px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #7248c9;
+      flex-shrink: 0;
+    }
+
+    .restaurant-icon svg {
+      width: 30px;
+      height: 30px;
+      stroke-width: 1.6;
+    }
+
+    .restaurant-info {
+      flex: 1;
+    }
+
+    .restaurant-info h4 {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 5px;
+      color: #1c1533;
+    }
+
+    .restaurant-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #82749e;
+    }
+
+    .restaurant-meta .star {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .restaurant-meta .star svg {
+      width: 13px;
+      height: 13px;
+      fill: #f5b342;
+      stroke: #f5b342;
+      stroke-width: 1.5;
+      color: #f5b342;
+    }
+
+    .restaurant-meta .dot {
+      width: 4px;
+      height: 4px;
+      background: #cfc1e8;
+      border-radius: 50%;
+    }
+
+    .restaurant-delivery {
+      font-weight: 700;
+      font-size: 0.8rem;
+      background: #f3eeff;
+      padding: 6px 12px;
+      border-radius: 40px;
+      color: #6a3bc1;
+      white-space: nowrap;
+    }
+
+    /* bottom promo banner */
+    .promo-banner {
+      margin-top: 28px;
+      background: linear-gradient(120deg, #6f3dda, #b53cb3);
+      border-radius: 30px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: white;
+      box-shadow: 0 24px 36px -16px #7c4dffb0;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .promo-banner:hover {
+      transform: scale(1.01);
+      box-shadow: 0 30px 40px -14px #7c4dffd0;
+    }
+
+    .promo-text h4 {
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.4px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .promo-text h4 svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 2;
+    }
+
+    .promo-text p {
+      font-size: 0.8rem;
+      opacity: 0.9;
+      font-weight: 500;
+    }
+
+    .promo-badge {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(4px);
+      border-radius: 40px;
+      padding: 12px 18px;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .promo-badge svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2;
+    }
+
+    /* utility */
+    .mt-2 {
+      margin-top: 8px;
+    }
+
+    /* subtle divider */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #dcd0ff, transparent);
+      margin: 18px 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- HEADER -->
+    <div class="header">
+      <div class="greeting">
+        <h2>Hey, Maya</h2>
+        <p>What’s delicious today?</p>
+      </div>
+      <div class="avatar">
+        <i data-lucide="user-round"></i>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-bar">
+      <i data-lucide="search"></i>
+      <input type="text" placeholder="Sushi, burger, poke bowl...">
+    </div>
+
+    <!-- CATEGORY PILLS -->
+    <div class="categories">
+      <div class="pill active"><i data-lucide="flame"></i> Popular</div>
+      <div class="pill"><i data-lucide="pizza"></i> Pizza</div>
+      <div class="pill"><i data-lucide="sandwich"></i> Burger</div>
+      <div class="pill"><i data-lucide="fish"></i> Sushi</div>
+      <div class="pill"><i data-lucide="leaf"></i> Vegan</div>
+    </div>
+
+    <!-- FEATURED / "SUPER" SECTION -->
+    <div class="section-title">
+      <h3><i data-lucide="sparkles"></i> Today's super picks</h3>
+      <a href="#">See all</a>
+    </div>
+
+    <div class="featured-scroll">
+      <!-- card 1 -->
+      <div class="featured-card">
+        <div class="card-badge"><i data-lucide="flame"></i> 25% off</div>
+        <div class="icon-big"><i data-lucide="drumstick"></i></div>
+        <h4>Crispy Chicken</h4>
+        <div class="price">$12.90 <span>$17.20</span></div>
+        <div class="delivery-time"><i data-lucide="clock"></i> 20–30 min</div>
+      </div>
+      <!-- card 2 -->
+      <div class="featured-card">
+        <div class="card-badge" style="background: #ff7b4a;"><i data-lucide="star"></i> new</div>
+        <div class="icon-big"><i data-lucide="bowl-food"></i></div>
+        <h4>Salmon Poke</h4>
+        <div class="price">$14.50 <span>$18.90</span></div>
+        <div class="delivery-time"><i data-lucide="clock"></i> 15–25 min</div>
+      </div>
+      <!-- card 3 -->
+      <div class="featured-card">
+        <div class="card-badge" style="background: #4a8cff;"><i data-lucide="trending-up"></i> bestseller</div>
+        <div class="icon-big"><i data-lucide="coffee"></i></div>
+        <h4>Iced Latte</h4>
+        <div class="price">$5.20 <span>$7.00</span></div>
+        <div class="delivery-time"><i data-lucide="clock"></i> 10–15 min</div>
+      </div>
+      <!-- card 4 -->
+      <div class="featured-card">
+        <div class="card-badge" style="background: #9b6dff;"><i data-lucide="heart"></i> popular</div>
+        <div class="icon-big"><i data-lucide="utensils"></i></div>
+        <h4>Truffle Pasta</h4>
+        <div class="price">$16.80 <span>$21.50</span></div>
+        <div class="delivery-time"><i data-lucide="clock"></i> 25–35 min</div>
+      </div>
+    </div>
+
+    <!-- RESTAURANT LIST (VERTICAL) -->
+    <div class="section-title">
+      <h3><i data-lucide="store"></i> Near you · fast delivery</h3>
+      <a href="#">View all</a>
+    </div>
+
+    <div class="restaurant-list">
+      <!-- item 1 -->
+      <div class="restaurant-item">
+        <div class="restaurant-icon">
+          <i data-lucide="pizza"></i>
+        </div>
+        <div class="restaurant-info">
+          <h4>Pizza Fusion</h4>
+          <div class="restaurant-meta">
+            <span class="star"><i data-lucide="star"></i>4.8</span>
+            <span class="dot"></span>
+            <span>Italian · $$</span>
+          </div>
+        </div>
+        <div class="restaurant-delivery">20–30'</div>
+      </div>
+
+      <!-- item 2 -->
+      <div class="restaurant-item">
+        <div class="restaurant-icon">
+          <i data-lucide="fish"></i>
+        </div>
+        <div class="restaurant-info">
+          <h4>Sushi Zen</h4>
+          <div class="restaurant-meta">
+            <span class="star"><i data-lucide="star"></i>4.9</span>
+            <span class="dot"></span>
+            <span>Japanese · $$$</span>
+          </div>
+        </div>
+        <div class="restaurant-delivery">15–25'</div>
+      </div>
+
+      <!-- item 3 -->
+      <div class="restaurant-item">
+        <div class="restaurant-icon">
+          <i data-lucide="sandwich"></i>
+        </div>
+        <div class="restaurant-info">
+          <h4>Smash & Co.</h4>
+          <div class="restaurant-meta">
+            <span class="star"><i data-lucide="star"></i>4.7</span>
+            <span class="dot"></span>
+            <span>Burgers · $$</span>
+          </div>
+        </div>
+        <div class="restaurant-delivery">10–20'</div>
+      </div>
+
+      <!-- item 4 (extra for richness) -->
+      <div class="restaurant-item">
+        <div class="restaurant-icon">
+          <i data-lucide="leaf"></i>
+        </div>
+        <div class="restaurant-info">
+          <h4>Green & Grain</h4>
+          <div class="restaurant-meta">
+            <span class="star"><i data-lucide="star"></i>4.6</span>
+            <span class="dot"></span>
+            <span>Vegan · $$</span>
+          </div>
+        </div>
+        <div class="restaurant-delivery">20–30'</div>
+      </div>
+    </div>
+
+    <!-- PROMO BANNER – super attractive -->
+    <div class="promo-banner">
+      <div class="promo-text">
+        <h4><i data-lucide="gift"></i> 50% OFF</h4>
+        <p>first order + free delivery</p>
+      </div>
+      <div class="promo-badge">
+        <i data-lucide="tag"></i> FRESH50
+      </div>
+    </div>
+
+    <!-- subtle bottom padding -->
+    <div style="height: 4px;"></div>
+  </div>
+
+  <!-- Initialize Lucide icons -->
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>

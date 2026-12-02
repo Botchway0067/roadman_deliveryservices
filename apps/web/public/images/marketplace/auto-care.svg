@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Auto care and mechanics</title>
+  <desc id="desc">An illustrated car with a service wrench</desc>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eaf2fb"/><stop offset="1" stop-color="#e9f5ef"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="680" cy="110" r="140" fill="#cbdfff" opacity=".65"/>
+  <circle cx="100" cy="510" r="150" fill="#bcecdf" opacity=".55"/>
+  <ellipse cx="400" cy="484" rx="255" ry="40" fill="#2563a9" opacity=".12"/>
+  <path d="M195 337l45-104c12-28 38-46 69-46h182c31 0 57 18 69 46l45 104v101H195z" fill="#fff" stroke="#2563a9" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M264 238h272l32 75H232z" fill="#dbeafe" stroke="#2563a9" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M400 239v74" stroke="#2563a9" stroke-width="10"/>
+  <circle cx="286" cy="436" r="55" fill="#374151"/>
+  <circle cx="286" cy="436" r="24" fill="#dbeafe"/>
+  <circle cx="514" cy="436" r="55" fill="#374151"/>
+  <circle cx="514" cy="436" r="24" fill="#dbeafe"/>
+  <path d="M223 351h54M523 351h54" stroke="#f3c969" stroke-width="18" stroke-linecap="round"/>
+  <path d="M625 104l-83 83c-20 20-20 52 0 72s52 20 72 0l83-83-38-38-83 83 38 38 83-83z" fill="#f7f8f4" stroke="#087f5b" stroke-width="11" stroke-linejoin="round"/>
+  <circle cx="615" cy="114" r="20" fill="#087f5b"/>
+</svg>

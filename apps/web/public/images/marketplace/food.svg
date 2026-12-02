@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Local food and drinks</title>
+  <desc id="desc">An illustrated takeaway meal with a drink</desc>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5e6"/><stop offset="1" stop-color="#e9f5ef"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="680" cy="90" r="130" fill="#f3c969" opacity=".42"/>
+  <circle cx="100" cy="530" r="170" fill="#bcecdf" opacity=".5"/>
+  <ellipse cx="405" cy="493" rx="235" ry="38" fill="#087f5b" opacity=".12"/>
+  <path d="M238 260h330l-35 220H273z" fill="#fff" stroke="#087f5b" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M285 267c5-105 128-105 137 0" fill="none" stroke="#087f5b" stroke-width="12" stroke-linecap="round"/>
+  <path d="M305 319h190" stroke="#dcebe2" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="344" cy="388" r="43" fill="#ffb27d"/>
+  <path d="M316 377c35 12 58 2 70-19" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <path d="M420 348c55-15 91 9 91 50s-36 67-91 52z" fill="#8ed9c8"/>
+  <path d="M431 359l53 76M414 388l72 35" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".85"/>
+  <path d="M584 286h72l-9 162h-54z" fill="#fff" stroke="#087f5b" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M601 285l12-74h34l12 74" fill="#f7f8f4" stroke="#087f5b" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M606 350h49" stroke="#b86f16" stroke-width="18" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,52 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+!.env.local.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.local.example
+
+# Dependencies and generated output
+**/node_modules/
+**/.next/
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.tsbuildinfo
+**/next-env.d.ts
+apps/web/.vercel/
+apps/web/AGENTS.md
+apps/web/.git-preserved/
+
+# Databases, local uploads, and backups
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.bak
+backend/private_delivery_proofs/
+supabase/credential.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+postgres_data/
+redis_data/

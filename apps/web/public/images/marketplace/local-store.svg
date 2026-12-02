@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Local store essentials</title>
+  <desc id="desc">An illustrated shopping bag filled with household essentials</desc>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff6df"/><stop offset="1" stop-color="#e9f5ef"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="690" cy="95" r="130" fill="#f3c969" opacity=".45"/>
+  <circle cx="98" cy="510" r="155" fill="#bcecdf" opacity=".45"/>
+  <ellipse cx="402" cy="498" rx="230" ry="36" fill="#9a6700" opacity=".12"/>
+  <path d="M231 246h340l-28 244H259z" fill="#fff" stroke="#9a6116" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M310 256c0-116 178-116 178 0" fill="none" stroke="#9a6116" stroke-width="14" stroke-linecap="round"/>
+  <path d="M290 211l53-109 69 99z" fill="#7fc8ae" stroke="#087f5b" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M343 102v108" stroke="#087f5b" stroke-width="9" stroke-linecap="round"/>
+  <rect x="402" y="99" width="82" height="144" rx="16" fill="#ffb27d" stroke="#b86f16" stroke-width="9"/>
+  <path d="M423 99V66h40v33" fill="#fff" stroke="#b86f16" stroke-width="9"/>
+  <rect x="505" y="157" width="72" height="88" rx="12" fill="#e9f5ef" stroke="#087f5b" stroke-width="9"/>
+  <circle cx="326" cy="371" r="49" fill="#fff4d8"/>
+  <path d="M326 337v68M292 371h68" stroke="#9a6116" stroke-width="15" stroke-linecap="round"/>
+  <path d="M405 336h108M389 386h139" stroke="#eee3c5" stroke-width="15" stroke-linecap="round"/>
+</svg>

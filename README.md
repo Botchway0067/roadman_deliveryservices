@@ -1,0 +1,119 @@
+# roadman_deliveryservices
+
+RoadMan is a proximity-based local-commerce marketplace for customers, vendors, delivery partners, and system administrators.
+
+## Local quickstart
+
+Prerequisites: Docker Desktop, Node.js 20 or newer, and npm.
+
+```powershell
+cd D:\deliveryApp
+Copy-Item .env.example .env
+docker compose up -d --build
+```
+
+The `migrate` service applies Alembic migrations before the API and dispatch worker start. The worker is required for offer expiration, radius expansion, reassignment, and dispatch timeouts.
+
+- API health: http://localhost:8000/api/v1/health
+- API docs in development: http://localhost:8000/docs
+
+Run the web application separately:
+
+```powershell
+cd apps/web
+Copy-Item .env.local.example .env.local
+npm install
+npm run dev -- --hostname 0.0.0.0
+```
+
+Open http://localhost:3000. The system-admin entry point is not linked in public navigation; authorized administrators can use `/admin` directly.
+To test from another device on the same network, open the frontend using this computer's LAN IP (for example, `http://192.168.x.x:3000`). The frontend proxies API requests to `API_INTERNAL_URL`, so that value should be the backend API base URL as seen from the computer running Next.js, including `/api/v1` (by default, `http://localhost:8000/api/v1`).
+
+## Database migrations
+
+Apply migrations before starting application processes:
+
+```powershell
+docker compose run --rm migrate
+alembic -c backend/alembic.ini current
+```
+
+For a local backend virtual environment:
+
+```powershell
+cd backend
+.venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe -m alembic current
+```
+
+Back up the database before upgrading an existing environment. Phase 1 configuration repairs are additive and preserve existing users, vendors, products, and orders.
+The optional demo seeder requires a private `ROADMAN_SEED_PASSWORD` environment variable. Do not commit the value or seed demo accounts in production.
+
+## Phase 1 delivery operations
+
+Delivery pricing, eligibility, search zones, offer waves, timeouts, ranking weights, priorities, and location freshness are database-backed and versioned. Authorized administrators manage them at `/admin/delivery`.
+
+- Quotes are server-issued and expire. Orders bind to a quote and retain immutable money and configuration snapshots.
+- Direct orders go to the selected vendor. Broadcast requests notify active vendors in the matching category; vendor acceptance creates a final quote, and only customer confirmation creates the order and reserves stock.
+- Delivery partners receive targeted offers ranked from the vendor pickup location. Exact addresses and operational notes are disclosed only after assignment.
+- Phase 1 permits one active job per partner. Acceptance and dispatch transitions use backend transactions and row locking; PostgreSQL is the production database.
+- Customer delivery PINs are six digits, stored as HMAC-SHA256 hashes, expire according to policy, and lock after five incorrect attempts.
+- Delivery tracking uses authenticated polling. Partners update their operational location explicitly; RoadMan does not continuously watch GPS location.
+
+Useful checks:
+
+```powershell
+docker compose logs -f dispatch-worker
+docker compose logs -f api
+docker compose ps
+```
+
+If a ready order is not receiving offers, confirm that dispatch is enabled, an approved partner has the matching active mode and capabilities, the partner is available with no active job, and the stored location is within the configured freshness window.
+
+## Delivery proof storage
+
+Proof images are validated as JPEG, PNG, or WebP, size-limited, stored outside the public web root, and downloaded only through an authenticated API. The API and worker share the `delivery_proofs` Docker volume.
+
+`DELIVERY_PROOF_DIR` defaults to `./private_delivery_proofs` locally and `/app/private_delivery_proofs` in the example container environment. Back up this private directory together with the database. Local filesystem storage is suitable for a single instance only; multi-instance or managed production deployment requires durable private object storage and a storage adapter before launch.
+
+## External integration boundaries
+
+Phase 1 does not claim capabilities that are not implemented:
+
+- No SMS, email, push, or external notification provider is connected; clients poll for request, offer, and tracking changes.
+- No payment-provider webhook or payout settlement integration is added. Existing payment workflows remain unchanged, and recorded partner compensation is not represented as a verified payout.
+- No continuous location tracking, WebSocket channel, or public proof URL is exposed.
+
+## Tests
+
+```powershell
+cd backend
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+```powershell
+cd apps/web
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+The SQLite suite verifies application behavior and migration compatibility. Before production, also run the simultaneous-acceptance test against a dedicated PostgreSQL test database; it creates and removes an isolated schema without touching existing application tables.
+
+```powershell
+cd backend
+$env:ROADMAN_TEST_POSTGRES_URL="postgresql+psycopg://roadman_test:your_test_password@localhost:5432/roadman_test"
+.venv\Scripts\python.exe -m unittest discover -s tests -p test_phase1_regressions.py -v
+Remove-Item Env:\ROADMAN_TEST_POSTGRES_URL
+```
+
+The PostgreSQL test is skipped when `ROADMAN_TEST_POSTGRES_URL` is absent. SQLite does not provide PostgreSQL row-lock semantics, so a skipped PostgreSQL test is not production concurrency verification.
+
+## Production checklist
+
+- Set `ENV=production`, `DEBUG=false`, a unique `JWT_SECRET` of at least 32 characters, PostgreSQL with TLS, and explicit CORS origins.
+- Use a managed process for the API without `--reload` and run at least one dispatch worker.
+- Apply migrations as a controlled release step and retain a verified database backup.
+- Move proof files to durable private object storage before running multiple API instances.
+- Configure real notification, payment verification, and payout providers when those capabilities are launched.
+- Restrict database, proof-volume, secret, and administrator access; monitor API and worker logs.
