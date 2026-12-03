@@ -125,7 +125,7 @@ export function productMetadata(product: MarketplaceProduct): Metadata {
     `Order ${product.name} from ${product.vendor_name} on RoadMan Delivery in Accra.`;
   const image = product.image_url?.startsWith("http")
     ? product.image_url
-    : absoluteUrl(product.image_url || "/images/marketplace/food.svg");
+    : absoluteUrl(product.image_url || "/images/marketplace/food.webp");
 
   return pageMetadata({
     title,
@@ -200,7 +200,7 @@ export function productJsonLd(product: MarketplaceProduct) {
     image:
       product.image_url && product.image_url.startsWith("http")
         ? product.image_url
-        : absoluteUrl(product.image_url || "/images/marketplace/food.svg"),
+        : absoluteUrl(product.image_url || "/images/marketplace/food.webp"),
     sku: product.id,
     url: absoluteUrl(productPath(product)),
     brand: { "@type": "Brand", name: product.vendor_name },

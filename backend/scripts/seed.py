@@ -82,7 +82,7 @@ VENDORS = [
         "slug": "accra-care-pharmacy",
         "category": VendorCategory.PHARMACY.value,
         "description": "Everyday health and wellness essentials. Follow product labels and pharmacist guidance.",
-        "image_url": "/images/marketplace/pharmacy.svg",
+        "image_url": "/images/marketplace/pharmacy.webp",
         "address": "Osu, Accra, Ghana",
         "products": [
             {
@@ -91,7 +91,7 @@ VENDORS = [
                 "description": "Sealed over-the-counter pain relief pack. Follow the label and advice from a qualified pharmacist.",
                 "category": "Pain relief",
                 "price_pesewas": 1500,
-                "image_url": "/images/marketplace/pharmacy.svg",
+                "image_url": "/images/marketplace/pharmacy.webp",
             },
             {
                 "name": "Hand Sanitiser — 250ml",
@@ -99,7 +99,7 @@ VENDORS = [
                 "description": "A convenient bottle for everyday hand hygiene at home or on the move.",
                 "category": "Hygiene",
                 "price_pesewas": 1800,
-                "image_url": "/images/marketplace/pharmacy.svg",
+                "image_url": "/images/marketplace/pharmacy.webp",
             },
             {
                 "name": "Vitamin C 1000mg — 30 tablets",
@@ -107,7 +107,7 @@ VENDORS = [
                 "description": "A sealed daily wellness supplement. Not a substitute for a balanced diet.",
                 "category": "Wellness",
                 "price_pesewas": 4500,
-                "image_url": "/images/marketplace/pharmacy.svg",
+                "image_url": "/images/marketplace/pharmacy.webp",
             },
             {
                 "name": "Compact First Aid Kit",
@@ -115,7 +115,7 @@ VENDORS = [
                 "description": "Basic dressings and supplies for a home, office or travel first aid kit.",
                 "category": "First aid",
                 "price_pesewas": 6500,
-                "image_url": "/images/marketplace/pharmacy.svg",
+                "image_url": "/images/marketplace/pharmacy.webp",
             },
         ],
     },
@@ -126,7 +126,7 @@ VENDORS = [
         "slug": "neon-local-store",
         "category": VendorCategory.LOCAL_STORE.value,
         "description": "Everyday groceries, household goods and small essentials from your neighbourhood store.",
-        "image_url": "/images/marketplace/local-store.svg",
+        "image_url": "/images/marketplace/local-store.webp",
         "address": "Madina, Accra, Ghana",
         "products": [
             {
@@ -135,7 +135,7 @@ VENDORS = [
                 "description": "Everyday laundry detergent for regular washes and family households.",
                 "category": "Household",
                 "price_pesewas": 3200,
-                "image_url": "/images/marketplace/local-store.svg",
+                "image_url": "/images/marketplace/local-store.webp",
             },
             {
                 "name": "Bottled Water — 1.5L",
@@ -143,7 +143,7 @@ VENDORS = [
                 "description": "A sealed single bottle for home, work or an event.",
                 "category": "Drinks",
                 "price_pesewas": 800,
-                "image_url": "/images/marketplace/local-store.svg",
+                "image_url": "/images/marketplace/local-store.webp",
             },
             {
                 "name": "Long Grain Rice — 5kg",
@@ -151,7 +151,7 @@ VENDORS = [
                 "description": "A five kilogram bag of everyday long grain rice.",
                 "category": "Groceries",
                 "price_pesewas": 7800,
-                "image_url": "/images/marketplace/local-store.svg",
+                "image_url": "/images/marketplace/local-store.webp",
             },
             {
                 "name": "USB-C Charging Cable — 1m",
@@ -159,7 +159,7 @@ VENDORS = [
                 "description": "A one metre USB-C charging and data cable for compatible devices.",
                 "category": "Electronics",
                 "price_pesewas": 1200,
-                "image_url": "/images/marketplace/local-store.svg",
+                "image_url": "/images/marketplace/local-store.webp",
             },
         ],
     },
@@ -170,7 +170,7 @@ VENDORS = [
         "slug": "axis-auto-care",
         "category": VendorCategory.AUTO_CARE.value,
         "description": "Priced vehicle-care services. The provider confirms timing, location and access details after you order.",
-        "image_url": "/images/marketplace/auto-care.svg",
+        "image_url": "/images/marketplace/auto-care.webp",
         "address": "Dzorwulu, Accra, Ghana",
         "products": [
             {
@@ -179,7 +179,7 @@ VENDORS = [
                 "description": "A visual check of lights, tyres, fluid levels and obvious warning signs. Findings are shared after the visit.",
                 "category": "Inspection",
                 "price_pesewas": 12000,
-                "image_url": "/images/marketplace/auto-care.svg",
+                "image_url": "/images/marketplace/auto-care.webp",
             },
             {
                 "name": "Battery Test & Terminal Cleaning",
@@ -187,7 +187,7 @@ VENDORS = [
                 "description": "Battery condition testing and terminal cleaning. Any replacement parts are discussed separately before work.",
                 "category": "Battery",
                 "price_pesewas": 8000,
-                "image_url": "/images/marketplace/auto-care.svg",
+                "image_url": "/images/marketplace/auto-care.webp",
             },
             {
                 "name": "Tyre Pressure Check",
@@ -195,7 +195,7 @@ VENDORS = [
                 "description": "Pressure checks for four tyres, with adjustments where the existing tyre and valve allow.",
                 "category": "Tyres",
                 "price_pesewas": 3000,
-                "image_url": "/images/marketplace/auto-care.svg",
+                "image_url": "/images/marketplace/auto-care.webp",
             },
             {
                 "name": "Coolant Level Check & Top-up",
@@ -203,7 +203,7 @@ VENDORS = [
                 "description": "Coolant level inspection and a basic top-up using compatible coolant. Leak repairs are quoted separately.",
                 "category": "Cooling",
                 "price_pesewas": 6000,
-                "image_url": "/images/marketplace/auto-care.svg",
+                "image_url": "/images/marketplace/auto-care.webp",
             },
         ],
     },

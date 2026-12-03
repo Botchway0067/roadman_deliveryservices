@@ -16,10 +16,10 @@ const CATEGORY_ICONS: Record<VendorCategory, LucideIcon> = {
 };
 
 const CATEGORY_ART: Record<VendorCategory, string> = {
-  food: "/images/marketplace/food.svg",
-  pharmacy: "/images/marketplace/pharmacy.svg",
-  local_store: "/images/marketplace/local-store.svg",
-  auto_care: "/images/marketplace/auto-care.svg",
+  food: "/images/marketplace/food.webp",
+  pharmacy: "/images/marketplace/pharmacy.webp",
+  local_store: "/images/marketplace/local-store.webp",
+  auto_care: "/images/marketplace/auto-care.webp",
 };
 
 const PORTALS = [
@@ -67,7 +67,7 @@ export default async function HomePage() {
           </div>
         </div>
         <div className="home-hero-visual">
-          <img src="/images/marketplace/marketplace-hero.svg" alt="Local food, pharmacy, store goods and auto care available on RoadMan" fetchPriority="high" />
+          <img src="/images/marketplace/hero-rider.webp" alt="Delivery rider with a thermal backpack and a bag of local groceries in an Accra neighborhood" fetchPriority="high" width={1200} height={900} />
         </div>
       </section>
 
