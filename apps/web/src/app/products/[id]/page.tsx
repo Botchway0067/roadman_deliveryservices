@@ -6,7 +6,7 @@ import { CustomerShell } from "@/components/CustomerShell";
 import { ProductPurchasePanel } from "@/components/ProductPurchasePanel";
 import { getProduct } from "@/lib/marketplace-server";
 import { productImageUrl, vendorCategoryLabel } from "@/lib/marketplace";
-import { breadcrumbJsonLd, productJsonLd, productMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, productJsonLd, productMetadata, serializeJsonLd } from "@/lib/seo";
 
 type ProductPageProps = { params: Promise<{ id: string }> };
 
@@ -24,8 +24,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   return (
     <CustomerShell>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product)) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd(product)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd(product)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd(product)) }} />
       <section className="product-detail-page">
         <nav aria-label="Breadcrumb" className="product-breadcrumb">
           <Link href="/order"><ArrowLeft size={14} /> Marketplace</Link>

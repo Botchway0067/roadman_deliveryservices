@@ -22,6 +22,7 @@ from app.schemas.admin import (
     AdminUserOut,
     AdminUserStatusUpdate,
     AdminVendorOut,
+    AdminVendorStatusUpdate,
     AdminVendorVerificationUpdate,
 )
 from app.schemas.delivery import (
@@ -357,6 +358,37 @@ def update_admin_vendor_verification(
     if not vendor:
         raise HTTPException(status_code=404, detail="Vendor not found")
     vendor.is_verified = payload.is_verified
+    db.add(AdminAuditLog(
+        actor_id=current_user.id,
+        action="vendor.verification",
+        entity_type="vendor",
+        entity_id=vendor.id,
+        details={"is_verified": payload.is_verified, "note": payload.note},
+    ))
+    db.commit()
+    return _vendor_to_out(db, vendor)
+
+
+@router.patch("/vendors/{vendor_id}/status", response_model=AdminVendorOut)
+def update_admin_vendor_status(
+    vendor_id: uuid.UUID,
+    payload: AdminVendorStatusUpdate,
+    current_user: Annotated[User, ADMIN_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict:
+    vendor = db.get(Vendor, vendor_id)
+    if not vendor:
+        raise HTTPException(status_code=404, detail="Vendor not found")
+    vendor.is_active = payload.is_active
+    if not payload.is_active:
+        vendor.is_verified = False
+    db.add(AdminAuditLog(
+        actor_id=current_user.id,
+        action="vendor.status",
+        entity_type="vendor",
+        entity_id=vendor.id,
+        details={"is_active": payload.is_active, "note": payload.note},
+    ))
     db.commit()
     return _vendor_to_out(db, vendor)
 

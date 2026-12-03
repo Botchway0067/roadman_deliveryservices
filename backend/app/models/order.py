@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
-from app.models.enums import DeliveryMode, DeliveryPriority, DispatchStatus, OrderStatus
+from app.models.enums import DeliveryMode, DeliveryPriority, DispatchStatus, OrderStatus, PaymentMethod
 
 
 class Order(UUIDMixin, TimestampMixin, Base):
@@ -38,6 +38,12 @@ class Order(UUIDMixin, TimestampMixin, Base):
 
     status: Mapped[OrderStatus] = mapped_column(
         Enum(OrderStatus, name="order_status"), default=OrderStatus.PLACED, nullable=False, index=True
+    )
+    payment_method: Mapped[PaymentMethod] = mapped_column(
+        Enum(PaymentMethod, name="payment_method"),
+        default=PaymentMethod.CASH,
+        server_default=PaymentMethod.CASH.name,
+        nullable=False,
     )
 
     # all money in pesewas
@@ -110,6 +116,7 @@ class Order(UUIDMixin, TimestampMixin, Base):
 
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
     vendor = relationship("Vendor")
+    customer = relationship("User", foreign_keys=[customer_id])
     status_history = relationship(
         "OrderStatusHistory", back_populates="order", cascade="all, delete-orphan",
         order_by="OrderStatusHistory.created_at",

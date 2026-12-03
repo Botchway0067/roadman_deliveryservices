@@ -11,23 +11,33 @@ envVarGroups:
         sync: false
       - key: REDIS_URL
         sync: false
+      - key: CORS_ORIGINS
+        value: https://roadmandelivery.vercel.app
 
 services:
   - type: web
     name: roadman-api
     runtime: python
     rootDir: backend
+    plan: starter
     buildCommand: pip install -r requirements.txt
     preDeployCommand: alembic upgrade head
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/v1/health
+    disk:
+      name: delivery-proofs
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - fromGroup: roadman-production
+      - key: DELIVERY_PROOF_DIR
+        value: /var/data/proofs
 
   - type: worker
     name: roadman-dispatch-worker
     runtime: python
     rootDir: backend
+    plan: starter
     buildCommand: pip install -r requirements.txt
     startCommand: python -m app.worker.dispatch_worker
     envVars:

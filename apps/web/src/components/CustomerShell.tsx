@@ -48,7 +48,11 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} RoadMan Delivery. Built for local life.</span>
-          <span>Food · Pharmacy · Local store · Auto care</span>
+          <nav aria-label="Legal and support" className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/help">Help</Link>
+          </nav>
         </div>
       </footer>
     </div>

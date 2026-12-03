@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "RoadMan",
+    "slug": "roadman",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "roadman",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F6F8F4",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.roadman.delivery",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "RoadMan uses your location only when you choose to share it for nearby delivery offers.",
+        "NSCameraUsageDescription": "RoadMan uses the camera to photograph private delivery proof.",
+        "NSPhotoLibraryUsageDescription": "RoadMan uses your photos to attach private delivery proof."
+      }
+    },
+    "android": {
+      "package": "com.roadman.delivery",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#F6F8F4",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "RoadMan Delivery"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F6F8F4"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RoadMan uses your location only when you choose to share it for nearby delivery offers."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RoadMan uses your photos to attach private delivery proof.",
+          "cameraPermission": "RoadMan uses the camera to photograph private delivery proof."
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

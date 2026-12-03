@@ -1,0 +1,16 @@
+{
+  "name": "roadman-delivery",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RoadMan Delivery - proximity marketplace for customers, vendors, and delivery partners",
+  "scripts": {
+    "web": "npm --prefix apps/web run dev",
+    "web:build": "npm --prefix apps/web run build",
+    "web:lint": "npm --prefix apps/web run lint",
+    "mobile": "npm --prefix apps/mobile start",
+    "mobile:android": "npm --prefix apps/mobile run android",
+    "mobile:ios": "npm --prefix apps/mobile run ios",
+    "mobile:web": "npm --prefix apps/mobile run web",
+    "api": "backend/.venv/Scripts/python.exe -m uvicorn app.main:app --reload --app-dir backend --host 0.0.0.0 --port 8000"
+  }
+}

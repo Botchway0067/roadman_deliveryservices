@@ -52,6 +52,12 @@ class AdminVendorOut(BaseModel):
 
 class AdminVendorVerificationUpdate(BaseModel):
     is_verified: bool
+    note: str | None = None
+
+
+class AdminVendorStatusUpdate(BaseModel):
+    is_active: bool
+    note: str | None = None
 
 
 class AdminOrderOut(BaseModel):

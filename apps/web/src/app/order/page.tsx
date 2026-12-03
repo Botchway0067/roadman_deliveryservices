@@ -4,7 +4,13 @@ import MarketplaceCatalog from "@/components/MarketplaceCatalog";
 import { WorkspaceLoading } from "@/components/WorkspaceUi";
 import { getProducts } from "@/lib/marketplace-server";
 import { isVendorCategory, type VendorCategory } from "@/lib/marketplace";
-import { categoryTitle, pageMetadata } from "@/lib/seo";
+import {
+  breadcrumbListJsonLd,
+  categoryTitle,
+  itemListJsonLd,
+  pageMetadata,
+  serializeJsonLd,
+} from "@/lib/seo";
 
 type CatalogSearchParams = { category?: string; q?: string };
 
@@ -35,9 +41,29 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
     search: q?.trim(),
   });
 
+  const listName = selectedCategory === "all" ? "RoadMan marketplace" : categoryTitle(selectedCategory);
+  const listPath = selectedCategory === "all" ? "/order" : `/order?category=${selectedCategory}`;
+  const breadcrumbs = [
+    { name: "Home", path: "/" },
+    { name: "Marketplace", path: "/order" },
+    ...(selectedCategory === "all" ? [] : [{ name: listName, path: listPath }]),
+  ];
+
   return (
-    <Suspense fallback={<section className="catalog-page"><div className="panel"><WorkspaceLoading /></div></section>}>
-      <MarketplaceCatalog initialProducts={products} initialCategory={selectedCategory} />
-    </Suspense>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(itemListJsonLd(products, { name: listName, path: listPath })),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbListJsonLd(breadcrumbs)) }}
+      />
+      <Suspense fallback={<section className="catalog-page"><div className="panel"><WorkspaceLoading /></div></section>}>
+        <MarketplaceCatalog initialProducts={products} initialCategory={selectedCategory} />
+      </Suspense>
+    </>
   );
 }

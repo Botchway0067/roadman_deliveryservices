@@ -2,6 +2,20 @@
 
 RoadMan is a proximity-based local-commerce marketplace for customers, vendors, delivery partners, and system administrators.
 
+## Repository layout
+
+```
+apps/
+  web/        Next.js 16 web app (customer, vendor, rider, admin workspaces)
+  mobile/     Expo React Native app (customer, vendor, rider)
+backend/      FastAPI API, dispatch worker, Alembic migrations
+  app/        Application code
+  scripts/    One-off maintenance and seed scripts
+  tests/      API and migration tests
+supabase/     Supabase project notes
+scripts/      Repository tooling (legacy generators, config backups)
+```
+
 ## Local quickstart
 
 Prerequisites: Docker Desktop, Node.js 20 or newer, and npm.
@@ -27,6 +41,40 @@ npm run dev -- --hostname 0.0.0.0
 ```
 
 Open http://localhost:3000. The system-admin entry point is not linked in public navigation; authorized administrators can use `/admin` directly.
+
+## Mobile app (Expo)
+
+The mobile client lives in `apps/mobile` and targets iOS, Android, and web preview.
+
+```powershell
+cd apps/mobile
+Copy-Item .env.example .env
+npm install
+npm start
+```
+
+Set `EXPO_PUBLIC_API_URL` to the API base URL reachable from your phone, including `/api/v1`:
+
+- Android emulator: `http://10.0.2.2:8000/api/v1`
+- iOS simulator: `http://localhost:8000/api/v1`
+- Physical device: `http://<your-computer-LAN-IP>:8000/api/v1`
+
+Start the API on `0.0.0.0` (the root `npm run api` script does this) so a device on the same network can reach it. Native apps do not use browser CORS, but the API must be reachable and the database migrated.
+
+Useful root scripts:
+
+```powershell
+npm run api          # API on 0.0.0.0:8000
+npm run web          # Next.js web app
+npm run mobile       # Expo dev server
+```
+
+Backend maintenance scripts now live in `backend/scripts` and can be run from the `backend` directory, for example:
+
+```powershell
+cd backend
+.venv\Scripts\python.exe scripts\seed.py
+```
 To test from another device on the same network, open the frontend using this computer's LAN IP (for example, `http://192.168.x.x:3000`). The frontend proxies API requests to `API_INTERNAL_URL`, so that value should be the backend API base URL as seen from the computer running Next.js, including `/api/v1` (by default, `http://localhost:8000/api/v1`).
 
 ## Cloud deployment
@@ -34,6 +82,7 @@ To test from another device on the same network, open the frontend using this co
 This repository is a monorepo; keep the frontend and backend folders together:
 
 - In Vercel, set the Root Directory to `apps/web`. Set `NEXT_PUBLIC_API_URL=/api/v1` and `API_INTERNAL_URL=https://<your-render-api-host>/api/v1`.
+- On Vercel, canonical URLs, `robots.txt`, `sitemap.xml` and Open Graph tags derive from `VERCEL_PROJECT_PRODUCTION_URL`. Set `NEXT_PUBLIC_SITE_URL=https://<your-public-domain>` when using a custom domain. Optional: `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` and `NEXT_PUBLIC_BING_SITE_VERIFICATION` for search-console verification.
 - In Render, create a Blueprint from the repository root using `render.yaml`. The API and dispatch worker both use `backend` as their root directory. The API runs Alembic migrations before each deploy and exposes `/api/v1/health`.
 - When Render prompts for `DATABASE_URL`, use the Supabase PostgreSQL connection string with the `postgresql+psycopg://` driver prefix and TLS enabled (`sslmode=require`). Use a direct or session-pooler connection; the dispatch worker uses PostgreSQL session advisory locks, which transaction pooling does not preserve.
 - When prompted for `REDIS_URL`, provide a Redis-compatible service URL. Production authentication rate limiting uses Redis.

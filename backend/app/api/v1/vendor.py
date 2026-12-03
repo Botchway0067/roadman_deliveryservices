@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import re
+import unicodedata
 import uuid
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.deps import require_roles
 from app.db.session import get_db
-from app.models.enums import OrderStatus, UserRole
+from app.models.enums import LedgerAccountType, OrderStatus, UserRole
+from app.models.ledger import LedgerEntry
 from app.models.order import Order, OrderStatusHistory
 from app.models.product import Product
 from app.models.user import User
@@ -19,9 +23,13 @@ from app.schemas.vendor import (
     ProductAvailabilityUpdate,
     ProductFulfillmentUpdate,
     ProductInventoryUpdate,
+    VendorEarningsOut,
     VendorOrderOut,
+    VendorProductCreate,
     VendorProductOut,
+    VendorProductUpdate,
     VendorProfileOut,
+    VendorProfileUpdate,
     VendorPickupUpdate,
 )
 from app.services import dispatch_service, order_service
@@ -38,6 +46,18 @@ def _get_my_vendor(db: Session, user: User) -> Vendor:
     if not vendor:
         raise HTTPException(status_code=404, detail="Active vendor profile not found")
     return vendor
+
+
+def _unique_product_slug(db: Session, name: str) -> str:
+    normalized = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9]+", "-", normalized).strip("-")[:120] or "item"
+    slug = base
+    suffix = 2
+    while db.scalar(select(Product.id).where(Product.slug == slug)):
+        suffix_text = f"-{suffix}"
+        slug = f"{base[:120 - len(suffix_text)]}{suffix_text}"
+        suffix += 1
+    return slug
 
 
 @router.get("/profile", response_model=VendorProfileOut)
@@ -60,6 +80,60 @@ def update_vendor_pickup(
     db.commit()
     db.refresh(vendor)
     return vendor
+
+
+@router.patch("/profile", response_model=VendorProfileOut)
+def update_vendor_profile(
+    payload: VendorProfileUpdate,
+    current_user: Annotated[User, VENDOR_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> Vendor:
+    vendor = _get_my_vendor(db, current_user)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(vendor, field, value)
+    db.commit()
+    db.refresh(vendor)
+    return vendor
+
+
+@router.get("/earnings", response_model=VendorEarningsOut)
+def get_vendor_earnings(
+    current_user: Annotated[User, VENDOR_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> VendorEarningsOut:
+    vendor = _get_my_vendor(db, current_user)
+    delivered = (OrderStatus.DELIVERED, OrderStatus.COMPLETED)
+    rows = db.execute(
+        select(Order.id, Order.subtotal_pesewas).where(
+            Order.vendor_id == vendor.id,
+            Order.status.in_(delivered),
+        )
+    ).all()
+    gross_sales = sum(row.subtotal_pesewas for row in rows)
+    rate = Decimal(vendor.commission_rate or Decimal("0.1500"))
+    commission = sum(
+        int((Decimal(row.subtotal_pesewas) * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        for row in rows
+    )
+    net = gross_sales - commission
+
+    settled_row = db.execute(
+        select(LedgerEntry.amount_pesewas)
+        .join(Order, LedgerEntry.order_id == Order.id)
+        .where(
+            Order.vendor_id == vendor.id,
+            LedgerEntry.account == LedgerAccountType.VENDOR_PAYABLE,
+        )
+    ).all()
+    settled = -sum(row.amount_pesewas for row in settled_row)
+    return VendorEarningsOut(
+        delivered_orders=len(rows),
+        gross_sales_pesewas=gross_sales,
+        commission_pesewas=commission,
+        net_earnings_pesewas=net,
+        settled_pesewas=settled,
+        pending_pesewas=max(net - settled, 0),
+    )
 
 
 @router.get("/products", response_model=list[VendorProductOut])
@@ -140,6 +214,76 @@ def update_order_status(
     db.commit()
     db.refresh(order)
     return order
+
+
+@router.post("/products", response_model=VendorProductOut, status_code=status.HTTP_201_CREATED)
+def create_vendor_product(
+    payload: VendorProductCreate,
+    current_user: Annotated[User, VENDOR_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> Product:
+    vendor = _get_my_vendor(db, current_user)
+    product = Product(
+        vendor_id=vendor.id,
+        name=payload.name,
+        slug=_unique_product_slug(db, payload.name),
+        description=payload.description,
+        category=payload.category,
+        price_pesewas=payload.price_pesewas,
+        image_url=payload.image_url,
+        is_available=payload.is_available,
+        stock_quantity=payload.stock_quantity,
+        weight_kg=payload.weight_kg,
+        package_size=payload.package_size,
+        is_fragile=payload.is_fragile,
+    )
+    db.add(product)
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.patch("/products/{product_id}", response_model=VendorProductOut)
+def update_vendor_product(
+    product_id: uuid.UUID,
+    payload: VendorProductUpdate,
+    current_user: Annotated[User, VENDOR_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> Product:
+    vendor = _get_my_vendor(db, current_user)
+    product = db.scalar(
+        select(Product)
+        .where(Product.id == product_id, Product.vendor_id == vendor.id)
+        .with_for_update()
+    )
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    changes = payload.model_dump(exclude_unset=True)
+    if "name" in changes and changes["name"] != product.name:
+        product.slug = _unique_product_slug(db, changes["name"])
+    for field, value in changes.items():
+        setattr(product, field, value)
+    db.commit()
+    db.refresh(product)
+    return product
+
+
+@router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_vendor_product(
+    product_id: uuid.UUID,
+    current_user: Annotated[User, VENDOR_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> Response:
+    vendor = _get_my_vendor(db, current_user)
+    product = db.scalar(
+        select(Product).where(Product.id == product_id, Product.vendor_id == vendor.id)
+    )
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    product.is_active = False
+    product.is_available = False
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.patch("/products/{product_id}/availability")

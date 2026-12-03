@@ -96,6 +96,7 @@ class RoutingFixture(unittest.TestCase):
             building_reference=f"{name.lower()}-building",
             commission_rate=Decimal("0.15"),
             is_active=True,
+            is_verified=True,
         )
         self.db.add(vendor)
         self.db.flush()

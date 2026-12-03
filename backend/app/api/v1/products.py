@@ -37,6 +37,7 @@ def _product_query():
             Product.is_available.is_(True),
             or_(Product.stock_quantity.is_(None), Product.stock_quantity > 0),
             Vendor.is_active.is_(True),
+            Vendor.is_verified.is_(True),
         )
     )
 

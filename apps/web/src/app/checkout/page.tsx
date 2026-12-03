@@ -328,6 +328,7 @@ function CheckoutContent() {
         vendor_id: selectedItem.vendorId,
         quote_id: selectedOption.quote_id,
         items: checkoutItems.map((item) => ({ product_id: item.productId, quantity: item.quantity })),
+        payment_method: "cash",
         ...destination,
       });
       clearCart();
@@ -412,12 +413,20 @@ function CheckoutContent() {
                     {locating ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} />}
                     {locating ? "Locating…" : form.latitude && form.longitude ? "Update with current location" : "Use my current location"}
                   </button>
+                  <p className="mt-3 text-[11px] font-bold text-[color:var(--text-secondary)]">
+                    {form.latitude && form.longitude
+                      ? `Pin captured · ${Number(form.latitude).toFixed(4)}, ${Number(form.longitude).toFixed(4)}`
+                      : "No pin captured yet."}
+                  </p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 mt-4">
-                <label><span className="text-[10px] font-bold text-[color:var(--text-secondary)] mb-1 block">Latitude</span><input type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(event) => updateForm("latitude", event.target.value)} placeholder="5.6037" className="auth-input" /></label>
-                <label><span className="text-[10px] font-bold text-[color:var(--text-secondary)] mb-1 block">Longitude</span><input type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(event) => updateForm("longitude", event.target.value)} placeholder="-0.1870" className="auth-input" /></label>
-              </div>
+              <details className="mt-3">
+                <summary className="cursor-pointer text-[11px] font-bold text-[color:var(--text-secondary)]">Enter coordinates manually</summary>
+                <div className="grid grid-cols-2 gap-3 mt-3">
+                  <label><span className="form-label">Latitude</span><input type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(event) => updateForm("latitude", event.target.value)} placeholder="5.6037" className="auth-input" /></label>
+                  <label><span className="form-label">Longitude</span><input type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(event) => updateForm("longitude", event.target.value)} placeholder="-0.1870" className="auth-input" /></label>
+                </div>
+              </details>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">

@@ -1,18 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Bike, Clock3, LockKeyhole, PackageCheck, Pill, ShoppingBag, ShoppingBasket, Store, Truck, UtensilsCrossed, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bike, Clock3, PackageCheck, Pill, ShoppingBag, ShoppingBasket, Store, Truck, UtensilsCrossed, Wrench, type LucideIcon } from "lucide-react";
 import { CustomerShell } from "@/components/CustomerShell";
 import { FeaturedSection } from "@/components/FeaturedSection";
 import { HomeActions } from "@/components/HomeActions";
 import { Reveal } from "@/components/Reveal";
 import { getProducts } from "@/lib/marketplace-server";
-import { CATEGORY_IMAGES, VENDOR_CATEGORIES, type VendorCategory } from "@/lib/marketplace";
+import { VENDOR_CATEGORIES, type VendorCategory } from "@/lib/marketplace";
 
 const CATEGORY_ICONS: Record<VendorCategory, LucideIcon> = {
   food: UtensilsCrossed,
   pharmacy: Pill,
   local_store: ShoppingBasket,
   auto_care: Wrench,
+};
+
+const CATEGORY_ART: Record<VendorCategory, string> = {
+  food: "/images/marketplace/food.svg",
+  pharmacy: "/images/marketplace/pharmacy.svg",
+  local_store: "/images/marketplace/local-store.svg",
+  auto_care: "/images/marketplace/auto-care.svg",
 };
 
 const PORTALS = [
@@ -61,10 +68,6 @@ export default async function HomePage() {
         </div>
         <div className="home-hero-visual">
           <img src="/images/marketplace/marketplace-hero.svg" alt="Local food, pharmacy, store goods and auto care available on RoadMan" fetchPriority="high" />
-          <div className="home-hero-card">
-            <span className="home-hero-card-icon"><LockKeyhole size={18} /></span>
-            <span><strong>Made for local life</strong><small>Four categories, one trusted marketplace</small></span>
-          </div>
         </div>
       </section>
 
@@ -83,19 +86,20 @@ export default async function HomePage() {
             return (
               <Reveal key={category.value} delay={index * 70}>
                 <Link href={`/order?category=${category.value}`} className="marketplace-category-card">
-                  <Image
-                    src={CATEGORY_IMAGES[category.value]}
-                    alt={category.imageAlt}
-                    fill
-                    sizes="(max-width: 680px) 50vw, 25vw"
-                    className="category-card-image object-cover"
-                    style={{ opacity: 1 }}
-                    loading="lazy"
-                  />
-                  <span className="marketplace-category-icon"><Icon size={21} /></span>
+                  <span className="category-card-art">
+                    <Image
+                      src={CATEGORY_ART[category.value]}
+                      alt=""
+                      fill
+                      sizes="(max-width: 680px) 50vw, 25vw"
+                      className="category-card-image"
+                      loading="lazy"
+                    />
+                  </span>
+                  <span className="marketplace-category-icon"><Icon size={20} /></span>
                   <strong>{category.label}</strong>
                   <small>{category.description}</small>
-                  <ArrowRight size={15} className="marketplace-category-arrow" />
+                  <span className="marketplace-category-cta">Browse <ArrowRight size={14} /></span>
                 </Link>
               </Reveal>
             );

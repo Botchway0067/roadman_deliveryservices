@@ -4,7 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, model_validator
 
 
-from app.models.enums import DeliveryMode
+from app.models.enums import DeliveryMode, PaymentMethod
 from app.schemas.delivery import PartnerModeOut
 
 
@@ -50,6 +50,10 @@ class RiderJobOut(BaseModel):
     id: uuid.UUID
     status: str
     vendor_name: str
+    vendor_phone: str | None = None
+    customer_name: str | None = None
+    customer_phone: str | None = None
+    payment_method: PaymentMethod = PaymentMethod.CASH
     pickup_address: str | None = None
     pickup_landmark: str | None = None
     pickup_instructions: str | None = None
@@ -86,3 +90,13 @@ class RiderJobStatusUpdate(BaseModel):
         if self.status == "picked_up":
             return OrderStatus.PICKED_UP
         raise ValueError("Invalid rider job status; delivery completion requires PIN verification")
+
+
+class RiderEarningsOut(BaseModel):
+    today_pesewas: int
+    last_days_pesewas: int
+    total_pesewas: int
+    delivered_today: int
+    delivered_last_days: int
+    delivered_total: int
+    days: int

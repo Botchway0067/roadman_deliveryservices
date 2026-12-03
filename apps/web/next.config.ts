@@ -12,7 +12,9 @@ const apiOrigin = configuredApiUrl?.startsWith("http")
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: remoteImageHosts.map((hostname) => ({
       protocol: 'https' as const,
       hostname,
@@ -25,6 +27,33 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: `${apiOrigin}/api/v1/:path*`,
       },
+    ];
+  },
+  async headers() {
+    const privateRoutes = [
+      "/admin/:path*",
+      "/vendor/:path*",
+      "/rider/:path*",
+      "/account/:path*",
+      "/orders/:path*",
+      "/requests/:path*",
+      "/checkout/:path*",
+      "/login/:path*",
+      "/register/:path*",
+    ];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+        ],
+      },
+      ...privateRoutes.map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      })),
     ];
   },
 };

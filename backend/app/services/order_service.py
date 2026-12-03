@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -28,7 +27,7 @@ def create_order(
     vendor = db.scalar(
         select(Vendor).where(Vendor.id == payload.vendor_id).with_for_update()
     )
-    if not vendor or not vendor.is_active:
+    if not vendor or not vendor.is_active or not vendor.is_verified:
         raise ValueError("Vendor not available")
 
     product_ids = [item.product_id for item in payload.items]
@@ -53,6 +52,7 @@ def create_order(
         delivery_mode=quote.mode,
         delivery_priority=quote.priority,
         status=OrderStatus.PLACED,
+        payment_method=payload.payment_method,
         delivery_address=payload.delivery_address,
         delivery_notes=payload.delivery_notes,
         delivery_latitude=payload.delivery_latitude,
@@ -168,26 +168,7 @@ def mark_paid_and_settle(db: Session, *, order_id: uuid.UUID) -> Order:
     if order.status not in (OrderStatus.PLACED, OrderStatus.PAYMENT_FAILED):
         raise ValueError(f"Order cannot be paid from status {order.status}")
 
-    vendor = db.get(Vendor, order.vendor_id)
-    if not vendor:
-        raise ValueError("Vendor missing")
-
-    split = ledger_service.calculate_split(
-        subtotal_pesewas=order.subtotal_pesewas,
-        delivery_fee_pesewas=order.delivery_fee_pesewas,
-        service_fee_pesewas=order.service_fee_pesewas,
-        vendor_commission_rate=vendor.commission_rate or Decimal("0.15"),
-    )
-    if order.partner_compensation_pesewas is not None:
-        split["rider_share_pesewas"] = order.partner_compensation_pesewas
-        split["delivery_margin_pesewas"] = order.delivery_fee_pesewas - order.partner_compensation_pesewas
-
-    ledger_service.post_order_ledger(
-        db,
-        order_id=order.id,
-        total_pesewas=order.total_pesewas,
-        **split,
-    )
+    ledger_service.settle_order(db, order=order)
 
     order.status = OrderStatus.PAID
     db.add(OrderStatusHistory(order_id=order.id, status=OrderStatus.PAID, note="Payment verified"))

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timezone
+from datetime import timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
@@ -26,6 +26,7 @@ from app.schemas.delivery import (
 )
 from app.schemas.rider import (
     RiderAvailabilityUpdate,
+    RiderEarningsOut,
     RiderJobOut,
     RiderJobStatusUpdate,
     RiderLocationUpdate,
@@ -85,10 +86,16 @@ def _profile_response(db: Session, profile: RiderProfile) -> RiderProfileOut:
 
 def _job_to_out(order: Order, profile: RiderProfile | None = None) -> RiderJobOut:
     distance = rider_service.distance_to_order(profile, order) if profile else None
+    customer = order.customer
+    vendor_owner = order.vendor.owner if order.vendor else None
     return RiderJobOut(
         id=order.id,
         status=order.status.value,
         vendor_name=order.vendor.name,
+        vendor_phone=vendor_owner.phone if vendor_owner else None,
+        customer_name=customer.full_name if customer else None,
+        customer_phone=customer.phone if customer else None,
+        payment_method=order.payment_method,
         pickup_address=order.pickup_address,
         pickup_landmark=order.pickup_landmark,
         pickup_instructions=order.pickup_instructions,
@@ -294,6 +301,51 @@ def list_rider_jobs(
         .order_by(Order.created_at.desc(), Order.id.desc())
     )
     return [_job_to_out(order, profile) for order in db.scalars(stmt).all()]
+
+
+@router.get("/earnings", response_model=RiderEarningsOut)
+def get_rider_earnings(
+    current_user: Annotated[User, RIDER_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+    days: int = 7,
+) -> RiderEarningsOut:
+    days = max(1, min(days, 90))
+    delivered = (OrderStatus.DELIVERED, OrderStatus.COMPLETED)
+    rows = db.execute(
+        select(Order.partner_compensation_pesewas, Order.delivered_at).where(
+            Order.rider_id == current_user.id,
+            Order.status.in_(delivered),
+            Order.delivered_at.is_not(None),
+        )
+    ).all()
+    now = utcnow()
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    window_start = now - timedelta(days=days)
+
+    today = last_days = total = 0
+    today_count = last_days_count = 0
+    for compensation, delivered_at in rows:
+        at = delivered_at
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=timezone.utc)
+        amount = compensation or 0
+        total += amount
+        if at >= window_start:
+            last_days += amount
+            last_days_count += 1
+        if at >= day_start:
+            today += amount
+            today_count += 1
+
+    return RiderEarningsOut(
+        today_pesewas=today,
+        last_days_pesewas=last_days,
+        total_pesewas=total,
+        delivered_today=today_count,
+        delivered_last_days=last_days_count,
+        delivered_total=len(rows),
+        days=days,
+    )
 
 
 @router.patch("/jobs/{order_id}/status", response_model=RiderJobOut)

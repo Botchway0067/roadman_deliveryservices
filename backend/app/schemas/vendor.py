@@ -2,9 +2,17 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.models.enums import OrderStatus, VendorCategory
+from app.models.enums import OrderStatus, PaymentMethod, VendorCategory
+
+IMAGE_PREFIXES = ("http://", "https://", "/")
+
+
+def _validate_image_url(value: str | None) -> str | None:
+    if value and not value.startswith(IMAGE_PREFIXES):
+        raise ValueError("Image URL must start with https://, http://, or /")
+    return value
 
 
 class VendorProfileOut(BaseModel):
@@ -71,6 +79,53 @@ class ProductFulfillmentUpdate(BaseModel):
     is_fragile: bool = False
 
 
+class VendorProductCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=140)
+    description: str | None = Field(default=None, max_length=2000)
+    category: str | None = Field(default=None, max_length=80)
+    price_pesewas: int = Field(gt=0, le=10_000_000)
+    image_url: str | None = Field(default=None, max_length=500)
+    is_available: bool = True
+    stock_quantity: int | None = Field(default=None, ge=0)
+    weight_kg: float | None = Field(default=None, ge=0, le=500)
+    package_size: str | None = Field(default=None, max_length=24)
+    is_fragile: bool = False
+
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, value: str | None) -> str | None:
+        return _validate_image_url(value)
+
+
+class VendorProductUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=140)
+    description: str | None = Field(default=None, max_length=2000)
+    category: str | None = Field(default=None, max_length=80)
+    price_pesewas: int | None = Field(default=None, gt=0, le=10_000_000)
+    image_url: str | None = Field(default=None, max_length=500)
+    is_available: bool | None = None
+    stock_quantity: int | None = Field(default=None, ge=0)
+    weight_kg: float | None = Field(default=None, ge=0, le=500)
+    package_size: str | None = Field(default=None, max_length=24)
+    is_fragile: bool | None = None
+
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, value: str | None) -> str | None:
+        return _validate_image_url(value)
+
+
+class VendorProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    description: str | None = Field(default=None, max_length=2000)
+    image_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, value: str | None) -> str | None:
+        return _validate_image_url(value)
+
+
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
     note: str | None = None
@@ -97,6 +152,7 @@ class VendorOrderItemOut(BaseModel):
 class VendorOrderOut(BaseModel):
     id: uuid.UUID
     status: OrderStatus
+    payment_method: PaymentMethod = PaymentMethod.CASH
     subtotal_pesewas: int
     delivery_fee_pesewas: int
     service_fee_pesewas: int
@@ -109,3 +165,12 @@ class VendorOrderOut(BaseModel):
     created_at: datetime | None = None
 
     model_config = {"from_attributes": True}
+
+
+class VendorEarningsOut(BaseModel):
+    delivered_orders: int
+    gross_sales_pesewas: int
+    commission_pesewas: int
+    net_earnings_pesewas: int
+    settled_pesewas: int
+    pending_pesewas: int

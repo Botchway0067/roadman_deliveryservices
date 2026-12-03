@@ -11,6 +11,15 @@ from datetime import datetime, timezone
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
+
+
+def _enum(*values: str, name: str) -> sa.Enum:
+    # PostgreSQL enums are pre-created in _create_enums(); the variant stops
+    # table DDL from emitting a second CREATE TYPE on Postgres.
+    return sa.Enum(*values, name=name).with_variant(
+        postgresql.ENUM(*values, name=name, create_type=False), "postgresql"
+    )
 
 
 revision = "c93d7e21a4f0"
@@ -61,7 +70,7 @@ def _drop_enums() -> None:
 def _create_quote_and_config_tables() -> None:
     op.create_table(
         "delivery_mode_configs",
-        sa.Column("mode", sa.Enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
+        sa.Column("mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
         sa.Column("label", sa.String(length=80), nullable=False),
         sa.Column("description", sa.String(length=500), nullable=False),
         sa.Column("version", sa.Integer(), server_default="1", nullable=False),
@@ -76,7 +85,7 @@ def _create_quote_and_config_tables() -> None:
         sa.Column("max_order_value_pesewas", sa.Integer(), nullable=False),
         sa.Column("average_speed_kmh", sa.Float(), nullable=False),
         sa.Column("pickup_buffer_minutes", sa.Integer(), server_default="2", nullable=False),
-        sa.Column("allowed_package_sizes", sa.JSON(), server_default="'[]'", nullable=False),
+        sa.Column("allowed_package_sizes", sa.JSON(), server_default=sa.text("'[]'"), nullable=False),
         *_timestamp_columns(),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("mode", name="uq_delivery_mode_configs_mode"),
@@ -109,8 +118,8 @@ def _create_quote_and_config_tables() -> None:
         sa.Column("max_dispatch_seconds", sa.Integer(), server_default="900", nullable=False),
         sa.Column("quote_ttl_seconds", sa.Integer(), server_default="300", nullable=False),
         sa.Column("delivery_pin_ttl_seconds", sa.Integer(), server_default="3600", nullable=False),
-        sa.Column("ranking_weights", sa.JSON(), server_default="'{}'", nullable=False),
-        sa.Column("priority_rules", sa.JSON(), server_default="'{}'", nullable=False),
+        sa.Column("ranking_weights", sa.JSON(), server_default=sa.text("'{}'"), nullable=False),
+        sa.Column("priority_rules", sa.JSON(), server_default=sa.text("'{}'"), nullable=False),
         sa.Column("recommendation_strategy", sa.String(length=40), server_default="eta_then_price", nullable=False),
         *_timestamp_columns(),
         sa.PrimaryKeyConstraint("id"),
@@ -120,9 +129,9 @@ def _create_quote_and_config_tables() -> None:
         "delivery_quotes",
         sa.Column("customer_id", sa.Uuid(), nullable=False),
         sa.Column("vendor_id", sa.Uuid(), nullable=False),
-        sa.Column("mode", sa.Enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
-        sa.Column("priority", sa.Enum("ECONOMY", "STANDARD", "EXPRESS", "IMMEDIATE", name="delivery_priority"), nullable=False),
-        sa.Column("status", sa.Enum("ACTIVE", "CONSUMED", "EXPIRED", name="delivery_quote_status"), nullable=False),
+        sa.Column("mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
+        sa.Column("priority", _enum("ECONOMY", "STANDARD", "EXPRESS", "IMMEDIATE", name="delivery_priority"), nullable=False),
+        sa.Column("status", _enum("ACTIVE", "CONSUMED", "EXPIRED", name="delivery_quote_status"), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("consumed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("config_version", sa.Integer(), nullable=False),
@@ -137,8 +146,8 @@ def _create_quote_and_config_tables() -> None:
         sa.Column("partner_compensation_pesewas", sa.Integer(), nullable=False),
         sa.Column("platform_delivery_margin_pesewas", sa.Integer(), nullable=False),
         sa.Column("available_partner_count", sa.Integer(), server_default="0", nullable=False),
-        sa.Column("limitations", sa.JSON(), server_default="'[]'", nullable=False),
-        sa.Column("pricing_breakdown", sa.JSON(), server_default="'{}'", nullable=False),
+        sa.Column("limitations", sa.JSON(), server_default=sa.text("'[]'"), nullable=False),
+        sa.Column("pricing_breakdown", sa.JSON(), server_default=sa.text("'{}'"), nullable=False),
         *_timestamp_columns(),
         sa.ForeignKeyConstraint(["customer_id"], ["users.id"]),
         sa.ForeignKeyConstraint(["vendor_id"], ["vendors.id"]),
@@ -155,8 +164,8 @@ def _create_quote_and_config_tables() -> None:
     op.create_table(
         "partner_modes",
         sa.Column("rider_profile_id", sa.Uuid(), nullable=False),
-        sa.Column("mode", sa.Enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
-        sa.Column("status", sa.Enum("PENDING", "APPROVED", "REJECTED", "SUSPENDED", name="partner_mode_status"), nullable=False),
+        sa.Column("mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
+        sa.Column("status", _enum("PENDING", "APPROVED", "REJECTED", "SUSPENDED", name="partner_mode_status"), nullable=False),
         sa.Column("max_weight_kg", sa.Float(), nullable=False),
         sa.Column("max_item_count", sa.Integer(), nullable=False),
         sa.Column("allowed_package_sizes", sa.JSON(), nullable=False),
@@ -192,7 +201,7 @@ def _add_existing_table_columns() -> None:
         batch_op.add_column(sa.Column("is_fragile", sa.Boolean(), server_default=sa.false(), nullable=False))
 
     with op.batch_alter_table("rider_profiles", schema=None) as batch_op:
-        batch_op.add_column(sa.Column("active_mode", sa.Enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=True))
+        batch_op.add_column(sa.Column("active_mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=True))
         batch_op.add_column(sa.Column("building_reference", sa.String(length=80), nullable=True))
         batch_op.add_column(sa.Column("compound_name", sa.String(length=160), nullable=True))
         batch_op.create_index(batch_op.f("ix_rider_profiles_building_reference"), ["building_reference"], unique=False)
@@ -209,14 +218,14 @@ def _add_existing_table_columns() -> None:
     )
     quote_columns = (
         ("quote_id", sa.Uuid()),
-        ("delivery_mode", sa.Enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode")),
-        ("delivery_priority", sa.Enum("ECONOMY", "STANDARD", "EXPRESS", "IMMEDIATE", name="delivery_priority")),
+        ("delivery_mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode")),
+        ("delivery_priority", _enum("ECONOMY", "STANDARD", "EXPRESS", "IMMEDIATE", name="delivery_priority")),
     )
 
     with op.batch_alter_table("orders", schema=None) as batch_op:
         for name, column_type in (*destination_columns, *quote_columns):
             batch_op.add_column(sa.Column(name, column_type, nullable=True))
-        batch_op.add_column(sa.Column("dispatch_status", sa.Enum("NOT_STARTED", "SEARCHING", "OFFERED", "ASSIGNED", "EXPIRED", "CANCELLED", name="dispatch_status"), server_default="NOT_STARTED", nullable=False))
+        batch_op.add_column(sa.Column("dispatch_status", _enum("NOT_STARTED", "SEARCHING", "OFFERED", "ASSIGNED", "EXPIRED", "CANCELLED", name="dispatch_status"), server_default="NOT_STARTED", nullable=False))
         for name in ("dispatch_started_at", "dispatch_expires_at", "assigned_at", "delivered_at", "delivery_pin_expires_at", "delivery_pin_generated_at"):
             batch_op.add_column(sa.Column(name, sa.DateTime(timezone=True), nullable=True))
         batch_op.add_column(sa.Column("pickup_address", sa.String(length=500), nullable=True))
@@ -226,7 +235,7 @@ def _add_existing_table_columns() -> None:
         batch_op.add_column(sa.Column("pickup_instructions", sa.Text(), nullable=True))
         batch_op.add_column(sa.Column("pickup_building_reference", sa.String(length=80), nullable=True))
         batch_op.add_column(sa.Column("total_weight_kg", sa.Float(), nullable=True))
-        batch_op.add_column(sa.Column("package_sizes", sa.JSON(), server_default="'[]'", nullable=False))
+        batch_op.add_column(sa.Column("package_sizes", sa.JSON(), server_default=sa.text("'[]'"), nullable=False))
         batch_op.add_column(sa.Column("is_fragile", sa.Boolean(), server_default=sa.false(), nullable=False))
         for name in ("pricing_rule_version", "policy_version", "partner_compensation_pesewas", "platform_delivery_margin_pesewas", "estimated_pickup_minutes", "estimated_delivery_minutes"):
             batch_op.add_column(sa.Column(name, sa.Integer(), nullable=True))
@@ -265,15 +274,15 @@ def _create_dispatch_and_audit_tables() -> None:
     op.create_table(
         "dispatch_waves",
         sa.Column("order_id", sa.Uuid(), nullable=False),
-        sa.Column("mode", sa.Enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
+        sa.Column("mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
         sa.Column("zone_index", sa.Integer(), nullable=False),
         sa.Column("radius_km", sa.Float(), nullable=False),
-        sa.Column("status", sa.Enum("ACTIVE", "COMPLETED", "CANCELLED", name="dispatch_wave_status"), nullable=False),
+        sa.Column("status", _enum("ACTIVE", "COMPLETED", "CANCELLED", name="dispatch_wave_status"), nullable=False),
         sa.Column("candidate_count", sa.Integer(), server_default="0", nullable=False),
         sa.Column("started_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("ranking_snapshot", sa.JSON(), server_default="'{}'", nullable=False),
+        sa.Column("ranking_snapshot", sa.JSON(), server_default=sa.text("'{}'"), nullable=False),
         *_timestamp_columns(),
         sa.ForeignKeyConstraint(["order_id"], ["orders.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
@@ -289,14 +298,14 @@ def _create_dispatch_and_audit_tables() -> None:
         sa.Column("order_id", sa.Uuid(), nullable=False),
         sa.Column("wave_id", sa.Uuid(), nullable=False),
         sa.Column("rider_id", sa.Uuid(), nullable=False),
-        sa.Column("mode", sa.Enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
-        sa.Column("status", sa.Enum("PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "WITHDRAWN", "CANCELLED", name="dispatch_offer_status"), nullable=False),
+        sa.Column("mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode"), nullable=False),
+        sa.Column("status", _enum("PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "WITHDRAWN", "CANCELLED", name="dispatch_offer_status"), nullable=False),
         sa.Column("partner_compensation_pesewas", sa.Integer(), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("responded_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("score", sa.Float(), nullable=False),
-        sa.Column("factors", sa.JSON(), server_default="'{}'", nullable=False),
-        sa.Column("explanation", sa.JSON(), server_default="'[]'", nullable=False),
+        sa.Column("factors", sa.JSON(), server_default=sa.text("'{}'"), nullable=False),
+        sa.Column("explanation", sa.JSON(), server_default=sa.text("'[]'"), nullable=False),
         *_timestamp_columns(),
         sa.ForeignKeyConstraint(["order_id"], ["orders.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["wave_id"], ["dispatch_waves.id"], ondelete="CASCADE"),
@@ -318,7 +327,7 @@ def _create_dispatch_and_audit_tables() -> None:
         sa.Column("action", sa.String(length=80), nullable=False),
         sa.Column("entity_type", sa.String(length=80), nullable=False),
         sa.Column("entity_id", sa.String(length=120), nullable=False),
-        sa.Column("details", sa.JSON(), server_default="'{}'", nullable=False),
+        sa.Column("details", sa.JSON(), server_default=sa.text("'{}'"), nullable=False),
         *_timestamp_columns(),
         sa.ForeignKeyConstraint(["actor_id"], ["users.id"]),
         sa.PrimaryKeyConstraint("id"),
@@ -363,7 +372,7 @@ def _seed_configuration() -> None:
     ]
     mode_table = sa.table(
         "delivery_mode_configs",
-        sa.column("id", sa.Uuid()), sa.column("mode", sa.String()), sa.column("label", sa.String()),
+        sa.column("id", sa.Uuid()), sa.column("mode", _enum("WALK", "CYCLE", "MOTO", "DRIVE", name="delivery_mode")), sa.column("label", sa.String()),
         sa.column("description", sa.String()), sa.column("version", sa.Integer()), sa.column("is_active", sa.Boolean()),
         sa.column("base_fee_pesewas", sa.Integer()), sa.column("per_km_fee_pesewas", sa.Integer()),
         sa.column("minimum_fee_pesewas", sa.Integer()), sa.column("partner_share_bps", sa.Integer()),

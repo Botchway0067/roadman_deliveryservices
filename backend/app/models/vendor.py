@@ -42,3 +42,4 @@ class Vendor(UUIDMixin, TimestampMixin, Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     products = relationship("Product", back_populates="vendor", cascade="all, delete-orphan")
+    owner = relationship("User")

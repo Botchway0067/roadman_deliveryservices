@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Clock3, Lightbulb } from "lucide-react";
 import { CustomerShell } from "@/components/CustomerShell";
 import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 import { BLOG_ARTICLES, blogArticlePath, getBlogArticle } from "@/lib/blog";
-import { pageMetadata } from "@/lib/seo";
+import { articleJsonLd, breadcrumbListJsonLd, pageMetadata, serializeJsonLd } from "@/lib/seo";
 
 type ArticlePageProps = {
   params: Promise<{ slug: string }>;
@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     openGraph: {
       ...metadata.openGraph,
       type: "article",
+      publishedTime: article.publishedAt,
     },
   };
 }
@@ -47,6 +48,22 @@ export default async function BlogArticlePage({ params }: ArticlePageProps) {
 
   return (
     <CustomerShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd(article)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            breadcrumbListJsonLd([
+              { name: "Home", path: "/" },
+              { name: "Blog", path: "/blog" },
+              { name: article.title, path: blogArticlePath(article.slug) },
+            ]),
+          ),
+        }}
+      />
       <section className="catalog-page pb-16 sm:pb-24">
         <PageBreadcrumbs
           items={[

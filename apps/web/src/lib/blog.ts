@@ -13,6 +13,7 @@ export type BlogArticle = {
   excerpt: string;
   topic: BlogTopic;
   readingMinutes: number;
+  publishedAt: string;
   intro: string;
   sections: BlogSection[];
   takeaways: string[];
@@ -26,6 +27,7 @@ export const BLOG_ARTICLES: readonly BlogArticle[] = [
       "Understand direct vendor orders, single-item category requests and what happens after you send each one.",
     topic: "Ordering",
     readingMinutes: 4,
+    publishedAt: "2026-11-26",
     intro:
       "RoadMan gives you two ways to order: go directly to a vendor you already know, or ask active vendors in the same category to fulfil one selected item. The right choice depends on how specific your request is.",
     sections: [
@@ -85,6 +87,7 @@ export const BLOG_ARTICLES: readonly BlogArticle[] = [
       "Learn why stock is checked again, what acceptance reserves and how broadcast requests differ from direct orders.",
     topic: "Vendor inventory",
     readingMinutes: 4,
+    publishedAt: "2026-11-29",
     intro:
       "A listing can look available while you browse and change before checkout. RoadMan checks inventory again when an order is created or a vendor accepts a broadcast request, so the accepted quantity has to be available at that point.",
     sections: [
@@ -147,6 +150,7 @@ export const BLOG_ARTICLES: readonly BlogArticle[] = [
       "See why checkout asks for a delivery pin and how rider availability and location help surface nearby jobs.",
     topic: "Delivery",
     readingMinutes: 4,
+    publishedAt: "2026-12-02",
     intro:
       "A useful delivery location helps RoadMan connect a ready order with riders who are available nearby. Checkout asks for both a written address and map coordinates because each supports a different part of the handoff.",
     sections: [

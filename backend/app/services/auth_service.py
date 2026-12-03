@@ -14,6 +14,27 @@ from app.models.vendor import Vendor
 
 _DUMMY_PASSWORD_HASH = hash_password("roadman-invalid-login-placeholder")
 
+_GH_MOBILE_RE = re.compile(r"^[2-5]\d{8}$")
+
+
+def normalize_phone(phone: str | None) -> str | None:
+    if phone is None:
+        return None
+    digits = re.sub(r"[\s\-().]", "", phone.strip())
+    if not digits:
+        return None
+    if digits.startswith("+233"):
+        national = digits[4:]
+    elif digits.startswith("233"):
+        national = digits[3:]
+    elif digits.startswith("0"):
+        national = digits[1:]
+    else:
+        national = digits
+    if not _GH_MOBILE_RE.fullmatch(national):
+        raise ValueError("Enter a valid Ghana phone number, e.g. 024 123 4567")
+    return f"+233{national}"
+
 
 def get_user_by_email(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email))
@@ -51,6 +72,9 @@ def register_user(
         raise ValueError("Admin self-registration is not allowed")
     if get_user_by_email(db, email):
         raise ValueError("Email already registered")
+    phone = normalize_phone(phone)
+    if phone and db.scalar(select(User.id).where(User.phone == phone)):
+        raise ValueError("Phone number already registered")
 
     try:
         user = User(

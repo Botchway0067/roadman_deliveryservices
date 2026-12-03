@@ -95,6 +95,7 @@ def _make_vendor(db: Session, owner: User) -> Vendor:
         building_reference="alpha-shop-building",
         commission_rate=Decimal("0.15"),
         is_active=True,
+        is_verified=True,
     )
     db.add(vendor)
     db.flush()

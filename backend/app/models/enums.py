@@ -38,6 +38,12 @@ class PaymentStatus(str, enum.Enum):
     REFUNDED = "refunded"
 
 
+class PaymentMethod(str, enum.Enum):
+    CASH = "cash"
+    MOMO = "momo"
+    CARD = "card"
+
+
 class OrderRequestStatus(str, enum.Enum):
     OPEN = "open"
     AWAITING_CONFIRMATION = "awaiting_confirmation"

@@ -44,7 +44,6 @@ const CONFIG: Record<WorkspaceRole, WorkspaceConfig> = {
     nav: [
       { href: "/vendor", label: "Overview", icon: LayoutDashboard },
       { href: "/vendor/menu", label: "Catalog", icon: Package },
-      { href: "/vendor?view=orders", label: "Orders", icon: ReceiptText },
     ],
   },
   rider: {

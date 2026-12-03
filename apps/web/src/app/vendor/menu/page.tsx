@@ -10,10 +10,14 @@ import {
   ClipboardList,
   Loader2,
   Package,
+  Pencil,
+  Plus,
   Search,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
+import { VendorProductEditor, type VendorProductRecord } from "@/components/VendorProductEditor";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
@@ -39,19 +43,8 @@ type VendorProfile = {
   is_verified: boolean;
 };
 
-type VendorProduct = {
-  id: string;
-  name: string;
-  description: string | null;
-  category: string | null;
-  price_pesewas: number;
-  image_url: string | null;
-  is_available: boolean;
+type VendorProduct = VendorProductRecord & {
   is_active: boolean;
-  stock_quantity: number | null;
-  weight_kg: number | null;
-  package_size: string | null;
-  is_fragile: boolean;
 };
 
 type AvailabilityUpdate = {
@@ -99,6 +92,8 @@ function VendorMenuContent() {
   const [notice, setNotice] = useState<string | null>(null);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [fulfillmentDrafts, setFulfillmentDrafts] = useState<Record<string, FulfillmentDraft>>({});
+  const [editor, setEditor] = useState<{ product: VendorProductRecord | null } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const profileQuery = useQuery({
     queryKey: ["vendor-profile"],
@@ -199,6 +194,52 @@ function VendorMenuContent() {
     },
   });
 
+  const deleteProduct = useMutation({
+    mutationFn: async (product: VendorProduct) => {
+      await api.delete(`/vendor/products/${product.id}`);
+      return product;
+    },
+    onMutate: () => setActionError(null),
+    onSuccess: (product) => {
+      queryClient.setQueryData<VendorProduct[]>(["vendor-products"], (current) =>
+        current?.filter((candidate) => candidate.id !== product.id),
+      );
+      setNotice(`${product.name} was removed from your catalog.`);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["vendor-products"] }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+        queryClient.invalidateQueries({ queryKey: ["checkout-products"] }),
+      ]);
+    },
+    onError: (requestError) => setActionError(errorMessage(requestError)),
+  });
+
+  const requestDelete = (product: VendorProduct) => {
+    if (
+      window.confirm(
+        `Remove "${product.name}" from your public catalog? Existing orders are not affected.`,
+      )
+    ) {
+      deleteProduct.mutate(product);
+    }
+  };
+
+  const handleSaved = (saved: VendorProductRecord, created: boolean) => {
+    setEditor(null);
+    setNotice(created ? `${saved.name} was added to your catalog.` : `${saved.name} was updated.`);
+    queryClient.setQueryData<VendorProduct[]>(["vendor-products"], (current) => {
+      if (!current) return current;
+      return created
+        ? [{ ...saved, is_active: true }, ...current]
+        : current.map((product) =>
+            product.id === saved.id ? { ...product, ...saved, is_active: product.is_active } : product,
+          );
+    });
+    queryClient.invalidateQueries({ queryKey: ["vendor-products"] });
+    queryClient.invalidateQueries({ queryKey: ["products"] });
+    queryClient.invalidateQueries({ queryKey: ["checkout-products"] });
+  };
+
   const heading = (
     <header className="workspace-heading">
       <div>
@@ -285,23 +326,34 @@ function VendorMenuContent() {
             </p>
           </div>
           {productsQuery.isSuccess && (
-            <label className="relative w-full sm:w-72">
-              <span className="sr-only">Search listings</span>
-              <Search
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8692]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                className="auth-input w-full pl-9"
-                placeholder="Search listings or categories"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <label className="relative w-full sm:w-72">
+                <span className="sr-only">Search listings</span>
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8692]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  className="auth-input w-full pl-9"
+                  placeholder="Search listings or categories"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="roadman-btn-primary px-4 py-2.5 text-xs"
+                onClick={() => setEditor({ product: null })}
+              >
+                <Plus size={15} /> Add listing
+              </button>
+            </div>
           )}
         </div>
+
+        {actionError && <div className="error-banner mx-6 mb-4" role="alert">{actionError}</div>}
 
         {productsQuery.isError ? (
           <div className="panel-body">
@@ -409,6 +461,28 @@ function VendorMenuContent() {
                             <span className="mt-1 block max-w-[240px] truncate text-[10px] text-[#8a8692]">
                               {product.description || "No description"}
                             </span>
+                            <div className="mt-2 flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                className="table-action inline-flex items-center gap-1"
+                                onClick={() => setEditor({ product })}
+                              >
+                                <Pencil size={11} aria-hidden="true" /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="table-action inline-flex items-center gap-1 text-[#b42318]"
+                                disabled={deleteProduct.isPending && deleteProduct.variables?.id === product.id}
+                                onClick={() => requestDelete(product)}
+                              >
+                                {deleteProduct.isPending && deleteProduct.variables?.id === product.id ? (
+                                  <Loader2 size={11} className="animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Trash2 size={11} aria-hidden="true" />
+                                )}
+                                Remove
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -580,6 +654,13 @@ function VendorMenuContent() {
           </div>
         )}
       </section>
+      {editor && (
+        <VendorProductEditor
+          product={editor.product}
+          onClose={() => setEditor(null)}
+          onSaved={handleSaved}
+        />
+      )}
     </>
   );
 }

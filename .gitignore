@@ -1,4 +1,6 @@
-# Environment and credentials
+# ---------------------------------------------------------------------------
+# Secrets and environment files
+# ---------------------------------------------------------------------------
 .env
 .env.*
 !.env.example
@@ -7,45 +9,76 @@
 **/.env.*
 !**/.env.example
 !**/.env.local.example
+supabase/credential.txt
+*.pem
+*.key
 
-# Dependencies and generated output
+# ---------------------------------------------------------------------------
+# Dependencies and build output
+# ---------------------------------------------------------------------------
 **/node_modules/
 **/.next/
-**/.venv/
+**/out/
+**/dist/
+**/web-build/
+**/.expo/
+**/expo-env.d.ts
+**/.vercel/
 **/venv/
-**/__pycache__/
+**/.venv/
 **/*.tsbuildinfo
 **/next-env.d.ts
-apps/web/.vercel/
-apps/web/AGENTS.md
+**/coverage/
+**/htmlcov/
+**/.coverage
+**/.ruff_cache/
+**/.mypy_cache/
+**/.pytest_cache/
+*.egg-info/
 
-# Databases, local uploads, and backups
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+
+# ---------------------------------------------------------------------------
+# Databases, local uploads and backups
+# ---------------------------------------------------------------------------
 *.db
 *.db-*
 *.sqlite
 *.sqlite3
 *.bak
+*.orig
+*.rej
 backend/private_delivery_proofs/
-supabase/credential.txt
 
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-.pytest_cache/
-.mypy_cache/
+# ---------------------------------------------------------------------------
+# Logs and temporary files
+# ---------------------------------------------------------------------------
+*.log
+*.tmp
+**/.qoder-office-docx-locks/
 
-# IDE
+# ---------------------------------------------------------------------------
+# IDE and OS
+# ---------------------------------------------------------------------------
 .vscode/
 .idea/
 *.swp
-
-# OS
+*.swo
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Docker
+# ---------------------------------------------------------------------------
+# Local tooling
+# ---------------------------------------------------------------------------
+apps/web/AGENTS.md
+
+# ---------------------------------------------------------------------------
+# Docker volumes
+# ---------------------------------------------------------------------------
 postgres_data/
 redis_data/

@@ -8,6 +8,17 @@ from sqlalchemy import text
 
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.models import (  # noqa: F401  # complete mapper registry before first query
+    delivery,
+    ledger,
+    order,
+    order_request,
+    payment,
+    product,
+    rider,
+    user,
+    vendor,
+)
 from app.services.dispatch_service import process_due_dispatches
 
 

@@ -19,7 +19,7 @@ from app.models.order import Order, OrderStatusHistory
 from app.models.rider import RiderProfile
 from app.models.user import User
 from app.schemas.delivery import DeliveryPinOut, DeliveryTrackingOut
-from app.services import delivery_eligibility_service
+from app.services import delivery_eligibility_service, ledger_service
 
 
 class DeliveryOperationError(ValueError):
@@ -122,6 +122,9 @@ def verify_delivery_pin(db: Session, *, rider_id: uuid.UUID, order_id: uuid.UUID
     order.delivered_at = now
     order.delivery_pin_hash = None
     order.delivery_pin_expires_at = None
+    # Cash orders settle when the PIN confirms handover; online payments are
+    # settled at payment verification and this call is a no-op.
+    ledger_service.settle_order(db, order=order)
     db.add(OrderStatusHistory(
         order_id=order.id,
         status=OrderStatus.DELIVERED,

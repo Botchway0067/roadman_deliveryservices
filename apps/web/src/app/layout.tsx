@@ -2,7 +2,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { CartDrawer } from "@/components/CartDrawer";
-import { pageMetadata, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+import { pageMetadata, organizationJsonLd, websiteJsonLd, serializeJsonLd, SITE_NAME } from "@/lib/seo";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -11,9 +11,17 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-export const metadata = pageMetadata({
-  title: "RoadMan Delivery — Local products and services in Ghana",
-});
+export const metadata = {
+  ...pageMetadata({
+    title: "RoadMan Delivery — Food, pharmacy, local goods & auto care in Accra",
+  }),
+  applicationName: SITE_NAME,
+  category: "shopping",
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { telephone: false, email: false, address: false },
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,11 +30,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="manifest" href="/manifest.webmanifest" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd()) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd()) }}
         />
       </head>
       <body suppressHydrationWarning>
