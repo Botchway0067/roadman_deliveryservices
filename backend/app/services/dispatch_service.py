@@ -24,7 +24,7 @@ from app.models.order import Order, OrderStatusHistory
 from app.models.rider import RiderProfile
 from app.models.user import User
 from app.schemas.delivery import RiderOfferOut
-from app.services import delivery_eligibility_service, rider_service
+from app.services import delivery_eligibility_service, notifications, rider_service
 from app.services.delivery_eligibility_service import ACTIVE_ORDER_STATUSES, PackageLoad
 
 
@@ -526,6 +526,7 @@ def accept_offer(db: Session, *, rider_id: uuid.UUID, offer_id: uuid.UUID) -> Or
         ))
         db.commit()
         db.refresh(order)
+        notifications.notify_order_event_async(order.id, "rider_assigned")
         return order
     except IntegrityError as exc:
         db.rollback()

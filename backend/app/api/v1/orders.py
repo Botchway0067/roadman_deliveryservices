@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -13,7 +13,7 @@ from app.models.order import Order, OrderStatusHistory
 from app.models.user import User
 from app.models.vendor import Vendor
 from app.schemas.order import OrderCreate, OrderOut
-from app.services import dispatch_service, order_service
+from app.services import dispatch_service, notifications, order_service
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -24,13 +24,16 @@ CUSTOMER_ONLY = Depends(require_roles(UserRole.CUSTOMER))
 @router.post("", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 def create_order(
     payload: OrderCreate,
+    background: BackgroundTasks,
     current_user: Annotated[User, CUSTOMER_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> Order:
     try:
-        return order_service.create_order(db, customer_id=current_user.id, payload=payload)
+        order = order_service.create_order(db, customer_id=current_user.id, payload=payload)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    background.add_task(notifications.notify_order_event, order.id, "placed")
+    return order
 
 
 @router.post("/{order_id}/cancel", response_model=OrderOut)

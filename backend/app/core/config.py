@@ -26,6 +26,20 @@ class Settings(BaseSettings):
     AUTH_MAX_FAILURES_PER_WINDOW: int = 8
     AUTH_LOCKOUT_SECONDS: int = 900
 
+    PUBLIC_WEB_URL: str = "https://roadmandelivery.vercel.app"
+
+    RESEND_API_KEY: str = ""
+    RESEND_FROM_EMAIL: str = "RoadMan <no-reply@roadman.app>"
+    HUBTEL_SMS_CLIENT_ID: str = ""
+    HUBTEL_SMS_CLIENT_SECRET: str = ""
+    HUBTEL_SMS_SENDER_ID: str = "RoadMan"
+
+    HUBTEL_PAYMENTS_API_ID: str = ""
+    HUBTEL_PAYMENTS_API_KEY: str = ""
+    HUBTEL_COLLECTION_ACCOUNT: str = ""
+    PAYMENT_CALLBACK_BASE_URL: str = ""
+    PAYMENT_CURRENCY: str = "GHS"
+
     ORDER_REQUEST_EXPIRY_MINUTES: int = 15
     RIDER_SEARCH_RADIUS_KM: float = 10.0
     RIDER_LOCATION_MAX_AGE_MINUTES: int = 5
@@ -40,6 +54,22 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def email_notifications_enabled(self) -> bool:
+        return bool(self.RESEND_API_KEY.strip())
+
+    @property
+    def sms_notifications_enabled(self) -> bool:
+        return bool(self.HUBTEL_SMS_CLIENT_ID.strip() and self.HUBTEL_SMS_CLIENT_SECRET.strip())
+
+    @property
+    def hubtel_payments_enabled(self) -> bool:
+        return bool(
+            self.HUBTEL_PAYMENTS_API_ID.strip()
+            and self.HUBTEL_PAYMENTS_API_KEY.strip()
+            and self.HUBTEL_COLLECTION_ACCOUNT.strip()
+        )
 
     @model_validator(mode="after")
     def validate_production_security(self) -> "Settings":

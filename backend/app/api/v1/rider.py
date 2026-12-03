@@ -4,7 +4,7 @@ import uuid
 from datetime import timedelta, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -37,6 +37,7 @@ from app.services import (
     delivery_eligibility_service,
     delivery_operation_service,
     dispatch_service,
+    notifications,
     rider_service,
 )
 
@@ -352,6 +353,7 @@ def get_rider_earnings(
 def update_rider_job_status(
     order_id: uuid.UUID,
     payload: RiderJobStatusUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, RIDER_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> RiderJobOut:
@@ -377,6 +379,7 @@ def update_rider_job_status(
         actor_id=current_user.id,
     ))
     db.commit()
+    background.add_task(notifications.notify_order_event, order.id, "picked_up")
     return _job_to_out(order)
 
 
@@ -384,6 +387,7 @@ def update_rider_job_status(
 def verify_rider_delivery_pin(
     order_id: uuid.UUID,
     payload: DeliveryPinVerify,
+    background: BackgroundTasks,
     current_user: Annotated[User, RIDER_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> RiderJobOut:
@@ -396,6 +400,7 @@ def verify_rider_delivery_pin(
         )
     except delivery_operation_service.DeliveryOperationError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    background.add_task(notifications.notify_order_event, order.id, "delivered")
     return _job_to_out(order)
 
 

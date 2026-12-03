@@ -141,9 +141,27 @@ Proof images are validated as JPEG, PNG, or WebP, size-limited, stored outside t
 
 Phase 1 does not claim capabilities that are not implemented:
 
-- No SMS, email, push, or external notification provider is connected; clients poll for request, offer, and tracking changes.
-- No payment-provider webhook or payout settlement integration is added. Existing payment workflows remain unchanged, and recorded partner compensation is not represented as a verified payout.
+- Email and SMS notifications are integrated but stay disabled until `RESEND_API_KEY` and the `HUBTEL_SMS_*` variables are set. Without keys, events are logged and skipped. No push-notification provider is connected; clients still poll for request, offer, and tracking changes.
+- Online payments use Hubtel Online Checkout and are disabled until the `HUBTEL_PAYMENTS_*` variables are set. Cash on delivery remains the default. Provider callbacks are verified with a status lookup before an order is marked paid. No payout settlement is implemented, and recorded partner compensation is not represented as a verified payout.
 - No continuous location tracking, WebSocket channel, or public proof URL is exposed.
+
+## Notifications and online payments
+
+Order events trigger notifications to the customer, vendor owner, and assigned partner: order placed, payment confirmed, accepted, preparing, ready, cancelled, partner assigned, picked up, and delivered. Delivery PINs are never sent by email or SMS; they remain in the authenticated app.
+
+Email delivery uses Resend (`POST https://api.resend.com/emails`). SMS uses Hubtel Business SMS (`POST https://sms.hubtel.com/v1/messages/send`, HTTP Basic auth, `From`/`To`/`Content`). Ghana phone numbers are normalized to `233XXXXXXXXX`; invalid numbers are skipped.
+
+Online checkout flow:
+
+1. The customer creates an order with `payment_method` `momo` or `card`, then the web client calls `POST /api/v1/payments/checkout` and redirects to the returned Hubtel `checkoutUrl`.
+2. Hubtel posts the result to `POST /api/v1/payments/hubtel/callback`. The handler never trusts the callback body alone: it calls the transaction-status API with the `clientReference`, checks that the paid amount matches the order, and only then marks the order paid and settles the ledger.
+3. Vendors cannot accept an unpaid online order (HTTP 402). Cash orders keep the existing flow.
+
+Configuration notes:
+
+- Set `PAYMENT_CALLBACK_BASE_URL` to the public API origin (for example `https://roadman-api.onrender.com`). Without it the API builds callbacks from the incoming request URL.
+- Hubtel requires allowlisting your server's outbound IP for payment APIs. Online Checkout callbacks come from `108.129.40.25`.
+- `GET /api/v1/payments/orders/{order_id}` returns the latest payment for the customer or an administrator.
 
 ## Tests
 
@@ -177,4 +195,5 @@ The PostgreSQL test is skipped when `ROADMAN_TEST_POSTGRES_URL` is absent. SQLit
 - Apply migrations as a controlled release step and retain a verified database backup.
 - Move proof files to durable private object storage before running multiple API instances.
 - Configure real notification, payment verification, and payout providers when those capabilities are launched.
+- To enable notifications and online payments, set `RESEND_API_KEY`/`RESEND_FROM_EMAIL`, `HUBTEL_SMS_CLIENT_ID`/`HUBTEL_SMS_CLIENT_SECRET`/`HUBTEL_SMS_SENDER_ID`, and `HUBTEL_PAYMENTS_API_ID`/`HUBTEL_PAYMENTS_API_KEY`/`HUBTEL_COLLECTION_ACCOUNT`/`PAYMENT_CALLBACK_BASE_URL`, then allowlist the API server's outbound IP with Hubtel.
 - Restrict database, proof-volume, secret, and administrator access; monitor API and worker logs.

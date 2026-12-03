@@ -10,6 +10,7 @@ import {
   CarFront,
   Check,
   Clock3,
+  CreditCard,
   Footprints,
   Loader2,
   LocateFixed,
@@ -19,6 +20,7 @@ import {
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Store,
   Truck,
@@ -84,6 +86,14 @@ const MODE_ICONS: Record<DeliveryMode, LucideIcon> = {
   drive: CarFront,
 };
 
+type PaymentChoice = "cash" | "momo" | "card";
+
+const PAYMENT_OPTIONS: { value: PaymentChoice; label: string; detail: string; icon: LucideIcon }[] = [
+  { value: "cash", label: "Cash on delivery", detail: "Pay your assigned partner on arrival.", icon: Truck },
+  { value: "momo", label: "Mobile money", detail: "MTN, Telecel or AT Money through Hubtel.", icon: Smartphone },
+  { value: "card", label: "Card", detail: "Visa or Mastercard through Hubtel.", icon: CreditCard },
+];
+
 const EMPTY_FORM: DestinationForm = {
   address: "",
   notes: "",
@@ -115,6 +125,8 @@ function CheckoutContent() {
   const [mode, setMode] = useState<OrderMode>("preferred");
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [priority, setPriority] = useState<DeliveryPriority>("standard");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChoice>("cash");
+  const effectivePaymentMethod: PaymentChoice = mode === "broadcast" ? "cash" : paymentMethod;
   const [form, setForm] = useState<DestinationForm>(EMPTY_FORM);
   const [locating, setLocating] = useState(false);
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
@@ -328,10 +340,25 @@ function CheckoutContent() {
         vendor_id: selectedItem.vendorId,
         quote_id: selectedOption.quote_id,
         items: checkoutItems.map((item) => ({ product_id: item.productId, quantity: item.quantity })),
-        payment_method: "cash",
+        payment_method: effectivePaymentMethod,
         ...destination,
       });
       clearCart();
+      if (effectivePaymentMethod !== "cash") {
+        try {
+          const { data: pay } = await api.post<{ checkout_url: string }>("/payments/checkout", {
+            order_id: data.id,
+          });
+          window.location.assign(pay.checkout_url);
+          return;
+        } catch (paymentError) {
+          setError(
+            `Order was created but the payment page could not start: ${errorMessage(paymentError)}. Open the order to retry.`,
+          );
+          router.push(`/orders/${data.id}`);
+          return;
+        }
+      }
       router.push(`/orders/${data.id}`);
     } catch (requestError) {
       setError(errorMessage(requestError));
@@ -493,7 +520,34 @@ function CheckoutContent() {
 
           <div className="roadman-card p-6">
             <h2 className="text-lg font-extrabold mb-4 flex items-center gap-2"><WalletCards size={20} className="text-[color:var(--roadman-green)]" /> 4. Payment</h2>
-            <div className="p-4 rounded-2xl bg-[color:var(--bg-soft)] flex items-center gap-3"><Truck size={22} className="text-[color:var(--roadman-teal)] shrink-0" /><div><p className="font-bold text-sm">Cash on delivery</p><p className="text-xs text-[color:var(--text-muted)] mt-1">Pay your assigned partner when the order arrives.</p></div></div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {PAYMENT_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const selected = effectivePaymentMethod === option.value;
+                const disabled = mode === "broadcast" && option.value !== "cash";
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setPaymentMethod(option.value)}
+                    aria-pressed={selected}
+                    className={`rounded-2xl border p-4 text-left transition disabled:opacity-50 ${selected ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"}`}
+                  >
+                    <Icon size={20} className={selected ? "text-[color:var(--roadman-green)]" : "text-[color:var(--text-muted)]"} />
+                    <p className="font-bold text-sm mt-2 flex items-center gap-2">{option.label}{selected && <Check size={14} className="text-[color:var(--roadman-green)]" />}</p>
+                    <p className="text-xs text-[color:var(--text-muted)] mt-1">{option.detail}</p>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-[color:var(--text-muted)] mt-3">
+              {mode === "broadcast"
+                ? "Broadcast requests are created without payment; you pay after confirming the vendor's final quote."
+                : effectivePaymentMethod === "cash"
+                  ? "Pay your assigned partner when the order arrives."
+                  : "You will be redirected to Hubtel's secure page to pay by mobile money or card."}
+            </p>
           </div>
 
           <button type="submit" disabled={!selectedOption || selectedQuoteExpired || quoteMutation.isPending} className="roadman-btn-primary py-4 text-sm disabled:opacity-60">

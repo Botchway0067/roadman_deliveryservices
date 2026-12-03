@@ -13,6 +13,26 @@ envVarGroups:
         sync: false
       - key: CORS_ORIGINS
         value: https://roadmandelivery.vercel.app
+      - key: PUBLIC_WEB_URL
+        value: https://roadmandelivery.vercel.app
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: HUBTEL_SMS_CLIENT_ID
+        sync: false
+      - key: HUBTEL_SMS_CLIENT_SECRET
+        sync: false
+      - key: HUBTEL_SMS_SENDER_ID
+        value: RoadMan
+      - key: HUBTEL_PAYMENTS_API_ID
+        sync: false
+      - key: HUBTEL_PAYMENTS_API_KEY
+        sync: false
+      - key: HUBTEL_COLLECTION_ACCOUNT
+        sync: false
+      - key: PAYMENT_CALLBACK_BASE_URL
+        sync: false
 
 services:
   - type: web

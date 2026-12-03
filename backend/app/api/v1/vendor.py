@@ -6,13 +6,13 @@ import uuid
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.deps import require_roles
 from app.db.session import get_db
-from app.models.enums import LedgerAccountType, OrderStatus, UserRole
+from app.models.enums import LedgerAccountType, OrderStatus, PaymentMethod, UserRole
 from app.models.ledger import LedgerEntry
 from app.models.order import Order, OrderStatusHistory
 from app.models.product import Product
@@ -32,7 +32,7 @@ from app.schemas.vendor import (
     VendorProfileUpdate,
     VendorPickupUpdate,
 )
-from app.services import dispatch_service, order_service
+from app.services import dispatch_service, notifications, order_service
 
 router = APIRouter(prefix="/vendor", tags=["vendor"])
 
@@ -169,6 +169,7 @@ def list_vendor_orders(
 def update_order_status(
     order_id: uuid.UUID,
     payload: OrderStatusUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, VENDOR_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> Order:
@@ -181,6 +182,16 @@ def update_order_status(
     )
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+
+    if (
+        payload.status == OrderStatus.ACCEPTED
+        and order.status == OrderStatus.PLACED
+        and order.payment_method != PaymentMethod.CASH
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail="Waiting for online payment confirmation before this order can be accepted",
+        )
 
     # Simple allowed transitions
     allowed: dict[OrderStatus, set[OrderStatus]] = {
@@ -213,6 +224,14 @@ def update_order_status(
     )
     db.commit()
     db.refresh(order)
+    event = {
+        OrderStatus.ACCEPTED: "accepted",
+        OrderStatus.PREPARING: "preparing",
+        OrderStatus.READY: "ready",
+        OrderStatus.CANCELLED: "cancelled",
+    }.get(payload.status)
+    if event:
+        background.add_task(notifications.notify_order_event, order.id, event)
     return order
 
 
