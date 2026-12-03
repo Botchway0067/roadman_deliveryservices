@@ -6,6 +6,9 @@ export type User = {
   full_name: string;
   role: Role;
   is_active: boolean;
+  phone?: string | null;
+  phone_verified?: boolean;
+  phone_verified_at?: string | null;
 };
 
 export const ROLE_HOME: Record<Role, string> = {

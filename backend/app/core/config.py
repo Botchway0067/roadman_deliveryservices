@@ -47,6 +47,13 @@ class Settings(BaseSettings):
     DELIVERY_PROOF_DIR: str = "./private_delivery_proofs"
     DELIVERY_PROOF_MAX_BYTES: int = 5_242_880
 
+    VERIFICATION_DOCUMENT_DIR: str = "./private_verification_docs"
+    VERIFICATION_DOCUMENT_MAX_BYTES: int = 8_388_608
+    PHONE_OTP_TTL_SECONDS: int = 600
+    PHONE_OTP_RESEND_SECONDS: int = 60
+    PHONE_OTP_MAX_ATTEMPTS: int = 5
+    REQUIRE_PHONE_VERIFICATION: bool = True
+
     @property
     def is_production(self) -> bool:
         return self.ENV.strip().lower() in {"production", "prod"}

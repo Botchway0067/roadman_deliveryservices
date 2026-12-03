@@ -9,6 +9,8 @@ export type AuthUser = {
   email: string;
   full_name: string;
   phone?: string | null;
+  phone_verified?: boolean;
+  phone_verified_at?: string | null;
   role: UserRole;
   is_active: boolean;
   is_verified?: boolean;
@@ -309,4 +311,24 @@ export type RiderEarnings = {
   delivered_last_days: number;
   delivered_total: number;
   days: number;
+};
+
+export type VerificationDocumentStatus = 'pending' | 'approved' | 'rejected';
+
+export type VerificationDocument = {
+  id: string;
+  kind: string;
+  status: VerificationDocumentStatus;
+  content_type: string;
+  size_bytes: number;
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type VerificationOverview = {
+  required: string[];
+  missing: string[];
+  documents: VerificationDocument[];
 };

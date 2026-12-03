@@ -5,6 +5,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth_protection import auth_protection
@@ -22,12 +23,15 @@ from app.models.user import User
 from app.schemas.auth import (
     ChangePasswordRequest,
     LoginRequest,
+    PhoneOtpOut,
+    PhoneOtpVerify,
+    PhoneUpdate,
     RefreshRequest,
     RegisterRequest,
     TokenResponse,
 )
 from app.schemas.user import UserOut
-from app.services import auth_service
+from app.services import auth_service, phone_verification_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -35,6 +39,62 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.get("/me", response_model=UserOut)
 def get_me(current_user: Annotated[User, Depends(get_current_user)]) -> User:
     return current_user
+
+
+@router.patch("/phone", response_model=UserOut)
+def update_phone(
+    payload: PhoneUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    try:
+        normalized = auth_service.normalize_phone(payload.phone)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    clash = db.scalar(
+        select(User).where(User.phone == normalized, User.id != current_user.id)
+    )
+    if clash:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Phone number already registered")
+    current_user.phone = normalized
+    current_user.phone_verified_at = None
+    current_user.phone_otp_hash = None
+    current_user.phone_otp_expires_at = None
+    current_user.phone_otp_attempts = 0
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.post("/phone/send-otp", response_model=PhoneOtpOut)
+def send_phone_otp(
+    current_user: Annotated[User, Depends(get_current_user)],
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+) -> PhoneOtpOut:
+    try:
+        expires_at, dev_code = phone_verification_service.issue_otp(db, current_user)
+    except phone_verification_service.PhoneVerificationError as exc:
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        raise HTTPException(status_code=exc.status_code, detail=str(exc), headers=headers) from exc
+    response.headers["Cache-Control"] = "no-store"
+    return PhoneOtpOut(
+        message="Verification code sent",
+        expires_at=expires_at,
+        dev_code=dev_code,
+    )
+
+
+@router.post("/phone/verify-otp", response_model=UserOut)
+def verify_phone_otp(
+    payload: PhoneOtpVerify,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    try:
+        return phone_verification_service.verify_otp(db, current_user, payload.code)
+    except phone_verification_service.PhoneVerificationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)

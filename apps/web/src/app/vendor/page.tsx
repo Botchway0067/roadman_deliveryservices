@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { VendorRequestInbox } from "@/components/VendorRequestInbox";
+import { VerificationPanel } from "@/components/VerificationPanel";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
@@ -682,6 +683,8 @@ function VendorOverviewContent() {
               )}
             </div>
           </section>
+
+          <VerificationPanel description="Upload your business registration, category licence and a premises photo. Admins approve these before your store can be verified." />
 
           <section className="panel" aria-labelledby="store-profile-heading">
             <div className="panel-header">

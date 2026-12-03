@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.models.enums import UserRole, VendorCategory
@@ -52,3 +54,17 @@ class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+
+
+class PhoneUpdate(BaseModel):
+    phone: str = Field(min_length=7, max_length=32)
+
+
+class PhoneOtpOut(BaseModel):
+    message: str
+    expires_at: datetime
+    dev_code: str | None = None
+
+
+class PhoneOtpVerify(BaseModel):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")

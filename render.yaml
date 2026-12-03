@@ -52,6 +52,8 @@ services:
       - fromGroup: roadman-production
       - key: DELIVERY_PROOF_DIR
         value: /var/data/proofs
+      - key: VERIFICATION_DOCUMENT_DIR
+        value: /var/data/verification-docs
 
   - type: worker
     name: roadman-dispatch-worker

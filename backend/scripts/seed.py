@@ -266,6 +266,11 @@ DEMO_RIDER = {
     "longitude": -0.1628,
 }
 
+DEMO_PHONES = {
+    DEMO_CUSTOMER["email"]: "+233200000001",
+    DEMO_RIDER["email"]: "+233200000002",
+}
+
 DEMO_RIDER_MODES = [
     {
         "mode": DeliveryMode.WALK,
@@ -289,12 +294,16 @@ DEMO_RIDER_MODES = [
 
 
 def _ensure_demo_user(db, *, email: str, full_name: str, role: UserRole, password: str) -> User:
+    phone = DEMO_PHONES.get(email)
     user = db.scalar(select(User).where(User.email == email))
     if user:
         user.full_name = full_name
         user.role = role
         user.is_active = True
         user.is_verified = True
+        if phone:
+            user.phone = phone
+            user.phone_verified_at = utcnow()
         print(f"  · Demo user already exists: {email} ({role.value})")
         return user
     user = User(
@@ -303,6 +312,8 @@ def _ensure_demo_user(db, *, email: str, full_name: str, role: UserRole, passwor
         hashed_password=hash_password(password),
         role=role,
         is_verified=True,
+        phone=phone,
+        phone_verified_at=utcnow() if phone else None,
     )
     db.add(user)
     db.flush()

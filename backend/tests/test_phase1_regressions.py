@@ -621,6 +621,7 @@ class DeliveryPinTests(Phase1Fixture):
         with self.assertRaises(delivery_operation_service.DeliveryOperationError):
             delivery_operation_service.verify_delivery_pin(self.db, rider_id=self.partner.id, order_id=order.id, pin=output.delivery_pin)
         order.status = OrderStatus.PICKED_UP
+        order.delivery_proof_key = "tests/proof.jpg"
         order.delivery_pin_expires_at = utcnow() - timedelta(seconds=1)
         self.db.commit()
         with self.assertRaisesRegex(delivery_operation_service.DeliveryOperationError, "current delivery PIN"):
@@ -631,6 +632,8 @@ class DeliveryPinTests(Phase1Fixture):
 
     def test_pin_five_attempt_lock_rotation_and_success_clear_secret(self) -> None:
         order = self._picked_up_order()
+        order.delivery_proof_key = "tests/proof.jpg"
+        self.db.commit()
         with patch.object(delivery_operation_service.secrets, "randbelow", side_effect=[111111, 222222]):
             first = delivery_operation_service.generate_delivery_pin(self.db, customer_id=self.customer.id, order_id=order.id)
             first_hash = order.delivery_pin_hash
@@ -795,7 +798,9 @@ class OfferPrivacyAndProofApiTests(Phase1ApiFixture):
         job = accepted.json()
         self.assertEqual(job["delivery_address"], "Private delivery address 42")
         self.assertEqual(job["delivery_notes"], "Private gate instructions")
-        self.assertEqual(job["unit_number"], "PRIVATE-UNIT-9")
+        self.assertIsNone(job["unit_number"])
+        self.assertIsNone(job["customer_phone"])
+        self.assertIsNone(job["delivery_latitude"])
         self.assertEqual(self.client.get("/api/v1/rider/jobs", headers=self._headers(other_rider)).json(), [])
         self.assertEqual(self.client.get(f"/api/v1/orders/{order.id}", headers=self._headers(other_rider)).status_code, 403)
         self.assertEqual(self.client.get(f"/api/v1/orders/{order.id}", headers=self._headers(self.partner)).status_code, 200)

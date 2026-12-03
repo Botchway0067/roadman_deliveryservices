@@ -51,6 +51,20 @@ export async function pickProofImage(source: 'camera' | 'library') {
   return result.assets[0];
 }
 
+export async function pickKycImage() {
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) {
+    throw new Error('Photo access is required to upload your verification documents.');
+  }
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 0.85,
+    allowsEditing: false,
+  });
+  if (result.canceled || !result.assets[0]) throw new Error('No photo selected.');
+  return result.assets[0];
+}
+
 export function hapticTap() {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 }

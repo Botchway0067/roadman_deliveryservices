@@ -7,6 +7,7 @@ import { LogOut, MapPin, Save, ShieldCheck, Store } from 'lucide-react-native';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/Field';
 import { Notice } from '@/components/Notice';
+import { PhoneVerificationCard } from '@/components/PhoneVerificationCard';
 import {
   AppHeader,
   ErrorState,
@@ -25,6 +26,7 @@ import { useToast } from '@/lib/toast';
 import { useVendorProfile } from '@/lib/vendor';
 import { colors, spacing } from '@/theme';
 import type { VendorProfile } from '@/types/api';
+import { VerificationCard } from '@/components/VerificationCard';
 
 export default function VendorAccountScreen() {
   const router = useRouter();
@@ -169,6 +171,10 @@ export default function VendorAccountScreen() {
             <KeyValueRow label="Storefront slug" value={profile.slug} />
             <KeyValueRow label="Platform commission" value={commission} />
           </Card>
+
+          <PhoneVerificationCard />
+
+          <VerificationCard subtitle="Upload your business registration, category licence, and a premises photo. Admins approve these before your store is verified." />
 
           {!profile.is_verified ? (
             <View style={styles.notice}>

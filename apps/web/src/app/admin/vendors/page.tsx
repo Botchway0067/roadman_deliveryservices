@@ -18,6 +18,8 @@ import { api } from "@/lib/api";
 import { VENDOR_CATEGORIES, vendorCategoryLabel, type VendorCategory } from "@/lib/marketplace";
 import { errorMessage, formatDate } from "@/lib/workspace";
 
+type VendorVerificationStatus = "pending" | "approved" | "rejected" | "suspended";
+
 type AdminVendor = {
   id: string;
   name: string;
@@ -25,11 +27,13 @@ type AdminVendor = {
   owner_name: string;
   is_active: boolean;
   is_verified: boolean;
+  verification_status: VendorVerificationStatus;
+  verification_note: string | null;
   commission_rate: number | string;
   created_at: string;
 };
 
-type VerificationFilter = "all" | "verified" | "pending";
+type VerificationFilter = "all" | "pending" | "approved" | "rejected";
 
 type Notice = {
   type: "success" | "error";
@@ -38,9 +42,17 @@ type Notice = {
 
 const VERIFICATION_FILTERS: { value: VerificationFilter; label: string }[] = [
   { value: "all", label: "All vendors" },
-  { value: "verified", label: "Verified" },
-  { value: "pending", label: "Pending" },
+  { value: "pending", label: "Pending review" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
 ];
+
+const STATUS_LABEL: Record<VendorVerificationStatus, string> = {
+  pending: "Pending review",
+  approved: "Approved",
+  rejected: "Rejected",
+  suspended: "Suspended",
+};
 
 function formatCommissionRate(value: number | string): string {
   return `${(Number(value) * 100).toLocaleString("en-GH", { maximumFractionDigits: 2 })}%`;
@@ -64,9 +76,18 @@ export default function AdminVendorsPage() {
   });
 
   const updateVendorVerification = useMutation({
-    mutationFn: async ({ id, isVerified }: { id: string; isVerified: boolean }) => {
+    mutationFn: async ({
+      id,
+      status,
+      note,
+    }: {
+      id: string;
+      status: VendorVerificationStatus;
+      note?: string | null;
+    }) => {
       const { data } = await api.patch<AdminVendor>(`/admin/vendors/${id}/verification`, {
-        is_verified: isVerified,
+        verification_status: status,
+        note: note ?? null,
       });
       return data;
     },
@@ -76,13 +97,12 @@ export default function AdminVendorsPage() {
       );
       setNotice({
         type: "success",
-        message: updatedVendor.is_verified
-          ? `${updatedVendor.name} is now verified.`
-          : `${updatedVendor.name} is now unverified.`,
+        message: `${updatedVendor.name} is now ${STATUS_LABEL[updatedVendor.verification_status].toLowerCase()}.`,
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin", "vendors"] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "overview"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "verification"] }),
       ]);
     },
     onError: (error) => {
@@ -91,25 +111,37 @@ export default function AdminVendorsPage() {
   });
 
   const vendors = vendorsQuery.data ?? [];
-  const verifiedCount = vendors.filter((vendor) => vendor.is_verified).length;
+  const approvedCount = vendors.filter((vendor) => vendor.verification_status === "approved").length;
   const activeCount = vendors.filter((vendor) => vendor.is_active).length;
-  const pendingCount = vendors.length - verifiedCount;
+  const pendingCount = vendors.filter((vendor) => vendor.verification_status === "pending").length;
   const filteredVendors = vendors.filter((vendor) => {
     const matchesVerification = verificationFilter === "all"
-      || (verificationFilter === "verified" ? vendor.is_verified : !vendor.is_verified);
+      || vendor.verification_status === verificationFilter;
     const matchesCategory = categoryFilter === "all" || vendor.category === categoryFilter;
     return matchesVerification && matchesCategory;
   });
 
-  const changeVerification = (vendor: AdminVendor) => {
-    if (vendor.is_verified && !window.confirm(
-      `Remove verification from ${vendor.name}? This vendor will be marked as unverified.`,
+  const reviewVendor = (vendor: AdminVendor, status: VendorVerificationStatus) => {
+    let note: string | null = null;
+    if (status === "rejected" || status === "suspended") {
+      const entered = window.prompt(
+        `Reason for marking ${vendor.name} ${status}? This is shown to the vendor.`,
+        vendor.verification_note ?? "",
+      );
+      if (entered === null) return;
+      if (!entered.trim()) {
+        setNotice({ type: "error", message: "A note is required when rejecting or suspending a vendor." });
+        return;
+      }
+      note = entered.trim();
+    } else if (status === "approved" && !window.confirm(
+      `Approve ${vendor.name}? Its KYC documents must already be approved before this succeeds.`,
     )) {
       return;
     }
 
     setNotice(null);
-    updateVendorVerification.mutate({ id: vendor.id, isVerified: !vendor.is_verified });
+    updateVendorVerification.mutate({ id: vendor.id, status, note });
   };
 
   return (
@@ -120,9 +152,10 @@ export default function AdminVendorsPage() {
             <div>
               <span className="workspace-eyebrow">Admin console</span>
               <h1>Vendor oversight</h1>
-              <p>Review partner verification, commission terms and account status.</p>
+              <p>Review partner KYC, verification status, commission terms and account status.</p>
             </div>
             <div className="workspace-heading-actions">
+              <Link href="/admin/verification" className="role-secondary-button">KYC queue</Link>
               <Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link>
             </div>
           </header>
@@ -147,9 +180,9 @@ export default function AdminVendorsPage() {
                   icon={Store}
                 />
                 <WorkspaceStat
-                  label="Verified"
-                  value={verifiedCount}
-                  detail="Approved vendor accounts"
+                  label="Approved"
+                  value={approvedCount}
+                  detail="Passed KYC review"
                   icon={BadgeCheck}
                 />
                 <WorkspaceStat
@@ -196,7 +229,7 @@ export default function AdminVendorsPage() {
                 <div className="panel-header">
                   <div>
                     <h2>Vendor directory</h2>
-                    <p>Commission rates and verification status for every partner.</p>
+                    <p>Commission rates and KYC verification status for every partner.</p>
                   </div>
                   <span className="status-badge">{vendors.length} total</span>
                 </div>
@@ -225,7 +258,7 @@ export default function AdminVendorsPage() {
                           <th scope="col">Status</th>
                           <th scope="col">Verification</th>
                           <th scope="col">Joined</th>
-                          <th scope="col">Action</th>
+                          <th scope="col">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -239,17 +272,48 @@ export default function AdminVendorsPage() {
                               <td>{vendor.owner_name}</td>
                               <td><strong>{formatCommissionRate(vendor.commission_rate)}</strong></td>
                               <td><WorkspaceStatus status={vendor.is_active ? "active" : "inactive"} /></td>
-                              <td><WorkspaceStatus status={vendor.is_verified ? "verified" : "unverified"} /></td>
+                              <td>
+                                <WorkspaceStatus status={vendor.verification_status} />
+                                {vendor.verification_note ? (
+                                  <p className="text-xs text-[#8a8692]" title={vendor.verification_note} style={{ marginTop: 4, maxWidth: 180 }}>
+                                    {vendor.verification_note}
+                                  </p>
+                                ) : null}
+                              </td>
                               <td>{formatDate(vendor.created_at)}</td>
                               <td>
-                                <button
-                                  type="button"
-                                  className={`table-action${vendor.is_verified ? " danger" : ""}`}
-                                  disabled={updateVendorVerification.isPending}
-                                  onClick={() => changeVerification(vendor)}
-                                >
-                                  {isUpdating ? "Saving…" : vendor.is_verified ? "Unverify" : "Verify"}
-                                </button>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {vendor.verification_status !== "approved" ? (
+                                    <button
+                                      type="button"
+                                      className="table-action"
+                                      disabled={updateVendorVerification.isPending}
+                                      onClick={() => reviewVendor(vendor, "approved")}
+                                    >
+                                      {isUpdating ? "Saving…" : "Approve"}
+                                    </button>
+                                  ) : null}
+                                  {vendor.verification_status !== "rejected" ? (
+                                    <button
+                                      type="button"
+                                      className="table-action danger"
+                                      disabled={updateVendorVerification.isPending}
+                                      onClick={() => reviewVendor(vendor, "rejected")}
+                                    >
+                                      Reject
+                                    </button>
+                                  ) : null}
+                                  {vendor.verification_status === "approved" ? (
+                                    <button
+                                      type="button"
+                                      className="table-action danger"
+                                      disabled={updateVendorVerification.isPending}
+                                      onClick={() => reviewVendor(vendor, "suspended")}
+                                    >
+                                      Suspend
+                                    </button>
+                                  ) : null}
+                                </div>
                               </td>
                             </tr>
                           );

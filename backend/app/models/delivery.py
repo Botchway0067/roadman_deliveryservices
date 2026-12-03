@@ -98,6 +98,7 @@ class PartnerMode(UUIDMixin, TimestampMixin, Base):
     licence_reference: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     insurance_reference: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     vehicle_reference: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    review_note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     reviewed_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True

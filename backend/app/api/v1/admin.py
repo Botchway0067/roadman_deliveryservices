@@ -3,7 +3,8 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import FileResponse
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
@@ -11,11 +12,21 @@ from app.core.deps import require_roles
 from app.db.session import get_db
 from app.models.base import utcnow
 from app.models.delivery import AdminAuditLog, DispatchOffer, DispatchWave, PartnerMode
-from app.models.enums import DispatchOfferStatus, DispatchStatus, DispatchWaveStatus, OrderStatus, PartnerModeStatus, UserRole
+from app.models.enums import (
+    DispatchOfferStatus,
+    DispatchStatus,
+    DispatchWaveStatus,
+    OrderStatus,
+    PartnerModeStatus,
+    UserRole,
+    VendorVerificationStatus,
+    VerificationDocumentStatus,
+)
 from app.models.order import Order
 from app.models.rider import RiderProfile
 from app.models.user import User
 from app.models.vendor import Vendor
+from app.models.verification import VerificationDocument
 from app.schemas.admin import (
     AdminOrderOut,
     AdminOverviewOut,
@@ -33,7 +44,8 @@ from app.schemas.delivery import (
     DeliveryConfigUpdate,
     DispatchMonitorOrderOut,
 )
-from app.services import delivery_config_service
+from app.schemas.verification import AdminVerificationDocumentOut, AdminVerificationReview
+from app.services import delivery_config_service, delivery_operation_service, verification_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -96,6 +108,7 @@ def _partner_to_out(db: Session, user: User, profile: RiderProfile | None) -> Ad
         phone=user.phone,
         is_active=user.is_active,
         is_verified=user.is_verified,
+        phone_verified=user.phone_verified,
         is_available=profile.is_available if profile else False,
         active_mode=profile.active_mode if profile else None,
         modes=modes,
@@ -132,6 +145,11 @@ def update_partner_verification(
     profile = db.scalar(
         select(RiderProfile).where(RiderProfile.user_id == user.id).with_for_update()
     )
+    if payload.is_verified:
+        try:
+            verification_service.ensure_requirements_met(db, user)
+        except verification_service.VerificationError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     user.is_verified = payload.is_verified
     if profile:
         profile.is_verified = payload.is_verified
@@ -158,11 +176,19 @@ def review_partner_mode(
     capability = db.scalar(select(PartnerMode).where(PartnerMode.id == mode_id).with_for_update())
     if not capability:
         raise HTTPException(status_code=404, detail="Partner mode not found")
-    capability.status = payload.status
-    capability.reviewed_at = utcnow()
-    capability.reviewed_by_id = current_user.id
     profile = db.get(RiderProfile, capability.rider_profile_id)
     user = db.get(User, profile.user_id) if profile else None
+    if payload.status == PartnerModeStatus.APPROVED:
+        if not user:
+            raise HTTPException(status_code=404, detail="Partner not found")
+        try:
+            verification_service.ensure_mode_documents(db, user, capability.mode)
+        except verification_service.VerificationError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    capability.status = payload.status
+    capability.review_note = payload.note
+    capability.reviewed_at = utcnow()
+    capability.reviewed_by_id = current_user.id
     if profile and profile.active_mode == capability.mode and payload.status != PartnerModeStatus.APPROVED:
         profile.is_available = False
         profile.active_mode = None
@@ -335,6 +361,8 @@ def list_admin_vendors(
             User.full_name.label("owner_name"),
             Vendor.is_active,
             Vendor.is_verified,
+            Vendor.verification_status,
+            Vendor.verification_note,
             Vendor.commission_rate,
             Vendor.created_at,
         )
@@ -357,13 +385,36 @@ def update_admin_vendor_verification(
     vendor = db.get(Vendor, vendor_id)
     if not vendor:
         raise HTTPException(status_code=404, detail="Vendor not found")
-    vendor.is_verified = payload.is_verified
+    if payload.verification_status is None and payload.is_verified is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide verification_status or is_verified",
+        )
+    target_status = payload.verification_status or (
+        VendorVerificationStatus.APPROVED if payload.is_verified else VendorVerificationStatus.PENDING
+    )
+    if target_status == VendorVerificationStatus.APPROVED:
+        owner = db.get(User, vendor.owner_id)
+        if not owner:
+            raise HTTPException(status_code=404, detail="Vendor owner not found")
+        try:
+            verification_service.ensure_requirements_met(db, owner)
+        except verification_service.VerificationError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    if target_status == VendorVerificationStatus.REJECTED and not (payload.note or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a reason when rejecting a vendor",
+        )
+    vendor.verification_status = target_status.value
+    vendor.is_verified = target_status == VendorVerificationStatus.APPROVED
+    vendor.verification_note = payload.note
     db.add(AdminAuditLog(
         actor_id=current_user.id,
         action="vendor.verification",
         entity_type="vendor",
         entity_id=vendor.id,
-        details={"is_verified": payload.is_verified, "note": payload.note},
+        details={"verification_status": target_status.value, "note": payload.note},
     ))
     db.commit()
     return _vendor_to_out(db, vendor)
@@ -382,6 +433,8 @@ def update_admin_vendor_status(
     vendor.is_active = payload.is_active
     if not payload.is_active:
         vendor.is_verified = False
+        vendor.verification_status = VendorVerificationStatus.SUSPENDED.value
+        vendor.verification_note = payload.note
     db.add(AdminAuditLog(
         actor_id=current_user.id,
         action="vendor.status",
@@ -402,6 +455,8 @@ def _vendor_to_out(db: Session, vendor: Vendor) -> dict:
             User.full_name.label("owner_name"),
             Vendor.is_active,
             Vendor.is_verified,
+            Vendor.verification_status,
+            Vendor.verification_note,
             Vendor.commission_rate,
             Vendor.created_at,
         )
@@ -409,6 +464,113 @@ def _vendor_to_out(db: Session, vendor: Vendor) -> dict:
         .where(Vendor.id == vendor.id)
     ).mappings().one()
     return dict(row)
+
+
+@router.get("/verification", response_model=list[AdminVerificationDocumentOut])
+def list_verification_documents(
+    current_user: Annotated[User, ADMIN_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+    status_filter: Annotated[str | None, Query(alias="status")] = None,
+    role: UserRole | None = None,
+    user_id: uuid.UUID | None = None,
+) -> list[AdminVerificationDocumentOut]:
+    stmt = (
+        select(VerificationDocument)
+        .join(User, User.id == VerificationDocument.user_id)
+    )
+    if status_filter:
+        stmt = stmt.where(VerificationDocument.status == status_filter)
+    if role:
+        stmt = stmt.where(User.role == role)
+    if user_id:
+        stmt = stmt.where(VerificationDocument.user_id == user_id)
+    stmt = stmt.order_by(
+        case((VerificationDocument.status == VerificationDocumentStatus.PENDING.value, 0), else_=1),
+        VerificationDocument.created_at.desc(),
+    ).limit(200)
+    return [
+        AdminVerificationDocumentOut(**verification_service.document_public(db, document))
+        for document in db.scalars(stmt).all()
+    ]
+
+
+@router.get("/verification/{document_id}/file")
+def get_verification_document_file(
+    document_id: uuid.UUID,
+    current_user: Annotated[User, ADMIN_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> FileResponse:
+    document = db.get(VerificationDocument, document_id)
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+    try:
+        path = verification_service.document_path(document.file_key)
+    except verification_service.VerificationError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Document file is missing")
+    return FileResponse(
+        path,
+        media_type=document.content_type,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.patch("/verification/{document_id}", response_model=AdminVerificationDocumentOut)
+def review_verification_document(
+    document_id: uuid.UUID,
+    payload: AdminVerificationReview,
+    current_user: Annotated[User, ADMIN_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> AdminVerificationDocumentOut:
+    document = db.get(VerificationDocument, document_id)
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+    try:
+        document = verification_service.review_document(
+            db,
+            document=document,
+            status=payload.status,
+            note=payload.note,
+            reviewer_id=current_user.id,
+        )
+    except verification_service.VerificationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    db.add(AdminAuditLog(
+        actor_id=current_user.id,
+        action="verification.document_reviewed",
+        entity_type="verification_document",
+        entity_id=str(document.id),
+        details={"status": document.status, "kind": document.kind, "note": payload.note},
+    ))
+    db.commit()
+    return AdminVerificationDocumentOut(**verification_service.document_public(db, document))
+
+
+@router.get("/orders/{order_id}/proof")
+def get_order_delivery_proof(
+    order_id: uuid.UUID,
+    current_user: Annotated[User, ADMIN_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> FileResponse:
+    order = db.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    if not order.delivery_proof_key:
+        raise HTTPException(status_code=404, detail="No delivery proof uploaded")
+    try:
+        path = delivery_operation_service.proof_path(order.delivery_proof_key)
+    except delivery_operation_service.DeliveryOperationError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Proof file is missing")
+    media_type = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }.get(path.suffix.lower(), "application/octet-stream")
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/orders", response_model=list[AdminOrderOut])

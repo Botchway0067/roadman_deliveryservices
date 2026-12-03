@@ -110,6 +110,8 @@ def verify_delivery_pin(db: Session, *, rider_id: uuid.UUID, order_id: uuid.UUID
     expires_at = order.delivery_pin_expires_at
     if expires_at is not None and expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if not order.delivery_proof_key:
+        raise DeliveryOperationError("Upload a delivery proof photo before completing this delivery")
     if not order.delivery_pin_hash or expires_at is None or expires_at <= now:
         raise DeliveryOperationError("Ask the customer to generate a current delivery PIN")
     if order.delivery_pin_attempts >= 5:

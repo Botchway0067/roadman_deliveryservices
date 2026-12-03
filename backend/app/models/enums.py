@@ -110,6 +110,31 @@ class DeliveryQuoteStatus(str, enum.Enum):
     EXPIRED = "expired"
 
 
+class VerificationDocumentKind(str, enum.Enum):
+    GHANA_CARD_FRONT = "ghana_card_front"
+    GHANA_CARD_BACK = "ghana_card_back"
+    SELFIE = "selfie"
+    DRIVER_LICENCE = "driver_licence"
+    VEHICLE_REGISTRATION = "vehicle_registration"
+    INSURANCE = "insurance"
+    BUSINESS_REGISTRATION = "business_registration"
+    CATEGORY_LICENCE = "category_licence"
+    PREMISES_PHOTO = "premises_photo"
+
+
+class VerificationDocumentStatus(str, enum.Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class VendorVerificationStatus(str, enum.Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    SUSPENDED = "suspended"
+
+
 class LedgerAccountType(str, enum.Enum):
     CUSTOMER_PAYMENT = "customer_payment"
     VENDOR_PAYABLE = "vendor_payable"

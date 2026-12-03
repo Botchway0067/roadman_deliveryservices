@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { KeyRound, LogOut, PackageCheck, ReceiptText, ShieldCheck, UserRound } from 'lucide-react-native';
 
 import { Button } from '@/components/Button';
+import { PhoneVerificationCard } from '@/components/PhoneVerificationCard';
 import { AppHeader, RefreshControlView, Screen } from '@/components/Screen';
 import { Avatar, Badge, Card, Divider, KeyValueRow, Stat } from '@/components/Surface';
 import { Text } from '@/components/Text';
@@ -74,6 +75,8 @@ export default function CustomerAccountScreen() {
         <KeyValueRow label="Orders placed" value={String(orders.length)} />
         <KeyValueRow label="Total spent (delivered)" value={formatMoney(spent)} />
       </Card>
+
+      <PhoneVerificationCard />
 
       <View style={styles.statRow}>
         <Stat label="Active" value={active} icon={ReceiptText} tone="amber" />

@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
+import { VerificationPanel } from "@/components/VerificationPanel";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
@@ -431,6 +432,7 @@ function RiderWorkspace() {
             <div className="stack">
               <AvailabilityPanel profile={profile} canAcceptJobs={canAcceptJobs} pending={availabilityMutation.isPending} locationPending={locationMutation.isPending} onToggle={(isAvailable) => availabilityMutation.mutate(isAvailable)} onLocate={updateLocation} />
               {profile && <OnboardingPanel key={profile.id} profile={profile} pending={onboardingMutation.isPending || busy} onSave={onboardingMutation.mutate} onActiveMode={(mode) => activeModeMutation.mutate(mode)} />}
+              <VerificationPanel description="Upload your Ghana Card, a selfie, and vehicle documents for any moto or driving mode. Admins approve these before you can go online." />
             </div>
           </div>
         </>

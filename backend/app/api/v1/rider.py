@@ -89,13 +89,16 @@ def _job_to_out(order: Order, profile: RiderProfile | None = None) -> RiderJobOu
     distance = rider_service.distance_to_order(profile, order) if profile else None
     customer = order.customer
     vendor_owner = order.vendor.owner if order.vendor else None
+    # Exact door details and the customer's number are withheld until the
+    # parcel is in hand, so a bike cannot be used to scout a home beforehand.
+    masked = order.status == OrderStatus.RIDER_ASSIGNED
     return RiderJobOut(
         id=order.id,
         status=order.status.value,
         vendor_name=order.vendor.name,
         vendor_phone=vendor_owner.phone if vendor_owner else None,
         customer_name=customer.full_name if customer else None,
-        customer_phone=customer.phone if customer else None,
+        customer_phone=None if masked or not customer else customer.phone,
         payment_method=order.payment_method,
         pickup_address=order.pickup_address,
         pickup_landmark=order.pickup_landmark,
@@ -103,15 +106,15 @@ def _job_to_out(order: Order, profile: RiderProfile | None = None) -> RiderJobOu
         pickup_building_reference=order.pickup_building_reference,
         delivery_address=order.delivery_address,
         delivery_notes=order.delivery_notes,
-        delivery_latitude=order.delivery_latitude,
-        delivery_longitude=order.delivery_longitude,
-        building_name=order.building_name,
-        building_reference=order.building_reference,
-        compound_name=order.compound_name,
-        unit_number=order.unit_number,
-        floor=order.floor,
-        entrance=order.entrance,
-        destination_landmark=order.destination_landmark,
+        delivery_latitude=None if masked else order.delivery_latitude,
+        delivery_longitude=None if masked else order.delivery_longitude,
+        building_name=None if masked else order.building_name,
+        building_reference=None if masked else order.building_reference,
+        compound_name=None if masked else order.compound_name,
+        unit_number=None if masked else order.unit_number,
+        floor=None if masked else order.floor,
+        entrance=None if masked else order.entrance,
+        destination_landmark=None if masked else order.destination_landmark,
         distance_km=round(distance, 2) if distance is not None else None,
         total_pesewas=order.total_pesewas,
         delivery_fee_pesewas=order.delivery_fee_pesewas,

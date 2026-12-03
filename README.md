@@ -137,6 +137,18 @@ Proof images are validated as JPEG, PNG, or WebP, size-limited, stored outside t
 
 `DELIVERY_PROOF_DIR` defaults to `./private_delivery_proofs` locally and `/app/private_delivery_proofs` in the example container environment. Back up this private directory together with the database. Local filesystem storage is suitable for a single instance only; multi-instance or managed production deployment requires durable private object storage and a storage adapter before launch.
 
+## Trust & safety
+
+Three layers protect the marketplace from fake accounts, fraud, and unsafe handovers.
+
+**Phone verification (OTP).** Customers, vendors, and riders must verify a phone number before placing or requesting orders; rider onboarding reuses the same check. Endpoints: `PATCH /auth/phone` saves and normalizes the number, `POST /auth/phone/send-otp` issues a 6-digit code, `POST /auth/phone/verify-otp` confirms it. Codes are stored as `HMAC(JWT_SECRET, user_id:code)`, expire after `PHONE_OTP_TTL_SECONDS` (default 10 minutes), throttle resends for `PHONE_OTP_RESEND_SECONDS`, and lock after `PHONE_OTP_MAX_ATTEMPTS`. Codes are delivered by Hubtel SMS with email fallback; in development the code is logged and returned as `dev_code`. In production, if neither channel is configured the endpoint returns 503 instead of silently unlocking ordering. Set `REQUIRE_PHONE_VERIFICATION=false` only for local demos.
+
+**KYC documents and admin review.** Riders upload Ghana Card front/back and a selfie, plus driver's licence, vehicle registration, and insurance when they offer moto or driving. Vendors upload business registration, category licence, and a premises photo. Uploads go to `POST /verification/documents` (multipart `kind` + `upload`), are size-limited (`VERIFICATION_DOCUMENT_MAX_BYTES`, 8 MB), and are validated by magic bytes (JPEG, PNG, WebP, PDF) before being stored privately under `VERIFICATION_DOCUMENT_DIR`. Admins review the queue at `/admin/verification` and on the vendor page. Approving a vendor account, verifying a rider, or approving a delivery mode fails closed with a 409 until every required document is approved. Vendor verification status is one of `pending`, `approved`, `rejected`, `suspended`; rejections and suspensions require a written note the partner can see.
+
+**Proof and handover hardening.** A rider cannot complete a delivery by PIN until a proof photo has been uploaded. Destination details (customer phone, exact coordinates, building, unit, floor, entrance, landmark) stay masked until the order reaches `rider_assigned`. Admin proof downloads require authentication and are served `no-store`; no public proof URL exists.
+
+Back up `VERIFICATION_DOCUMENT_DIR` alongside the database and proof volume. KYC images are sensitive personal data: restrict disk and administrator access, and move them to encrypted private object storage before multiple API instances or scale-out.
+
 ## External integration boundaries
 
 Phase 1 does not claim capabilities that are not implemented:
@@ -193,7 +205,7 @@ The PostgreSQL test is skipped when `ROADMAN_TEST_POSTGRES_URL` is absent. SQLit
 - Set `ENV=production`, `DEBUG=false`, a unique `JWT_SECRET` of at least 32 characters, PostgreSQL with TLS, and explicit CORS origins.
 - Use a managed process for the API without `--reload` and run at least one dispatch worker.
 - Apply migrations as a controlled release step and retain a verified database backup.
-- Move proof files to durable private object storage before running multiple API instances.
-- Configure real notification, payment verification, and payout providers when those capabilities are launched.
+- Move proof files and KYC documents to durable private object storage before running multiple API instances.
+- Configure real notification, payment verification, and payout providers when those capabilities are launched. Phone OTP requires either `HUBTEL_SMS_*` or `RESEND_API_KEY` in production.
 - To enable notifications and online payments, set `RESEND_API_KEY`/`RESEND_FROM_EMAIL`, `HUBTEL_SMS_CLIENT_ID`/`HUBTEL_SMS_CLIENT_SECRET`/`HUBTEL_SMS_SENDER_ID`, and `HUBTEL_PAYMENTS_API_ID`/`HUBTEL_PAYMENTS_API_KEY`/`HUBTEL_COLLECTION_ACCOUNT`/`PAYMENT_CALLBACK_BASE_URL`, then allowlist the API server's outbound IP with Hubtel.
 - Restrict database, proof-volume, secret, and administrator access; monitor API and worker logs.

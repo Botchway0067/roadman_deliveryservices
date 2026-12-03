@@ -333,6 +333,7 @@ def _new_user(db, *, email, full_name, role, password, phone=None, verified=True
         role=role,
         is_verified=verified,
         phone=phone,
+        phone_verified_at=utcnow() if phone and verified else None,
     )
     db.add(user)
     db.flush()

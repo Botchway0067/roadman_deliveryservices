@@ -7,6 +7,7 @@ import { LogOut, MapPin, RefreshCw, ShieldCheck, UserRound } from 'lucide-react-
 import { Button } from '@/components/Button';
 import { DELIVERY_MODE_META, ModeOption } from '@/components/DeliveryMode';
 import { Notice } from '@/components/Notice';
+import { PhoneVerificationCard } from '@/components/PhoneVerificationCard';
 import { ErrorState, LoadingState, RefreshControlView, Screen, AppHeader } from '@/components/Screen';
 import {
   Avatar,
@@ -18,6 +19,7 @@ import {
   StatusPill,
 } from '@/components/Surface';
 import { Text } from '@/components/Text';
+import { VerificationCard } from '@/components/VerificationCard';
 import { api, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { hapticError, hapticSuccess } from '@/lib/device';
@@ -140,6 +142,10 @@ export default function RiderAccountScreen() {
               value={timeAgo(profile.location_updated_at)}
             />
           </Card>
+
+          <PhoneVerificationCard />
+
+          <VerificationCard subtitle="Upload your Ghana Card, selfie, and vehicle documents for moto or driving. Admins approve these before you can go online." />
 
           {!profile.is_verified ? (
             <View style={styles.noticeBlock}>

@@ -122,6 +122,7 @@ class PartnerModeOut(BaseModel):
     licence_reference: str | None = None
     insurance_reference: str | None = None
     vehicle_reference: str | None = None
+    review_note: str | None = None
     reviewed_at: datetime | None = None
 
     model_config = {"from_attributes": True}
@@ -310,6 +311,7 @@ class AdminPartnerOut(BaseModel):
     phone: str | None
     is_active: bool
     is_verified: bool
+    phone_verified: bool = False
     is_available: bool
     active_mode: DeliveryMode | None
     modes: list[PartnerModeOut]

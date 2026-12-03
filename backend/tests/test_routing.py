@@ -78,6 +78,8 @@ class RoutingFixture(unittest.TestCase):
             hashed_password="unused",
             role=role,
             is_verified=verified,
+            phone=f"+23320{uuid.uuid4().int % 10_000_000:07d}" if role == UserRole.CUSTOMER else None,
+            phone_verified_at=utcnow() if role == UserRole.CUSTOMER else None,
         )
         self.db.add(user)
         self.db.flush()

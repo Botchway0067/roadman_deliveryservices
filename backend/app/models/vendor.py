@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
-from app.models.enums import VendorCategory
+from app.models.enums import VendorCategory, VendorVerificationStatus
 
 
 class Vendor(UUIDMixin, TimestampMixin, Base):
@@ -40,6 +40,11 @@ class Vendor(UUIDMixin, TimestampMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    verification_status: Mapped[str] = mapped_column(
+        String(20), default=VendorVerificationStatus.PENDING.value,
+        server_default=VendorVerificationStatus.PENDING.value, nullable=False,
+    )
+    verification_note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
 
     products = relationship("Product", back_populates="vendor", cascade="all, delete-orphan")
     owner = relationship("User")
