@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     PHONE_OTP_TTL_SECONDS: int = 600
     PHONE_OTP_RESEND_SECONDS: int = 60
     PHONE_OTP_MAX_ATTEMPTS: int = 5
+    PHONE_OTP_DEV_CODE: bool = False
     REQUIRE_PHONE_VERIFICATION: bool = True
 
     @property

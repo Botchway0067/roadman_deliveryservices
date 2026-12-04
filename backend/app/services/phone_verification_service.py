@@ -81,7 +81,7 @@ def issue_otp(db: Session, user: User) -> tuple[datetime, str | None]:
 
     if sms_sent or email_sent:
         return expires_at, None
-    if settings.is_production:
+    if settings.is_production and not settings.PHONE_OTP_DEV_CODE:
         raise PhoneVerificationError(
             "Verification messages are not available right now. Try again shortly.",
             status_code=503,
