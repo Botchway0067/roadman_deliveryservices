@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import argparse
 import os
+import secrets
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -375,10 +377,16 @@ def seed_demo_accounts(db, password: str) -> None:
     print("  + Demo rider is online with a fresh GPS location")
 
 
-def seed() -> None:
+def seed(catalog_only: bool = False) -> None:
     seed_password = os.environ.get("ROADMAN_SEED_PASSWORD")
-    if not seed_password:
+    if not catalog_only and not seed_password:
         raise RuntimeError("Set ROADMAN_SEED_PASSWORD to a private value before seeding demo vendors.")
+
+    # Catalog-only runs must not leave known-password accounts behind, so vendor
+    # owners created without a seed password get an unguessable one instead.
+    owner_password = seed_password or secrets.token_urlsafe(32)
+    if catalog_only and not seed_password:
+        print("  · No ROADMAN_SEED_PASSWORD set: vendor owners will be created with an unset random password.\n")
 
     db = SessionLocal()
     created_products = 0
@@ -389,7 +397,7 @@ def seed() -> None:
                 owner = User(
                     email=vendor_data["owner_email"],
                     full_name=vendor_data["owner_name"],
-                    hashed_password=hash_password(seed_password),
+                    hashed_password=hash_password(owner_password),
                     role=UserRole.VENDOR,
                     is_verified=True,
                 )
@@ -450,8 +458,9 @@ def seed() -> None:
                 print(f"  + Created listing: {product_data['name']}")
 
         db.commit()
-        seed_demo_accounts(db, seed_password)
-        db.commit()
+        if not catalog_only:
+            seed_demo_accounts(db, seed_password)
+            db.commit()
         print(f"\nSeed complete. {created_products} new listings created across {len(VENDORS)} categories.")
     except Exception as exc:
         db.rollback()
@@ -462,5 +471,12 @@ def seed() -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Seed RoadMan vendors and products.")
+    parser.add_argument(
+        "--catalog-only",
+        action="store_true",
+        help="Create vendors and listings only. Skips demo rider/customer accounts and does not require ROADMAN_SEED_PASSWORD.",
+    )
+    args = parser.parse_args()
     print("Seeding marketplace database...\n")
-    seed()
+    seed(catalog_only=args.catalog_only)

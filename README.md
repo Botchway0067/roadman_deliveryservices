@@ -108,7 +108,7 @@ cd backend
 ```
 
 Back up the database before upgrading an existing environment. Phase 1 configuration repairs are additive and preserve existing users, vendors, products, and orders.
-The optional demo seeder requires a private `ROADMAN_SEED_PASSWORD` environment variable. Do not commit the value or seed demo accounts in production.
+The optional demo seeder requires a private `ROADMAN_SEED_PASSWORD` environment variable. Do not commit the value or seed demo accounts in production. To populate a production catalog without demo accounts, run `scripts/seed.py --catalog-only`; it creates vendors and listings only, and any vendor owner it creates gets an unguessable password instead of the shared demo one.
 
 ## Phase 1 delivery operations
 
