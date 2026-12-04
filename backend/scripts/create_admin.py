@@ -1,4 +1,5 @@
-﻿import os
+﻿import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -18,6 +19,10 @@ def require_env(name: str) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Create a RoadMan admin account or reset its password.")
+    parser.add_argument("--reset-password", action="store_true", help="Reset the password of an existing account.")
+    args = parser.parse_args()
+
     email = require_env("ROADMAN_ADMIN_EMAIL").lower()
     password = require_env("ROADMAN_ADMIN_PASSWORD")
     full_name = os.getenv("ROADMAN_ADMIN_NAME", "RoadMan Admin").strip() or "RoadMan Admin"
@@ -31,7 +36,15 @@ def main() -> None:
     try:
         existing = db.query(User).filter(User.email == email).first()
         if existing:
-            print(f"Admin already exists: {existing.email} role={existing.role.value}")
+            if not args.reset_password:
+                print(f"Admin already exists: {existing.email} role={existing.role.value}")
+                return
+            existing.hashed_password = hash_password(password)
+            existing.role = UserRole.ADMIN
+            existing.is_active = True
+            existing.is_verified = True
+            db.commit()
+            print(f"Password reset: {existing.email} role={existing.role.value}")
             return
 
         user = User(
