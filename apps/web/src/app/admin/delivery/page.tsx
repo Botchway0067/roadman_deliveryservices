@@ -21,8 +21,6 @@ import {
   Search,
   ShieldCheck,
   Trash2,
-  Users,
-  X,
 } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -33,14 +31,14 @@ import {
   WorkspaceStat,
   WorkspaceStatus,
 } from "@/components/WorkspaceUi";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
 import { errorMessage, formatDate, formatPesewas, statusLabel } from "@/lib/workspace";
 
 type DeliveryMode = "walk" | "cycle" | "moto" | "drive";
 type PriorityKey = "ECONOMY" | "STANDARD" | "EXPRESS" | "IMMEDIATE";
-type PartnerModeStatus = "pending" | "approved" | "rejected" | "suspended";
-type DeliverySection = "configuration" | "partners" | "dispatch";
+type DeliverySection = "configuration" | "dispatch";
 type Notice = { type: "success" | "error"; message: string } | null;
 
 type DispatchPolicyInput = {
@@ -94,31 +92,6 @@ type DeliveryModeConfigOut = Omit<DeliveryModeConfigInput, "zones"> & {
 };
 type DeliveryConfigOut = { policy: DispatchPolicyOut; modes: DeliveryModeConfigOut[] };
 
-type PartnerModeOut = {
-  id: string;
-  mode: DeliveryMode;
-  status: PartnerModeStatus;
-  max_weight_kg: number;
-  max_item_count: number;
-  allowed_package_sizes: string[];
-  licence_reference: string | null;
-  insurance_reference: string | null;
-  vehicle_reference: string | null;
-  reviewed_at: string | null;
-};
-
-type AdminPartnerOut = {
-  user_id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  is_active: boolean;
-  is_verified: boolean;
-  is_available: boolean;
-  active_mode: DeliveryMode | null;
-  modes: PartnerModeOut[];
-};
-
 type DispatchMonitorOrderOut = {
   order_id: string;
   status: string;
@@ -133,18 +106,6 @@ type DispatchMonitorOrderOut = {
   pickup_address: string | null;
   delivery_address: string;
 };
-
-type ReviewTarget =
-  | { kind: "config" }
-  | { kind: "verification"; partner: AdminPartnerOut; isVerified: boolean }
-  | {
-      kind: "partner-mode";
-      partner: AdminPartnerOut;
-      capability: PartnerModeOut;
-      status: PartnerModeStatus;
-    };
-
-type PendingAction = ReviewTarget & { id: string; confirmLabel: string; busy: boolean; note: string };
 
 const MODE_ORDER: DeliveryMode[] = ["walk", "cycle", "moto", "drive"];
 const MODE_ICONS = { walk: Footprints, cycle: Bike, moto: BusFront, drive: CarFront };
@@ -162,10 +123,8 @@ const PRIORITY_DEFAULTS: Record<PriorityKey, Record<string, number>> = {
   EXPRESS: { fee_multiplier: 1.25, eta_extra_minutes: -10, dispatch_timeout_multiplier: 0.8 },
   IMMEDIATE: { fee_multiplier: 1.5, eta_extra_minutes: -20, dispatch_timeout_multiplier: 0.65 },
 };
-const PARTNER_MODE_STATUSES: PartnerModeStatus[] = ["pending", "approved", "rejected", "suspended"];
 const SECTIONS: { value: DeliverySection; label: string; icon: typeof ShieldCheck }[] = [
   { value: "configuration", label: "Configuration", icon: ShieldCheck },
-  { value: "partners", label: "Partners", icon: Users },
   { value: "dispatch", label: "Dispatch monitor", icon: Radio },
 ];
 
@@ -493,95 +452,6 @@ function ModeEditor({ mode, version, disabled, onChange }: { mode: DeliveryModeC
   );
 }
 
-function PartnerProfileStatus({ partner }: { partner: AdminPartnerOut }) {
-  return (
-    <div className="delivery-status-list">
-      <WorkspaceStatus status={partner.is_active ? "active" : "inactive"} />
-      <WorkspaceStatus status={partner.is_verified ? "verified" : "unverified"} />
-      <WorkspaceStatus status={partner.is_available ? "available" : "unavailable"} />
-    </div>
-  );
-}
-
-function PartnerDirectory({
-  partners,
-  notes,
-  setNotes,
-  busyAction,
-  onVerify,
-  onReviewMode,
-}: {
-  partners: AdminPartnerOut[];
-  notes: Record<string, string>;
-  setNotes: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  busyAction: PendingAction | null;
-  onVerify: (partner: AdminPartnerOut, isVerified: boolean) => void;
-  onReviewMode: (partner: AdminPartnerOut, capability: PartnerModeOut, status: PartnerModeStatus) => void;
-}) {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | PartnerModeStatus>("all");
-  const normalized = search.trim().toLowerCase();
-  const filtered = partners.filter((partner) => {
-    const matchesSearch = [partner.full_name, partner.email, partner.phone ?? ""].some((value) => value.toLowerCase().includes(normalized));
-    return matchesSearch && (statusFilter === "all" || partner.modes.some((mode) => mode.status === statusFilter));
-  });
-  const disabled = busyAction !== null;
-
-  return (
-    <section className="panel">
-      <div className="panel-header"><div><h2>Partner verification and capabilities</h2><p>Account/profile verification and each requested mode are reviewed separately.</p></div><span className="status-badge">{partners.length} partners</span></div>
-      <div className="panel-body">
-        <div className="catalog-toolbar">
-          <label className="w-full max-w-md"><span className="sr-only">Search delivery partners</span><input type="search" className="auth-input" placeholder="Search name, email or phone" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-          <label><span className="sr-only">Filter partners by mode status</span><select className="role-secondary-button" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | PartnerModeStatus)}><option value="all">All mode statuses</option>{PARTNER_MODE_STATUSES.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
-          <span className="text-xs font-semibold text-[#8a8692]">{filtered.length} of {partners.length} shown</span>
-        </div>
-      </div>
-      {filtered.length === 0 ? (
-        <WorkspaceEmpty title={partners.length === 0 ? "No delivery partners yet" : "No matching partners"} description={partners.length === 0 ? "Rider accounts will appear here when they register." : "Try another search or mode status."} icon={Users} />
-      ) : (
-        <div className="delivery-partner-list">
-          {filtered.map((partner) => (
-            <article className="delivery-partner-card" key={partner.user_id}>
-              <div className="delivery-partner-summary">
-                <div><strong>{partner.full_name || "Unnamed partner"}</strong><span>{partner.email}</span><small>{partner.phone || "No phone number"} · {partner.active_mode ? `Active mode: ${modeLabel(partner.active_mode)}` : "No active mode"}</small></div>
-                <div className="delivery-partner-actions"><PartnerProfileStatus partner={partner} /><button type="button" className={`table-action${partner.is_verified ? " danger" : ""}`} disabled={disabled} onClick={() => onVerify(partner, !partner.is_verified)}>{busyAction?.kind === "verification" && busyAction.id === partner.user_id ? "Saving…" : partner.is_verified ? "Remove verification" : "Verify account & profile"}</button></div>
-              </div>
-              {!partner.is_verified && <p className="delivery-partner-warning">Removing verification also marks the rider profile unverified and takes the partner offline.</p>}
-              {partner.modes.length === 0 ? (
-                <p className="delivery-partner-warning">No rider profile or delivery modes have been submitted. Account verification does not create a mode capability.</p>
-              ) : (
-                <div className="delivery-mode-reviews">
-                  {partner.modes.map((capability) => {
-                    const note = notes[capability.id] ?? "";
-                    const pending = busyAction?.kind === "partner-mode" && busyAction.id === capability.id;
-                    return (
-                      <div className="delivery-mode-review" key={capability.id}>
-                        <div className="delivery-capability-heading"><div><strong>{modeLabel(capability.mode)} capability</strong><span>Up to {capability.max_weight_kg} kg · {capability.max_item_count} items · {capability.allowed_package_sizes.join(", ")}</span></div><WorkspaceStatus status={capability.status} /></div>
-                        <dl className="delivery-reference-list">
-                          <div><dt>Licence</dt><dd>{capability.licence_reference || "Not supplied"}</dd></div>
-                          <div><dt>Insurance</dt><dd>{capability.insurance_reference || "Not supplied"}</dd></div>
-                          <div><dt>Vehicle</dt><dd>{capability.vehicle_reference || "Not supplied"}</dd></div>
-                          <div><dt>Last reviewed</dt><dd>{capability.reviewed_at ? formatDate(capability.reviewed_at) : "Not reviewed"}</dd></div>
-                        </dl>
-                        <label className="auth-field"><span className="auth-field-label">Review note<small>Optional · {note.length}/255 · stored in the audit log</small></span><input className="auth-input" maxLength={255} value={note} placeholder="Reason for this decision" onChange={(event) => setNotes((current) => ({ ...current, [capability.id]: event.target.value }))} /></label>
-                        <div className="delivery-review-buttons" role="group" aria-label={`${modeLabel(capability.mode)} review actions`}>
-                          {PARTNER_MODE_STATUSES.map((status) => <button key={status} type="button" className={`table-action${status === "rejected" || status === "suspended" ? " danger" : ""}`} disabled={disabled || capability.status === status} onClick={() => onReviewMode(partner, capability, status)}>{pending && busyAction?.kind === "partner-mode" && busyAction.status === status ? "Saving…" : statusLabel(status)}</button>)}
-                        </div>
-                        {(capability.status === "rejected" || capability.status === "suspended") && partner.active_mode === capability.mode && <p className="delivery-partner-warning">This was the active mode; the partner will be taken offline when the decision is saved.</p>}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
 function timestamp(value: string | null): string {
   if (!value) return "Not set";
   const date = new Date(value);
@@ -611,7 +481,7 @@ function DispatchMonitor({ orders, isFetching, onRefresh }: { orders: DispatchMo
       <section className="panel">
         <div className="panel-header"><div><h2>Live dispatch queue</h2><p>Polling every 10 seconds. Times, offers, waves and assignments update automatically.</p></div><button type="button" className="role-secondary-button" disabled={isFetching} onClick={onRefresh}><RefreshCw size={15} /> Refresh now</button></div>
         <div className="panel-body">
-          <div className="catalog-toolbar">
+          <div className="catalog-toolbar" style={{ marginBottom: 0 }}>
             <label className="w-full max-w-md"><span className="sr-only">Search dispatch orders</span><input type="search" className="auth-input" placeholder="Search order, rider or address" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
             <label><span className="sr-only">Filter by dispatch status</span><select className="role-secondary-button" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All dispatch statuses</option>{["searching", "offered", "assigned", "expired"].map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
             <span className="delivery-polling-label"><span className="status-dot" />{isFetching ? "Updating…" : "Auto-poll active"}</span>
@@ -641,43 +511,6 @@ function DispatchMonitor({ orders, isFetching, onRefresh }: { orders: DispatchMo
   );
 }
 
-function ConfirmationDialog({
-  action,
-  onCancel,
-  onConfirm,
-}: {
-  action: PendingAction;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const consequence = action.kind === "config"
-    ? "This increments the policy version and all four mode versions. Existing quotes and their snapshots will not change."
-    : action.kind === "verification"
-      ? action.isVerified
-        ? "The partner account and rider profile will be verified. Each delivery mode still needs its own approval."
-        : "The partner account and profile will be unverified, and the partner will be taken offline."
-      : action.status === "approved"
-        ? "This partner will be eligible for this mode, subject to account verification, availability, location and job limits."
-        : action.status === "suspended"
-          ? "This capability will be suspended. If it is the active mode, the partner will be taken offline and their active mode cleared."
-          : action.status === "rejected"
-            ? "This capability will be rejected. If it is the active mode, the partner will be taken offline and their active mode cleared."
-            : "This capability will return to pending review and cannot be used for dispatch.";
-  const title = action.kind === "config" ? "Publish delivery configuration?" : action.kind === "verification" ? `${action.isVerified ? "Verify" : "Remove verification from"} ${action.partner.full_name || action.partner.email}?` : `Set ${modeLabel(action.capability.mode)} to ${statusLabel(action.status)}?`;
-
-  return (
-    <div className="delivery-dialog-backdrop" role="presentation">
-      <section className="delivery-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delivery-confirm-title" aria-describedby="delivery-confirm-description">
-        <div className="delivery-dialog-icon"><ShieldCheck size={22} /></div>
-        <h2 id="delivery-confirm-title">{title}</h2>
-        <p id="delivery-confirm-description">{consequence}</p>
-        {action.kind === "partner-mode" && <p className="delivery-dialog-note">Audit note: {action.note.trim() || "None"}</p>}
-        <div className="delivery-dialog-actions"><button type="button" className="role-secondary-button" disabled={action.busy} onClick={onCancel}><X size={15} /> Cancel</button><button type="button" className="role-primary-button" disabled={action.busy} onClick={onConfirm}>{action.busy ? "Saving…" : action.confirmLabel}</button></div>
-      </section>
-    </div>
-  );
-}
-
 export default function AdminDeliveryPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -685,9 +518,8 @@ export default function AdminDeliveryPage() {
   const [section, setSection] = useState<DeliverySection>("configuration");
   const [notice, setNotice] = useState<Notice>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [publishConfirm, setPublishConfirm] = useState<{ busy: boolean } | null>(null);
   const [draft, setDraft] = useState<ReturnType<typeof copyConfig> | null>(null);
-  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const configQuery = useQuery({
     queryKey: ["admin", "delivery", "config"],
@@ -696,14 +528,6 @@ export default function AdminDeliveryPage() {
       return data;
     },
     enabled: isAdmin && section === "configuration",
-  });
-  const partnersQuery = useQuery({
-    queryKey: ["admin", "delivery", "partners"],
-    queryFn: async () => {
-      const { data } = await api.get<AdminPartnerOut[]>("/admin/partners");
-      return data;
-    },
-    enabled: isAdmin && section === "partners",
   });
   const dispatchQuery = useQuery({
     queryKey: ["admin", "delivery", "dispatch"],
@@ -723,22 +547,7 @@ export default function AdminDeliveryPage() {
   const currentSignature = activeDraft ? JSON.stringify(configurationPayload(activeDraft.policy, activeDraft.modes)) : null;
   const hasChanges = draft !== null && currentSignature !== savedSignature;
   const invalidMessage = activeDraft ? validateConfiguration(activeDraft.policy, activeDraft.modes) : null;
-  const busy = pendingAction !== null;
-  const partners = partnersQuery.data ?? [];
-  const verifiedPartners = partners.filter((partner) => partner.is_verified).length;
-  const pendingReviews = partners.reduce((total, partner) => total + partner.modes.filter((mode) => mode.status === "pending").length, 0);
-
-  const startReview = (target: ReviewTarget, note = "") => {
-    setReviewError(null);
-    setNotice(null);
-    setPendingAction({
-      ...target,
-      id: target.kind === "verification" ? target.partner.user_id : target.kind === "partner-mode" ? target.capability.id : "delivery-config",
-      confirmLabel: target.kind === "config" ? "Confirm & publish" : "Confirm decision",
-      busy: false,
-      note,
-    });
-  };
+  const busy = publishConfirm !== null;
 
   const configMutation = useMutation({
     mutationFn: async () => {
@@ -747,68 +556,23 @@ export default function AdminDeliveryPage() {
       return data;
     },
   });
-  const verificationMutation = useMutation({
-    mutationFn: async ({ userId, isVerified }: { userId: string; isVerified: boolean }) => {
-      const { data } = await api.patch<AdminPartnerOut>(`/admin/partners/${userId}/verification`, { is_verified: isVerified });
-      return data;
-    },
-  });
-  const modeMutation = useMutation({
-    mutationFn: async ({ modeId, status, note }: { modeId: string; status: PartnerModeStatus; note: string }) => {
-      const { data } = await api.patch<AdminPartnerOut>(`/admin/partners/modes/${modeId}`, { status, note: note.trim() || null });
-      return data;
-    },
-  });
 
-  const replacePartner = (updated: AdminPartnerOut) => {
-    queryClient.setQueryData<AdminPartnerOut[]>(["admin", "delivery", "partners"], (current) => current?.map((partner) => partner.user_id === updated.user_id ? updated : partner));
+  const closePublish = () => {
+    if (!publishConfirm?.busy) setPublishConfirm(null);
   };
-  const closeReview = () => {
-    if (!pendingAction?.busy) setPendingAction(null);
-  };
-  const confirmAction = () => {
-    const action = pendingAction;
-    if (!action || action.busy) return;
-    setPendingAction({ ...action, busy: true });
+  const confirmPublish = () => {
+    if (!publishConfirm || publishConfirm.busy) return;
+    setPublishConfirm({ busy: true });
     setReviewError(null);
-    if (action.kind === "config") {
-      configMutation.mutate(undefined, {
-        onSuccess: (updated) => {
-          queryClient.setQueryData<DeliveryConfigOut>(["admin", "delivery", "config"], updated);
-          setDraft(copyConfig(updated));
-          setPendingAction(null);
-          setNotice({ type: "success", message: `Published policy v${updated.policy.version}. All four mode versions were incremented; historical quotes remain unchanged.` });
-        },
-        onError: (error) => {
-          setPendingAction(null);
-          setReviewError(errorMessage(error));
-        },
-      });
-      return;
-    }
-    if (action.kind === "verification") {
-      verificationMutation.mutate({ userId: action.partner.user_id, isVerified: action.isVerified }, {
-        onSuccess: (updated) => {
-          replacePartner(updated);
-          setPendingAction(null);
-          setNotice({ type: "success", message: `${updated.full_name || updated.email} is now ${updated.is_verified ? "verified" : "unverified"}.` });
-        },
-        onError: (error) => {
-          setPendingAction(null);
-          setReviewError(errorMessage(error));
-        },
-      });
-      return;
-    }
-    modeMutation.mutate({ modeId: action.capability.id, status: action.status, note: action.note }, {
+    configMutation.mutate(undefined, {
       onSuccess: (updated) => {
-        replacePartner(updated);
-        setPendingAction(null);
-        setNotes((current) => ({ ...current, [action.capability.id]: "" }));
-        setNotice({ type: "success", message: `${action.partner.full_name || action.partner.email}: ${modeLabel(action.capability.mode)} is now ${statusLabel(action.status)}.` });
+        queryClient.setQueryData<DeliveryConfigOut>(["admin", "delivery", "config"], updated);
+        setDraft(copyConfig(updated));
+        setPublishConfirm(null);
+        setNotice({ type: "success", message: `Published policy v${updated.policy.version}. All four mode versions were incremented; historical quotes remain unchanged.` });
       },
       onError: (error) => {
-        setPendingAction(null);
+        setPublishConfirm(null);
         setReviewError(errorMessage(error));
       },
     });
@@ -823,7 +587,7 @@ export default function AdminDeliveryPage() {
       setReviewError(validationMessage);
       return;
     }
-    startReview({ kind: "config" });
+    setPublishConfirm({ busy: false });
   };
 
   return (
@@ -831,8 +595,11 @@ export default function AdminDeliveryPage() {
       <WorkspaceShell role="admin">
         <div className="stack">
           <header className="workspace-heading">
-            <div><span className="workspace-eyebrow">Admin console</span><h1>Delivery operations</h1><p>Version delivery policy, review partner capabilities and monitor dispatch.</p></div>
-            <div className="workspace-heading-actions"><Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link></div>
+            <div><span className="workspace-eyebrow">Admin console</span><h1>Delivery operations</h1><p>Version pricing, limits and dispatch policy for the four delivery modes, and monitor live dispatch.</p></div>
+            <div className="workspace-heading-actions">
+              <Link href="/admin/verification" className="role-secondary-button"><BadgeCheck size={16} /> Review partners</Link>
+              <Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link>
+            </div>
           </header>
 
           {notice?.type === "success" ? <div className="success-banner" role="status"><CheckCircle2 size={17} />{notice.message}</div> : null}
@@ -868,13 +635,6 @@ export default function AdminDeliveryPage() {
             </div>
           ) : null}
 
-          {section === "partners" ? (
-            <div role="tabpanel" id="delivery-panel-partners" aria-labelledby="delivery-tab-partners">
-              <div className="stat-grid"><WorkspaceStat label="Delivery partners" value={partners.length} detail="All rider accounts" icon={Users} /><WorkspaceStat label="Verified profiles" value={verifiedPartners} detail={`${partners.length - verifiedPartners} awaiting verification`} icon={BadgeCheck} /><WorkspaceStat label="Pending mode reviews" value={pendingReviews} detail="Capability decisions needed" icon={ShieldCheck} /><WorkspaceStat label="Available partners" value={partners.filter((partner) => partner.is_available).length} detail="Currently marked available" icon={Activity} /></div>
-              {partnersQuery.isLoading ? <section className="panel"><WorkspaceLoading /></section> : partnersQuery.isError ? <section className="panel"><div className="panel-body"><WorkspaceError message={`Could not load delivery partners: ${errorMessage(partnersQuery.error)}`} /><button type="button" className="role-secondary-button" onClick={() => void partnersQuery.refetch()}><RefreshCw size={15} /> Retry partners</button></div></section> : <PartnerDirectory partners={partners} notes={notes} setNotes={setNotes} busyAction={pendingAction} onVerify={(partner, isVerified) => startReview({ kind: "verification", partner, isVerified })} onReviewMode={(partner, capability, status) => startReview({ kind: "partner-mode", partner, capability, status }, notes[capability.id] ?? "")} />}
-            </div>
-          ) : null}
-
           {section === "dispatch" ? (
             <div role="tabpanel" id="delivery-panel-dispatch" aria-labelledby="delivery-tab-dispatch">
               {dispatchQuery.isLoading ? <section className="panel"><WorkspaceLoading /></section> : dispatchQuery.isError ? <section className="panel"><div className="panel-body"><WorkspaceError message={`Could not load dispatch monitor: ${errorMessage(dispatchQuery.error)}`} /><button type="button" className="role-secondary-button" onClick={() => void dispatchQuery.refetch()}><RefreshCw size={15} /> Retry monitor</button></div></section> : <DispatchMonitor orders={dispatchQuery.data ?? []} isFetching={dispatchQuery.isFetching} onRefresh={() => void dispatchQuery.refetch()} />}
@@ -882,7 +642,16 @@ export default function AdminDeliveryPage() {
             </div>
           ) : null}
         </div>
-        {pendingAction ? <ConfirmationDialog action={pendingAction} onCancel={closeReview} onConfirm={confirmAction} /> : null}
+        {publishConfirm ? (
+          <ConfirmDialog
+            title="Publish delivery configuration?"
+            description="This increments the policy version and all four mode versions. Existing quotes and their snapshots will not change."
+            confirmLabel="Confirm & publish"
+            busy={publishConfirm.busy}
+            onCancel={closePublish}
+            onConfirm={confirmPublish}
+          />
+        ) : null}
       </WorkspaceShell>
     </RoleGuard>
   );

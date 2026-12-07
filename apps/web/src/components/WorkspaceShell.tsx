@@ -62,11 +62,11 @@ const CONFIG: Record<WorkspaceRole, WorkspaceConfig> = {
     icon: ShieldCheck,
     nav: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard },
-      { href: "/admin/users", label: "Users", icon: Users },
-      { href: "/admin/vendors", label: "Vendors", icon: Store },
       { href: "/admin/verification", label: "Verification", icon: ShieldCheck },
-      { href: "/admin/orders", label: "Orders", icon: ReceiptText },
       { href: "/admin/delivery", label: "Delivery operations", icon: Route },
+      { href: "/admin/orders", label: "Orders", icon: ReceiptText },
+      { href: "/admin/vendors", label: "Vendors", icon: Store },
+      { href: "/admin/users", label: "Users", icon: Users },
     ],
   },
 };
