@@ -1,4 +1,4 @@
-export type BlogTopic = "Ordering" | "Vendor inventory" | "Delivery";
+export type BlogTopic = "The road" | "Ordering" | "Vendor inventory" | "Delivery";
 
 export type BlogSection = {
   id: string;
@@ -12,6 +12,8 @@ export type BlogArticle = {
   title: string;
   excerpt: string;
   topic: BlogTopic;
+  author: string;
+  authorRole?: string;
   readingMinutes: number;
   publishedAt: string;
   intro: string;
@@ -21,186 +23,218 @@ export type BlogArticle = {
 
 export const BLOG_ARTICLES: readonly BlogArticle[] = [
   {
-    slug: "preferred-vendor-or-category-broadcast",
-    title: "Preferred vendor or category broadcast: which should you choose?",
+    slug: "chaley-how-far-today",
+    title: "Chaley, how far today? How a walk home named RoadMan",
     excerpt:
-      "Understand direct vendor orders, single-item category requests and what happens after you send each one.",
-    topic: "Ordering",
-    readingMinutes: 4,
-    publishedAt: "2026-11-26",
+      "Before the app and the vendors, there was a road home and three friends who walked it. This is where the name came from.",
+    topic: "The road",
+    author: "Julius Botchway",
+    authorRole: "Co-founder",
+    readingMinutes: 5,
+    publishedAt: "2026-12-05",
     intro:
-      "RoadMan gives you two ways to order: go directly to a vendor you already know, or ask active vendors in the same category to fulfil one selected item. The right choice depends on how specific your request is.",
+      "Most evenings, the three of us took the same road home from work. Everything about this company starts there: the name, the joke behind it, and the belief that the person on foot matters.",
     sections: [
       {
-        id: "preferred-vendor-orders",
-        heading: "Preferred vendor: a direct order",
+        id: "the-joke",
+        heading: "A joke that outlasted the walk",
         paragraphs: [
-          "A preferred-vendor order sends your cart directly to the vendor attached to the items you selected. It is the straightforward option when you know the business you want and have chosen your products from its listings.",
-          "Preferred ordering supports a cart from one vendor at a time. If your cart contains items from different vendors, separate the order or use a category broadcast for a single item instead.",
-        ],
-        bullets: [
-          "Choose this when the vendor matters as much as the product.",
-          "Review availability and quantities before placing the order.",
-          "Follow the resulting order from the customer order view.",
+          "I have always enjoyed teasing my friends, and Jacob was the easiest target on that road. \u201cChaley, how far today? How was the road?\u201d I would ask. It was a small question, repeated so often that it became a habit.",
+          "Somewhere along those walks, Jacob became RoadMan. The nickname stuck so well that it stopped belonging to the joke. By the time we started talking about building something of our own, the name was already there, waiting.",
         ],
       },
       {
-        id: "category-broadcast-requests",
-        heading: "Category broadcast: one item, matching vendors",
+        id: "leaving-the-job",
+        heading: "A job that took more than it gave",
         paragraphs: [
-          "A category broadcast creates a request for one selected item and its quantity. RoadMan notifies active vendors in that item's category, so a pharmacy request stays with pharmacy vendors and an auto-care request stays with auto-care vendors.",
-          "The listing you started from helps describe what you need. It does not reserve stock or guarantee a particular price. A responding vendor selects an available product from its own inventory and confirms the final product and price when it accepts.",
-        ],
-        bullets: [
-          "Choose this when you are flexible about which same-category vendor fulfils the item.",
-          "Select the item and quantity carefully; one item is sent per request.",
-          "Treat the checkout total as an estimate until a vendor accepts.",
+          "Work was piling on pressure that did not feel worth it. The three of us wanted something we could point to and call ours.",
+          "I love building software, so the suggestion to turn the name into a delivery app was mine. Jacob said yes almost immediately. Gilbert had been nudging me to start a business for a while, and he joined for his energy and his push.",
         ],
       },
       {
-        id: "after-you-send",
-        heading: "What happens after you send a request",
+        id: "starting-on-foot",
+        heading: "Starting from the road itself",
         paragraphs: [
-          "Vendors can review the open request and accept or decline it. The first valid acceptance creates the order, and other open offers for that request close automatically.",
-          "If no vendor accepts, the request can remain open until it is cancelled or reaches its expiry window. Keep an eye on the request status rather than assuming that sending it has already created an order.",
+          "Every delivery service we studied was built around a vehicle. A car, a van, a motorbike. Fuel, paperwork, a licence. Accra does not move like that. Most of the city moves on foot.",
+          "So we started from the road instead: if you can walk, you can pick up your phone, take an order in your area and earn a commission. That one sentence has driven almost every decision since.",
+          "RoadMan is now a marketplace for food, pharmacy, household goods and auto care. The vendors, riders and customers on it are usually neighbours, or at least on the same few streets.",
         ],
       },
       {
-        id: "quick-decision",
-        heading: "A simple way to decide",
+        id: "the-name-still-means",
+        heading: "What the name still means",
         paragraphs: [
-          "Use a preferred vendor when you have a specific business in mind and your cart belongs to that vendor. Use a category broadcast when the item is clear but the same-category vendor is flexible.",
-          "Neither option removes the need to check availability. Your chosen vendor still needs to have the product and quantity available when the order or accepted request is processed.",
+          "The name did not come from a branding agency. It came from a walk home between friends, which is probably why it fits. It describes the person at the centre of the product: the rider on the road.",
+          "When you open RoadMan, you are not ordering from a warehouse far across the city. You are asking someone who knows the area to pick something up and bring it to your door.",
         ],
       },
     ],
     takeaways: [
-      "Preferred vendor orders send one vendor's cart directly.",
-      "Category broadcasts send one selected item to active vendors in the same category.",
-      "A broadcast becomes an order only when a vendor accepts it.",
-    ],
-  },
-  {
-    slug: "how-vendor-inventory-acceptance-works",
-    title: "How vendor inventory acceptance works",
-    excerpt:
-      "Learn why stock is checked again, what acceptance reserves and how broadcast requests differ from direct orders.",
-    topic: "Vendor inventory",
-    readingMinutes: 4,
-    publishedAt: "2026-11-29",
-    intro:
-      "A listing can look available while you browse and change before checkout. RoadMan checks inventory again when an order is created or a vendor accepts a broadcast request, so the accepted quantity has to be available at that point.",
-    sections: [
-      {
-        id: "availability-is-rechecked",
-        heading: "Availability is checked again",
-        paragraphs: [
-          "The marketplace listing is a starting point, not a stock reservation. Product availability, active status and tracked stock are checked again while the order is being created.",
-          "If an item has become unavailable, or its tracked stock is lower than the requested quantity, the order cannot be completed as submitted. Review the current listing or cart before trying again.",
-        ],
-      },
-      {
-        id: "preferred-order-stock",
-        heading: "When a preferred order uses stock",
-        paragraphs: [
-          "For a direct preferred-vendor order, each product must belong to the selected vendor, be active and be available. Products with tracked inventory must also have enough stock for the requested quantity.",
-          "When that order is created, the tracked quantities are reduced as part of the same process. This helps keep the inventory shown to other customers aligned with accepted orders.",
-        ],
-      },
-      {
-        id: "broadcast-does-not-reserve",
-        heading: "Why a broadcast does not reserve stock",
-        paragraphs: [
-          "Sending a category request does not set aside a product. It asks active vendors in the category whether they can fulfil the item, and each vendor reviews the request against its own inventory.",
-          "A vendor that cannot supply the item can decline the request. Declining does not create an order or reserve stock for another vendor.",
-        ],
-      },
-      {
-        id: "vendor-acceptance",
-        heading: "What a vendor checks before accepting",
-        paragraphs: [
-          "Before accepting, the vendor selects a product from its own listings. That product must be active, available and have enough tracked stock for the requested quantity.",
-          "Acceptance then creates the order using that product and quantity, reduces tracked stock where applicable, and closes the other open offers for the request.",
-        ],
-        bullets: [
-          "Confirm the selected product matches what the customer requested.",
-          "Check the quantity against current inventory.",
-          "Use a decline note when the request cannot be fulfilled.",
-        ],
-      },
-      {
-        id: "inventory-changes",
-        heading: "If inventory changes after acceptance",
-        paragraphs: [
-          "Acceptance and order creation happen together, so the stock check and the order use the same confirmed selection. Later fulfilment updates should be managed through the vendor workspace against the created order.",
-          "Customers should use the order or request status as the source of truth, rather than relying only on an earlier marketplace listing.",
-        ],
-      },
-    ],
-    takeaways: [
-      "Browsing a listing does not reserve it.",
-      "Tracked stock is checked and reduced when an order is created.",
-      "A broadcast vendor must choose an available product before accepting.",
+      "RoadMan began as a nickname between three friends walking home.",
+      "Julius, Jacob and Gilbert built the company around one belief: if you can walk, you can deliver.",
+      "The rider on the road is still the centre of the product.",
     ],
   },
   {
     slug: "delivery-location-and-nearby-rider-matching",
-    title: "How delivery location and nearby rider matching work",
+    title: "Give the rider something to find",
     excerpt:
-      "See why checkout asks for a delivery pin and how rider availability and location help surface nearby jobs.",
+      "A pin is not an address, and an address is not a landmark. Here is what actually gets an order to the door.",
     topic: "Delivery",
-    readingMinutes: 4,
+    author: "The RoadMan team",
+    readingMinutes: 3,
     publishedAt: "2026-12-02",
     intro:
-      "A useful delivery location helps RoadMan connect a ready order with riders who are available nearby. Checkout asks for both a written address and map coordinates because each supports a different part of the handoff.",
+      "The last hundred metres are the hardest part of any delivery. Checkout asks for a written address and a map pin because they solve two different problems, and skipping either one costs time at the door.",
     sections: [
       {
-        id: "delivery-details",
-        heading: "Why checkout asks for coordinates",
+        id: "two-locations",
+        heading: "Two different kinds of location",
         paragraphs: [
-          "The delivery address gives the rider the street, area, landmark and directions needed to complete the drop-off. Latitude and longitude add a geographic point that can be compared with a rider's saved location.",
-          "You can use your browser's current-location permission or enter approximate coordinates manually. Check the values before submitting, especially when the delivery point differs from where your device is being used.",
+          "The address tells the rider the street, area, landmark and directions. The pin gives a geographic point that RoadMan can compare with a rider's saved location. One is for reading, the other for matching.",
+          "Use the current-location control while you are at the delivery point. If you enter coordinates by hand, check them before submitting, especially when you are ordering for somewhere other than where you are standing.",
         ],
       },
       {
-        id: "nearby-matching",
-        heading: "How nearby rider matching works",
+        id: "how-riders-see-jobs",
+        heading: "How a rider sees your job",
         paragraphs: [
-          "RoadMan considers orders that are ready for delivery, have not yet been assigned to a rider, include delivery coordinates and belong to an active vendor.",
-          "For a rider to see nearby work, the rider must be available, have a recent saved location and not already have an active delivery. RoadMan then compares the rider's location with the delivery pin within the configured search area.",
+          "Riders are shown deliveries that are ready, unassigned, have coordinates and come from an active vendor. The rider also has to be available, have a recent saved location and no active delivery of their own.",
+          "Matching uses distance from the pin within a search area. It is not a promised travel time, and no map can fix what traffic does to a road.",
+        ],
+      },
+      {
+        id: "the-gate-problem",
+        heading: "The gate problem",
+        paragraphs: [
+          "Pins land on roofs, not gates. Where the map point and the real entrance differ, say so in the delivery notes: the blue gate after the kiosk, the second compound, the door facing the road.",
+          "Ask for a call on arrival if the entrance is hard to spot. When the order changes hands, the one-time PIN confirms it reached the right person.",
         ],
         bullets: [
-          "A written address alone is not enough for the nearby-job match.",
-          "An old rider location can prevent the rider from becoming available or accepting a job.",
-          "Nearby matching is based on geographic distance, not a promised road travel time.",
+          "Capture the pin at the delivery point, not from memory.",
+          "Write an address a stranger could follow.",
+          "Add the last-turn landmark in the notes.",
         ],
       },
       {
-        id: "rider-handoff",
-        heading: "What happens when a rider accepts",
+        id: "small-things",
+        heading: "Small things that save the trip",
         paragraphs: [
-          "A rider reviews the available job and accepts it when ready to collect from the vendor. The order is then assigned to that rider and moves into the active delivery flow.",
-          "The delivery address, coordinates and any customer notes travel with the order so the assigned rider has the information needed for pickup and drop-off.",
-        ],
-      },
-      {
-        id: "better-delivery-pin",
-        heading: "Tips for a useful delivery pin",
-        paragraphs: [
-          "Use the current-location control while at the delivery destination when possible. If you enter coordinates manually, use an accurate approximate point rather than leaving placeholder values in place.",
-          "Add clear landmarks and directions in the address or delivery notes. This is particularly helpful where a map pin and the practical entrance to a property are not identical.",
-        ],
-        bullets: [
-          "Confirm the pin before placing the order or sending a request.",
-          "Keep the written address specific and easy to follow.",
-          "Ask the rider to call on arrival through the delivery notes when needed.",
+          "None of this takes long at checkout. A checked pin, a clear address and one useful landmark are usually the difference between a delivery finished in one attempt and a rider circling a compound for ten minutes.",
         ],
       },
     ],
     takeaways: [
-      "Checkout uses an address plus coordinates for delivery and matching.",
-      "Riders need availability, a fresh location and no active delivery to accept nearby work.",
-      "Clear landmarks make the final handoff easier to complete.",
+      "The address and the pin do different jobs; give both.",
+      "Riders are matched by distance from the pin, not travel time.",
+      "Landmarks and a call request finish the last hundred metres.",
+    ],
+  },
+  {
+    slug: "if-you-can-walk-you-can-deliver",
+    title: "If you can walk, you can deliver",
+    excerpt:
+      "Most delivery platforms are designed around a vehicle. Ours is designed around a person.",
+    topic: "The road",
+    author: "The RoadMan team",
+    readingMinutes: 4,
+    publishedAt: "2026-11-30",
+    intro:
+      "Open most delivery apps and you will find the same assumption underneath: a car, a van or a motorbike, a fuel budget and paperwork most people cannot produce. We started somewhere else.",
+    sections: [
+      {
+        id: "who-delivery-assumes",
+        heading: "Who delivery usually assumes",
+        paragraphs: [
+          "Vehicle-based platforms are efficient for long distances and heavy loads. They are also closed to a large part of the city: students, shop assistants, people between jobs, anyone with a phone, an area they know and some time on their hands.",
+          "Accra runs on people who walk. We built for them on purpose.",
+        ],
+      },
+      {
+        id: "what-a-rider-needs",
+        heading: "What a rider needs",
+        paragraphs: [
+          "A phone with the app, an area you know well, and the willingness to be on the road. That is the list.",
+          "A rider marks themselves available, keeps their saved location current, and takes jobs from the deliveries that fall within the search area around each pin. The app also stops a rider accepting a new job while a delivery is active, so one rider carries one order and nobody has to guess who is holding what.",
+        ],
+        bullets: [
+          "Be available, and keep your location fresh.",
+          "Take jobs in an area you actually know.",
+          "Finish an active delivery before accepting the next.",
+        ],
+      },
+      {
+        id: "what-the-customer-gets",
+        heading: "What the customer gets",
+        paragraphs: [
+          "Because riders are matched from the people near the destination, your order is handed to someone local. Checkout asks for a written address and a map pin: the address carries the street, landmark and directions, while the pin lets RoadMan compare the delivery point with riders nearby.",
+          "Payment is cash on delivery. You pay the assigned partner when the order arrives, and a one-time PIN confirms the handover at the door. It is a simple loop, and it is the one most people in this city already understand.",
+        ],
+      },
+      {
+        id: "why-we-keep-it",
+        heading: "Why we keep it this way",
+        paragraphs: [
+          "It would be easier to promise ten-minute deliveries and a fleet of vans. Easier to say, harder to keep. We would rather promise something true: an order collected by someone close by, paid for on arrival, confirmed at the door.",
+        ],
+      },
+    ],
+    takeaways: [
+      "RoadMan riders are matched on foot, from the area around the delivery.",
+      "Cash on delivery and a PIN handover keep the final step simple.",
+      "Vendors, riders and customers are usually neighbours.",
+    ],
+  },
+  {
+    slug: "how-vendor-inventory-acceptance-works",
+    title: "One item, every vendor: how acceptance actually works",
+    excerpt:
+      "We could have built a catalogue of everything in Accra. We built a question instead, and we send it to the people best placed to answer it.",
+    topic: "Vendor inventory",
+    author: "Jacob Bortey",
+    authorRole: "Co-founder \u00b7 Business",
+    readingMinutes: 4,
+    publishedAt: "2026-11-22",
+    intro:
+      "Listing every product in Accra sounds impressive until you try to keep it true. Stock moves, shops open late, prices change at the market. So the marketplace works a little differently.",
+    sections: [
+      {
+        id: "two-ways",
+        heading: "Two ways to order",
+        paragraphs: [
+          "A preferred-vendor order goes straight to the business attached to the items in your cart. You know the vendor, you picked the products, and the order belongs to them.",
+          "A category broadcast works differently. You select one item and a quantity, and RoadMan asks active vendors in that category whether they can fulfil it. A pharmacy request goes to pharmacy vendors. An auto-care request stays with auto-care vendors.",
+        ],
+      },
+      {
+        id: "a-request-not-an-order",
+        heading: "Why a request instead of an order",
+        paragraphs: [
+          "A listing can look available while you browse and be gone by the time you check out. A broadcast does not pretend otherwise. Nothing is reserved, and the price on the listing is not a promise.",
+          "When a vendor accepts, they choose a product from their own inventory, confirm the quantity and set the price. That is the moment an order exists. The first valid acceptance creates it, and the other open offers for that request close.",
+        ],
+      },
+      {
+        id: "what-customers-see",
+        heading: "What it means for the customer",
+        paragraphs: [
+          "The total at checkout is an estimate until a vendor accepts. That can sound like a weakness. We think it is more honest than showing a price and a stock level that nobody has checked today.",
+          "If no one accepts, no order is created. The request stays open until it expires or you cancel it, and you can watch its status instead of assuming the sale already happened.",
+        ],
+      },
+      {
+        id: "what-vendors-get",
+        heading: "What it means for vendors",
+        paragraphs: [
+          "A small shop needs a phone and stock. It does not need a website, an advertising budget or someone updating listings all day. When a request arrives, the vendor makes one decision: accept with something they actually have, or decline with a note.",
+          "That is the whole idea. Demand travels to whoever can meet it, and the vendor keeps control of what is sold, at what price.",
+        ],
+      },
+    ],
+    takeaways: [
+      "Preferred-vendor orders go to one known business.",
+      "A broadcast asks same-category vendors, one item at a time.",
+      "An order only exists once a vendor accepts real stock at a real price.",
     ],
   },
 ];
@@ -213,7 +247,16 @@ export function blogArticlePath(slug: string): string {
   return `/blog/${slug}`;
 }
 
+export function articleAuthor(article: BlogArticle): string {
+  return article.authorRole ? `${article.author}, ${article.authorRole}` : article.author;
+}
+
 export const JOURNAL_COVERS: Record<BlogTopic, { src: string; alt: string; caption: string }> = {
+  "The road": {
+    src: "/images/journal/hero.webp",
+    alt: "A vendor hands an order to a customer on an Accra street in the evening light",
+    caption: "A handover on an Accra street, near the end of the day.",
+  },
   Ordering: {
     src: "/images/journal/ordering.webp",
     alt: "A customer at a roadside food stall in Accra while the vendor wraps food on the counter",

@@ -9,6 +9,7 @@ import {
   BLOG_ARTICLES,
   JOURNAL_ARTICLES,
   JOURNAL_COVERS,
+  articleAuthor,
   blogArticlePath,
   formatJournalDate,
 } from "@/lib/blog";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   ...pageMetadata({
     title: "The RoadMan Journal — Notes on ordering and delivery",
     description:
-      "Practical writing on preferred vendors, category broadcasts, inventory acceptance, delivery pins and nearby rider matching in Accra.",
+      "Founder notes, vendor decisions and delivery lessons from the team building RoadMan in Accra.",
     path: "/blog",
   }),
   robots: { index: true, follow: true },
@@ -47,7 +48,8 @@ export default function BlogPage() {
             <h1><Link href={blogArticlePath(featured.slug)}>{featured.title}</Link></h1>
             <p className="journal-standfirst">{featured.excerpt}</p>
             <p className="journal-byline">
-              By the RoadMan team · {formatJournalDate(featured.publishedAt)} · {featured.readingMinutes} min read
+              By {articleAuthor(featured)} · {formatJournalDate(featured.publishedAt)} ·{" "}
+              {featured.readingMinutes} min read
             </p>
             <figure className="journal-lead-figure">
               <Link href={blogArticlePath(featured.slug)} aria-label={featured.title}>
@@ -93,7 +95,7 @@ export default function BlogPage() {
         <section className="journal-archive" aria-labelledby="journal-archive-heading">
           <div className="journal-archive-head">
             <h2 id="journal-archive-heading">The archive</h2>
-            <span>{BLOG_ARTICLES.length} guides, newest first</span>
+            <span>{BLOG_ARTICLES.length} pieces, newest first</span>
           </div>
           <table className="journal-table">
             <thead>

@@ -8,6 +8,7 @@ import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 import {
   JOURNAL_ARTICLES,
   JOURNAL_COVERS,
+  articleAuthor,
   blogArticlePath,
   formatJournalDate,
   getBlogArticle,
@@ -90,7 +91,8 @@ export default async function BlogArticlePage({ params }: ArticlePageProps) {
           <h1>{article.title}</h1>
           <p className="journal-standfirst">{article.excerpt}</p>
           <p className="journal-byline">
-            By the RoadMan team · {formatJournalDate(article.publishedAt)} · {article.readingMinutes} min read
+            By {articleAuthor(article)} · {formatJournalDate(article.publishedAt)} ·{" "}
+            {article.readingMinutes} min read
           </p>
         </header>
 

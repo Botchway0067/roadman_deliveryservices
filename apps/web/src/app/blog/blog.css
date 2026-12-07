@@ -31,9 +31,8 @@
 }
 
 .journal-nameplate-side {
-  font-family: var(--font-jakarta), sans-serif;
   color: var(--text-muted);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -52,9 +51,8 @@
 
 .journal-overline {
   margin: 0;
-  font-family: var(--font-jakarta), sans-serif;
   color: var(--roadman-green);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -119,7 +117,6 @@
   margin-top: 24px;
   border-bottom: 1px solid var(--text-primary);
   padding-bottom: 2px;
-  font-family: var(--font-jakarta), sans-serif;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -142,8 +139,7 @@
 
 .journal-aside-title {
   margin: 0;
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -181,8 +177,7 @@
   display: inline-block;
   margin-top: 8px;
   color: var(--text-muted);
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -219,8 +214,7 @@
 
 .journal-archive-head h2 {
   margin: 0;
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -243,8 +237,7 @@
   padding: 0 16px 8px 0;
   border-bottom: 1px solid var(--text-primary);
   color: var(--text-muted);
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -316,7 +309,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-jakarta), sans-serif;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -358,8 +350,7 @@
 }
 
 .journal-contents-label {
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -485,8 +476,7 @@
 
 .journal-summary h2 {
   margin: 0;
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -526,8 +516,7 @@
 
 .journal-further h2 {
   margin: 0;
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -573,8 +562,7 @@
 
 .journal-further-read {
   color: var(--text-muted);
-  font-family: var(--font-jakarta), sans-serif;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -585,7 +573,6 @@
   margin-top: 28px;
   border-bottom: 1px solid var(--text-primary);
   padding-bottom: 2px;
-  font-family: var(--font-jakarta), sans-serif;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
