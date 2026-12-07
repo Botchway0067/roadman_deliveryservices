@@ -368,9 +368,7 @@ function RiderWorkspace() {
     mutationFn: async ({ job, file }: { job: RiderJob; file: File }) => {
       const formData = new FormData();
       formData.append("upload", file);
-      const { data } = await api.post<RiderJob>(`/rider/jobs/${job.id}/proof`, formData, {
-        headers: { "Content-Type": undefined },
-      });
+      const { data } = await api.post<RiderJob>(`/rider/jobs/${job.id}/proof`, formData);
       return data;
     },
     onSuccess: (data) => {
