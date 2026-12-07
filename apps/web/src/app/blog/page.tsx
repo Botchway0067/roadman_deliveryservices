@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock3, MapPin } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { CustomerShell } from "@/components/CustomerShell";
+import { JournalNameplate } from "@/components/JournalNameplate";
 import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 import {
   BLOG_ARTICLES,
@@ -16,16 +17,16 @@ import "./blog.css";
 
 export const metadata: Metadata = {
   ...pageMetadata({
-    title: "RoadMan Blog — Guides for local ordering and delivery",
+    title: "The RoadMan Journal — Notes on ordering and delivery",
     description:
-      "Practical guides to preferred vendors, category broadcasts, inventory acceptance, delivery locations and nearby rider matching on RoadMan.",
+      "Practical writing on preferred vendors, category broadcasts, inventory acceptance, delivery pins and nearby rider matching in Accra.",
     path: "/blog",
   }),
   robots: { index: true, follow: true },
 };
 
 export default function BlogPage() {
-  const [featured] = JOURNAL_ARTICLES;
+  const [featured, ...rest] = JOURNAL_ARTICLES;
   const featuredCover = JOURNAL_COVERS[featured.topic];
 
   return (
@@ -34,108 +35,99 @@ export default function BlogPage() {
         <PageBreadcrumbs
           items={[
             { label: "Home", href: "/" },
-            { label: "Blog", href: "/blog", current: true },
+            { label: "Journal", href: "/blog", current: true },
           ]}
         />
 
-        <header className="journal-masthead">
-          <div>
-            <span className="home-kicker"><MapPin size={13} /> The RoadMan journal</span>
-            <h1>Notes from the <span>road.</span></h1>
-            <p className="journal-masthead-lead">
-              How the marketplace actually works — ordering, stock and the last mile
-              to your door. Written plainly, by the team who builds RoadMan.
+        <JournalNameplate />
+
+        <div className="journal-front">
+          <article className="journal-lead">
+            <p className="journal-overline">Latest · {featured.topic}</p>
+            <h1><Link href={blogArticlePath(featured.slug)}>{featured.title}</Link></h1>
+            <p className="journal-standfirst">{featured.excerpt}</p>
+            <p className="journal-byline">
+              By the RoadMan team · {formatJournalDate(featured.publishedAt)} · {featured.readingMinutes} min read
             </p>
-            <dl className="journal-masthead-meta">
-              <div><dt>Guides</dt><dd>{BLOG_ARTICLES.length} published</dd></div>
-              <div><dt>Topics</dt><dd>Ordering · Stock · Delivery</dd></div>
-              <div><dt>Written by</dt><dd>The RoadMan team</dd></div>
-            </dl>
-          </div>
-          <figure className="journal-masthead-media">
-            <Image
-              src="/images/journal/hero.webp"
-              alt="A vendor handing a bag of groceries to a customer at a kiosk on a busy Accra street at golden hour"
-              fill
-              priority
-              sizes="(max-width: 900px) 100vw, 46vw"
-            />
-            <figcaption>
-              <MapPin size={14} /> Market day in Accra — where every order begins.
-            </figcaption>
-          </figure>
-        </header>
-
-        <section className="journal-feature" aria-labelledby="journal-feature-heading">
-          <Link href={blogArticlePath(featured.slug)} className="journal-feature-media">
-            <Image
-              src={featuredCover.src}
-              alt={featuredCover.alt}
-              fill
-              sizes="(max-width: 900px) 100vw, 58vw"
-            />
-          </Link>
-          <div>
-            <span className="journal-chip">Latest · {featured.topic}</span>
-            <h2 id="journal-feature-heading">
-              <Link href={blogArticlePath(featured.slug)}>{featured.title}</Link>
-            </h2>
-            <p className="journal-feature-excerpt">{featured.excerpt}</p>
-            <div className="journal-meta-row">
-              <span>{formatJournalDate(featured.publishedAt)}</span>
-              <span><Clock3 size={12} /> {featured.readingMinutes} min read</span>
-            </div>
-            <Link href={blogArticlePath(featured.slug)} className="journal-read">
-              Read the guide <ArrowRight size={15} />
+            <figure className="journal-lead-figure">
+              <Link href={blogArticlePath(featured.slug)} aria-label={featured.title}>
+                <Image
+                  src={featuredCover.src}
+                  alt={featuredCover.alt}
+                  fill
+                  priority
+                  sizes="(max-width: 860px) 100vw, 58vw"
+                />
+              </Link>
+              <figcaption>{featuredCover.caption}</figcaption>
+            </figure>
+            <Link href={blogArticlePath(featured.slug)} className="journal-continue">
+              Continue reading <ArrowRight size={12} aria-hidden="true" />
             </Link>
-          </div>
-        </section>
+          </article>
 
-        <section className="journal-index" aria-labelledby="journal-index-heading">
-          <div className="journal-index-head">
-            <div>
-              <span className="home-kicker">The index</span>
-              <h2 id="journal-index-heading">Every guide, in order.</h2>
-            </div>
-            <p className="journal-index-count">{BLOG_ARTICLES.length} practical reads</p>
-          </div>
-          <ol className="journal-list">
-            {JOURNAL_ARTICLES.map((article, index) => (
-              <li key={article.slug} className="journal-row">
-                <Link href={blogArticlePath(article.slug)}>
-                  <span className="journal-row-index">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="journal-row-topic">{article.topic}</span>
-                  <div className="journal-row-main">
+          <aside className="journal-aside">
+            <h2 className="journal-aside-title">Also in this issue</h2>
+            <ol className="journal-aside-list">
+              {rest.map((article) => (
+                <li key={article.slug}>
+                  <Link href={blogArticlePath(article.slug)}>
+                    <span className="journal-aside-meta">
+                      {article.topic} · {formatJournalDate(article.publishedAt)}
+                    </span>
                     <h3>{article.title}</h3>
-                    <p>{article.excerpt}</p>
-                    <div className="journal-row-meta">
-                      <span>{formatJournalDate(article.publishedAt)}</span>
-                      <span>{article.readingMinutes} min read</span>
-                    </div>
-                  </div>
-                  <span className="journal-row-arrow"><ArrowRight size={16} /></span>
-                </Link>
-              </li>
-            ))}
-          </ol>
+                    <span className="journal-aside-read">{article.readingMinutes} min read</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <p className="journal-aside-note">
+              The RoadMan Journal is written by the team behind the marketplace:
+              plain answers about ordering, stock and the last mile across Accra.
+            </p>
+          </aside>
+        </div>
+
+        <hr className="journal-rule" />
+
+        <section className="journal-archive" aria-labelledby="journal-archive-heading">
+          <div className="journal-archive-head">
+            <h2 id="journal-archive-heading">The archive</h2>
+            <span>{BLOG_ARTICLES.length} guides, newest first</span>
+          </div>
+          <table className="journal-table">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Guide</th>
+                <th scope="col">Read</th>
+              </tr>
+            </thead>
+            <tbody>
+              {JOURNAL_ARTICLES.map((article) => (
+                <tr key={article.slug}>
+                  <td className="journal-cell-date">{formatJournalDate(article.publishedAt)}</td>
+                  <td className="journal-cell-topic">{article.topic}</td>
+                  <td className="journal-cell-title">
+                    <Link href={blogArticlePath(article.slug)}>{article.title}</Link>
+                  </td>
+                  <td className="journal-cell-read">{article.readingMinutes} min</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
 
-        <section className="journal-band" aria-labelledby="journal-band-heading">
-          <div>
-            <span className="home-kicker">Put it to work</span>
-            <h2 id="journal-band-heading">Ready to try the marketplace?</h2>
-            <p>
-              Browse food, pharmacy, household goods and auto care from vendors in
-              your own city — or join the road as a rider and take orders nearby.
-            </p>
-          </div>
-          <div className="journal-band-actions">
-            <Link href="/order" className="journal-band-primary">
-              Browse marketplace <ArrowRight size={15} />
-            </Link>
-            <Link href="/about" className="journal-band-secondary">Our story</Link>
-          </div>
-        </section>
+        <footer className="journal-footer">
+          <p>
+            Food, pharmacy, household goods and auto care — from vendors on your
+            own road, delivered by people who walk it every day.
+          </p>
+          <Link href="/order" className="journal-footer-link">
+            Browse the marketplace <ArrowRight size={13} aria-hidden="true" />
+          </Link>
+        </footer>
       </section>
     </CustomerShell>
   );

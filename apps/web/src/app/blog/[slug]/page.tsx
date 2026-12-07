@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { CustomerShell } from "@/components/CustomerShell";
+import { JournalNameplate } from "@/components/JournalNameplate";
 import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 import {
   JOURNAL_ARTICLES,
@@ -67,7 +67,7 @@ export default async function BlogArticlePage({ params }: ArticlePageProps) {
           __html: serializeJsonLd(
             breadcrumbListJsonLd([
               { name: "Home", path: "/" },
-              { name: "Blog", path: "/blog" },
+              { name: "Journal", path: "/blog" },
               { name: article.title, path: blogArticlePath(article.slug) },
             ]),
           ),
@@ -78,119 +78,100 @@ export default async function BlogArticlePage({ params }: ArticlePageProps) {
         <PageBreadcrumbs
           items={[
             { label: "Home", href: "/" },
-            { label: "Blog", href: "/blog" },
+            { label: "Journal", href: "/blog" },
             { label: article.title, href: blogArticlePath(article.slug), current: true },
           ]}
         />
 
-        <header className="journal-article-head">
-          <span className="journal-chip">{article.topic}</span>
+        <JournalNameplate />
+
+        <header className="journal-story-head">
+          <p className="journal-overline">{article.topic}</p>
           <h1>{article.title}</h1>
-          <p className="journal-dek">{article.excerpt}</p>
-          <div className="journal-byline">
-            <span>The RoadMan team</span>
-            <span>{formatJournalDate(article.publishedAt)}</span>
-            <span>{article.readingMinutes} min read</span>
-          </div>
+          <p className="journal-standfirst">{article.excerpt}</p>
+          <p className="journal-byline">
+            By the RoadMan team · {formatJournalDate(article.publishedAt)} · {article.readingMinutes} min read
+          </p>
         </header>
 
-        <figure className="journal-cover">
-          <Image src={cover.src} alt={cover.alt} fill priority sizes="100vw" />
+        <figure className="journal-figure">
+          <div className="journal-figure-frame">
+            <Image src={cover.src} alt={cover.alt} fill priority sizes="100vw" />
+          </div>
+          <figcaption>{cover.caption}</figcaption>
         </figure>
 
-        <div className="journal-body">
-          <aside className="journal-rail">
-            <nav aria-label="In this guide">
-              <span className="home-kicker">In this guide</span>
-              <ol className="journal-toc">
-                {article.sections.map((section, index) => (
-                  <li key={section.id}>
-                    <a href={`#${section.id}`}>
-                      <span className="journal-toc-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                      <span>{section.heading}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-            <div className="journal-rail-cta">
-              <h2>Put it into practice</h2>
-              <p>Browse local products and services across all four RoadMan categories.</p>
-              <Link href="/order" className="journal-rail-button">
-                Browse marketplace <ArrowRight size={14} />
-              </Link>
-            </div>
-          </aside>
-
-          <div className="journal-prose">
-            <p className="journal-lede">{article.intro}</p>
-
+        <nav className="journal-contents" aria-label="Contents">
+          <span className="journal-contents-label">Contents</span>
+          <ol>
             {article.sections.map((section, index) => (
-              <section
-                key={section.id}
-                id={section.id}
-                aria-labelledby={`${section.id}-heading`}
-                className="journal-section"
-              >
-                <span className="journal-section-number" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h2 id={`${section.id}-heading`}>{section.heading}</h2>
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-                {section.bullets && (
-                  <ul className="journal-checks">
-                    {section.bullets.map((bullet) => (
-                      <li key={bullet}>
-                        <Check size={15} aria-hidden="true" />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ))}
-
-            <aside className="journal-takeaways" aria-labelledby="takeaways-heading">
-              <h2 id="takeaways-heading">The short version</h2>
-              <ol>
-                {article.takeaways.map((takeaway, index) => (
-                  <li key={takeaway}>
-                    <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                    <span>{takeaway}</span>
-                  </li>
-                ))}
-              </ol>
-            </aside>
-          </div>
-        </div>
-
-        <section className="journal-related" aria-labelledby="related-heading">
-          <span className="home-kicker">Keep reading</span>
-          <h2 id="related-heading">More from the journal.</h2>
-          <ol className="journal-list">
-            {relatedArticles.map((related, index) => (
-              <li key={related.slug} className="journal-row">
-                <Link href={blogArticlePath(related.slug)}>
-                  <span className="journal-row-index">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="journal-row-topic">{related.topic}</span>
-                  <div className="journal-row-main">
-                    <h3>{related.title}</h3>
-                    <p>{related.excerpt}</p>
-                    <div className="journal-row-meta">
-                      <span>{formatJournalDate(related.publishedAt)}</span>
-                      <span>{related.readingMinutes} min read</span>
-                    </div>
-                  </div>
-                  <span className="journal-row-arrow"><ArrowRight size={16} /></span>
-                </Link>
+              <li key={section.id}>
+                <a href={`#${section.id}`}>
+                  <span className="journal-contents-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span>{section.heading}</span>
+                </a>
               </li>
             ))}
           </ol>
-          <Link href="/blog" className="journal-back">
-            <ArrowLeft size={14} /> Back to all guides
-          </Link>
+        </nav>
+
+        <div className="journal-story-body">
+          <p className="journal-lede">{article.intro}</p>
+
+          {article.sections.map((section, index) => (
+            <section
+              key={section.id}
+              id={section.id}
+              aria-labelledby={`${section.id}-heading`}
+              className="journal-section"
+            >
+              <div className="journal-section-head">
+                <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <h2 id={`${section.id}-heading`}>{section.heading}</h2>
+              </div>
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.bullets && (
+                <ul className="journal-dashes">
+                  {section.bullets.map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+
+          <aside className="journal-summary" aria-labelledby="journal-summary-heading">
+            <h2 id="journal-summary-heading">In summary</h2>
+            <ol>
+              {article.takeaways.map((takeaway, index) => (
+                <li key={takeaway}>
+                  <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <span>{takeaway}</span>
+                </li>
+              ))}
+            </ol>
+          </aside>
+        </div>
+
+        <section className="journal-further" aria-labelledby="journal-further-heading">
+          <h2 id="journal-further-heading">Further reading</h2>
+          <ul className="journal-further-list">
+            {relatedArticles.map((related) => (
+              <li key={related.slug}>
+                <Link href={blogArticlePath(related.slug)}>
+                  <span className="journal-further-date">{formatJournalDate(related.publishedAt)}</span>
+                  <span className="journal-further-topic">{related.topic}</span>
+                  <span className="journal-further-title">{related.title}</span>
+                  <span className="journal-further-read">{related.readingMinutes} min read</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href="/blog" className="journal-back">&larr; Back to the journal</Link>
         </section>
       </article>
     </CustomerShell>

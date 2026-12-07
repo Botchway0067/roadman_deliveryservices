@@ -213,18 +213,21 @@ export function blogArticlePath(slug: string): string {
   return `/blog/${slug}`;
 }
 
-export const JOURNAL_COVERS: Record<BlogTopic, { src: string; alt: string }> = {
+export const JOURNAL_COVERS: Record<BlogTopic, { src: string; alt: string; caption: string }> = {
   Ordering: {
     src: "/images/journal/ordering.webp",
     alt: "A customer at a roadside food stall in Accra while the vendor wraps food on the counter",
+    caption: "A roadside kitchen off a busy Accra street, mid-order.",
   },
   "Vendor inventory": {
     src: "/images/journal/inventory.webp",
     alt: "Market traders selling tomatoes and produce from baskets at an open-air market in Accra",
+    caption: "Produce arriving at an Accra market.",
   },
   Delivery: {
     src: "/images/journal/delivery.webp",
     alt: "A RoadMan rider in a helmet with a delivery backpack on an Accra street",
+    caption: "A rider collecting an order before the drop-off.",
   },
 };
 
