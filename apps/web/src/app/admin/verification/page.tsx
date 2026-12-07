@@ -84,7 +84,7 @@ export default function AdminVerificationPage() {
                 key={value}
                 type="button"
                 onClick={() => setFilter(value)}
-                className={`px-4 py-2 rounded-full text-xs font-black uppercase tracking-wide border transition ${
+                className={`px-4 py-2 rounded-none text-xs font-black uppercase tracking-wide border transition ${
                   filter === value
                     ? "bg-[color:var(--roadman-green)] text-white border-transparent"
                     : "bg-white border-[color:var(--line)] text-[color:var(--text-muted)]"
@@ -221,7 +221,7 @@ function DocumentCard({ document, onReviewed }: { document: VerificationDocument
           <button
             type="button"
             onClick={() => setRejecting((current) => !current)}
-            className="px-4 py-2 rounded-full border border-red-200 text-red-600 text-xs font-bold"
+            className="px-4 py-2 rounded-none border border-red-200 text-red-600 text-xs font-bold"
           >
             <X size={15} /> Reject
           </button>

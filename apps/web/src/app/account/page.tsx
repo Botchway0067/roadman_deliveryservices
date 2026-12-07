@@ -67,7 +67,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={logout}
-          className="mt-3 w-full py-3 rounded-full border border-red-200 text-red-600 text-sm font-bold hover:bg-red-50 transition flex items-center justify-center gap-2"
+          className="mt-3 w-full py-3 rounded-none border border-red-200 text-red-600 text-sm font-bold hover:bg-red-50 transition flex items-center justify-center gap-2"
         >
           <LogOut size={16} /> Log out
         </button>

@@ -98,7 +98,7 @@ export function AuthWall({ open, onClose, intent }: Props) {
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center text-[color:var(--text-muted)] hover:bg-[color:var(--bg-soft)] transition"
+          className="absolute top-4 right-4 w-9 h-9 rounded-none flex items-center justify-center text-[color:var(--text-muted)] hover:bg-[color:var(--bg-soft)] transition"
           aria-label="Close"
         >
           <X size={18} />

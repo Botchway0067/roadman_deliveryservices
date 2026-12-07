@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock3, MapPin, PackageCheck, Store, type LucideIcon } from "lucide-react";
+import { ArrowRight, Clock3, MapPin } from "lucide-react";
 import { CustomerShell } from "@/components/CustomerShell";
 import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
-import { BLOG_ARTICLES, blogArticlePath, type BlogTopic } from "@/lib/blog";
+import {
+  BLOG_ARTICLES,
+  JOURNAL_ARTICLES,
+  JOURNAL_COVERS,
+  blogArticlePath,
+  formatJournalDate,
+} from "@/lib/blog";
 import { pageMetadata } from "@/lib/seo";
+import "./blog.css";
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -16,22 +24,13 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const TOPIC_ICONS: Record<BlogTopic, LucideIcon> = {
-  Ordering: Store,
-  "Vendor inventory": PackageCheck,
-  Delivery: MapPin,
-};
-
-const TOPIC_STYLES: Record<BlogTopic, { bar: string; icon: string }> = {
-  Ordering: { bar: "bg-[#087f5b]", icon: "bg-[#e9f5ef] text-[#087f5b]" },
-  "Vendor inventory": { bar: "bg-[#b86f16]", icon: "bg-[#fbf3df] text-[#9a6116]" },
-  Delivery: { bar: "bg-[#2563a9]", icon: "bg-[#eaf2fb] text-[#2563a9]" },
-};
-
 export default function BlogPage() {
+  const [featured] = JOURNAL_ARTICLES;
+  const featuredCover = JOURNAL_COVERS[featured.topic];
+
   return (
     <CustomerShell>
-      <section className="catalog-page pb-16 sm:pb-24">
+      <section className="journal-page">
         <PageBreadcrumbs
           items={[
             { label: "Home", href: "/" },
@@ -39,74 +38,104 @@ export default function BlogPage() {
           ]}
         />
 
-        <header className="relative isolate overflow-hidden rounded-[28px] bg-[#0c3328] px-6 py-12 text-white sm:px-10 sm:py-16">
-          <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#48b88c]/15 blur-2xl" />
-          <div aria-hidden="true" className="absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-[#f3c969]/10 blur-2xl" />
-          <div className="relative max-w-3xl min-w-0">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#f3c969]">
-              The RoadMan journal
-            </span>
-            <h1 className="mt-6 break-words text-[clamp(2.5rem,6vw,4.5rem)] font-extrabold leading-[1.03] tracking-[-0.055em]">
-              Local ordering, explained.
-            </h1>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#c9d9d1] sm:text-base sm:leading-8">
-              Clear, practical answers about choosing a vendor, confirming inventory and getting an order ready for nearby riders.
+        <header className="journal-masthead">
+          <div>
+            <span className="home-kicker"><MapPin size={13} /> The RoadMan journal</span>
+            <h1>Notes from the <span>road.</span></h1>
+            <p className="journal-masthead-lead">
+              How the marketplace actually works — ordering, stock and the last mile
+              to your door. Written plainly, by the team who builds RoadMan.
             </p>
+            <dl className="journal-masthead-meta">
+              <div><dt>Guides</dt><dd>{BLOG_ARTICLES.length} published</dd></div>
+              <div><dt>Topics</dt><dd>Ordering · Stock · Delivery</dd></div>
+              <div><dt>Written by</dt><dd>The RoadMan team</dd></div>
+            </dl>
           </div>
+          <figure className="journal-masthead-media">
+            <Image
+              src="/images/journal/hero.webp"
+              alt="A vendor handing a bag of groceries to a customer at a kiosk on a busy Accra street at golden hour"
+              fill
+              priority
+              sizes="(max-width: 900px) 100vw, 46vw"
+            />
+            <figcaption>
+              <MapPin size={14} /> Market day in Accra — where every order begins.
+            </figcaption>
+          </figure>
         </header>
 
-        <div className="mt-12 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <section className="journal-feature" aria-labelledby="journal-feature-heading">
+          <Link href={blogArticlePath(featured.slug)} className="journal-feature-media">
+            <Image
+              src={featuredCover.src}
+              alt={featuredCover.alt}
+              fill
+              sizes="(max-width: 900px) 100vw, 58vw"
+            />
+          </Link>
           <div>
-            <span className="home-kicker">Start with the essentials</span>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.04em] sm:text-3xl">Latest guides</h2>
+            <span className="journal-chip">Latest · {featured.topic}</span>
+            <h2 id="journal-feature-heading">
+              <Link href={blogArticlePath(featured.slug)}>{featured.title}</Link>
+            </h2>
+            <p className="journal-feature-excerpt">{featured.excerpt}</p>
+            <div className="journal-meta-row">
+              <span>{formatJournalDate(featured.publishedAt)}</span>
+              <span><Clock3 size={12} /> {featured.readingMinutes} min read</span>
+            </div>
+            <Link href={blogArticlePath(featured.slug)} className="journal-read">
+              Read the guide <ArrowRight size={15} />
+            </Link>
           </div>
-          <p className="text-xs font-semibold text-[color:var(--text-muted)]">{BLOG_ARTICLES.length} practical reads</p>
-        </div>
+        </section>
 
-        <div className="mt-7 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {BLOG_ARTICLES.map((article) => {
-            const Icon = TOPIC_ICONS[article.topic];
-            const styles = TOPIC_STYLES[article.topic];
-            return (
-              <article key={article.slug} className="roadman-card group relative min-w-0 overflow-hidden transition-transform duration-200 hover:-translate-y-1">
-                <div aria-hidden="true" className={`h-1.5 w-full ${styles.bar}`} />
-                <Link href={blogArticlePath(article.slug)} className="flex h-full min-w-0 flex-col p-6">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${styles.icon}`}>
-                      <Icon size={21} aria-hidden="true" />
-                    </span>
-                    <span className="rounded-full border border-[color:var(--border-subtle)] px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">
-                      {article.topic}
-                    </span>
+        <section className="journal-index" aria-labelledby="journal-index-heading">
+          <div className="journal-index-head">
+            <div>
+              <span className="home-kicker">The index</span>
+              <h2 id="journal-index-heading">Every guide, in order.</h2>
+            </div>
+            <p className="journal-index-count">{BLOG_ARTICLES.length} practical reads</p>
+          </div>
+          <ol className="journal-list">
+            {JOURNAL_ARTICLES.map((article, index) => (
+              <li key={article.slug} className="journal-row">
+                <Link href={blogArticlePath(article.slug)}>
+                  <span className="journal-row-index">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="journal-row-topic">{article.topic}</span>
+                  <div className="journal-row-main">
+                    <h3>{article.title}</h3>
+                    <p>{article.excerpt}</p>
+                    <div className="journal-row-meta">
+                      <span>{formatJournalDate(article.publishedAt)}</span>
+                      <span>{article.readingMinutes} min read</span>
+                    </div>
                   </div>
-                  <h3 className="mt-6 break-words text-xl font-extrabold leading-snug tracking-[-0.035em] text-[color:var(--text-primary)] transition-colors group-hover:text-[color:var(--roadman-green)]">
-                    {article.title}
-                  </h3>
-                  <p className="mt-4 text-xs leading-6 text-[color:var(--text-secondary)]">{article.excerpt}</p>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-7">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[color:var(--text-muted)]">
-                      <Clock3 size={13} /> {article.readingMinutes} min read
-                    </span>
-                    <span className="inline-flex items-center gap-2 text-[11px] font-black text-[color:var(--roadman-green)]">
-                      Read guide <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
-                    </span>
-                  </div>
+                  <span className="journal-row-arrow"><ArrowRight size={16} /></span>
                 </Link>
-              </article>
-            );
-          })}
-        </div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-        <aside className="mt-14 flex min-w-0 flex-col gap-6 rounded-[24px] border border-[color:var(--border-subtle)] bg-white p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-          <div className="min-w-0">
-            <h2 className="text-xl font-extrabold tracking-[-0.035em]">Ready to put a guide into practice?</h2>
-            <p className="mt-2 text-xs leading-6 text-[color:var(--text-muted)]">Browse everyday categories or learn more about the people behind RoadMan.</p>
+        <section className="journal-band" aria-labelledby="journal-band-heading">
+          <div>
+            <span className="home-kicker">Put it to work</span>
+            <h2 id="journal-band-heading">Ready to try the marketplace?</h2>
+            <p>
+              Browse food, pharmacy, household goods and auto care from vendors in
+              your own city — or join the road as a rider and take orders nearby.
+            </p>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/order" className="roadman-btn-primary px-5 py-3 text-xs">Browse marketplace</Link>
-            <Link href="/about" className="inline-flex items-center justify-center rounded-xl border border-[color:var(--border-subtle)] px-5 py-3 text-xs font-extrabold text-[color:var(--text-secondary)] transition-colors hover:border-[color:var(--roadman-green)] hover:text-[color:var(--roadman-green)]">About RoadMan</Link>
+          <div className="journal-band-actions">
+            <Link href="/order" className="journal-band-primary">
+              Browse marketplace <ArrowRight size={15} />
+            </Link>
+            <Link href="/about" className="journal-band-secondary">Our story</Link>
           </div>
-        </aside>
+        </section>
       </section>
     </CustomerShell>
   );

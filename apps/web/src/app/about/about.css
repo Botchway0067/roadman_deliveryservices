@@ -33,7 +33,7 @@
 .about-founders { margin-top: 96px; }
 .about-founder-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
 .about-founder { display: flex; flex-direction: column; padding: 26px 24px 24px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-card); }
-.about-founder-mark { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 14px; background: #0c3328; color: #f3c969; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; }
+.about-founder-mark { display: grid; width: 54px; height: 54px; place-items: center; border-radius: 0; background: #0c3328; color: #f3c969; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; }
 .about-founder h3 { margin: 20px 0 0; font-size: 17px; font-weight: 800; letter-spacing: -0.025em; }
 .about-founder-role { margin: 6px 0 0; color: var(--roadman-green); font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .about-founder p:last-child { margin: 14px 0 0; color: var(--text-secondary); font-size: 12.5px; line-height: 1.7; }
@@ -49,7 +49,7 @@
 .about-categories { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--border-subtle); }
 .about-categories h2 { margin: 10px 0 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; letter-spacing: -0.04em; }
 .about-category-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.about-category-links a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: 999px; background: white; color: var(--text-secondary); font-size: 11.5px; font-weight: 700; transition: border-color 0.15s ease, color 0.15s ease; }
+.about-category-links a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: 0; background: white; color: var(--text-secondary); font-size: 11.5px; font-weight: 700; transition: border-color 0.15s ease, color 0.15s ease; }
 .about-category-links a:hover { border-color: var(--roadman-green); color: var(--roadman-green); }
 
 .about-cta { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 44px; align-items: center; margin-top: 72px; padding: 44px; border-radius: var(--radius-lg); background: #0d241b; color: white; }

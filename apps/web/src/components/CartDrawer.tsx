@@ -38,7 +38,7 @@ export function CartDrawer() {
           </div>
           <button
             onClick={closeCart}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[color:var(--text-muted)] hover:bg-[color:var(--bg-soft)] transition"
+            className="w-9 h-9 rounded-none flex items-center justify-center text-[color:var(--text-muted)] hover:bg-[color:var(--bg-soft)] transition"
           >
             <X size={18} />
           </button>
@@ -81,14 +81,14 @@ export function CartDrawer() {
                     <div className="flex items-center gap-2 mt-1.5">
                       <button
                         onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                        className="w-7 h-7 rounded-full border border-[color:var(--border-subtle)] flex items-center justify-center hover:bg-[color:var(--bg-soft)]"
+                        className="w-7 h-7 rounded-none border border-[color:var(--border-subtle)] flex items-center justify-center hover:bg-[color:var(--bg-soft)]"
                       >
                         <Minus size={14} />
                       </button>
                       <span className="text-sm font-bold w-6 text-center">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                        className="w-7 h-7 rounded-full border border-[color:var(--border-subtle)] flex items-center justify-center hover:bg-[color:var(--bg-soft)]"
+                        className="w-7 h-7 rounded-none border border-[color:var(--border-subtle)] flex items-center justify-center hover:bg-[color:var(--bg-soft)]"
                       >
                         <Plus size={14} />
                       </button>
@@ -96,7 +96,7 @@ export function CartDrawer() {
                   </div>
                   <button
                     onClick={() => removeItem(item.productId)}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[color:var(--text-muted)] hover:bg-red-50 hover:text-red-500 transition"
+                    className="w-8 h-8 rounded-none flex items-center justify-center text-[color:var(--text-muted)] hover:bg-red-50 hover:text-red-500 transition"
                   >
                     <Trash2 size={16} />
                   </button>

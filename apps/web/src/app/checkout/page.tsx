@@ -605,7 +605,7 @@ function DeliveryOptionCard({
       <span className="block text-xs leading-5 text-[color:var(--text-muted)] mt-3">{option.description}</span>
       <span className="flex items-center justify-between gap-3 mt-4"><strong className="text-base text-[color:var(--roadman-green)]">{formatPesewas(option.delivery_fee_pesewas)}</strong><span className="text-xs font-bold flex items-center gap-1"><Clock3 size={13} /> {option.estimated_delivery_minutes} min</span></span>
       <span className="block text-[10px] text-[color:var(--text-muted)] mt-1">{option.distance_km.toFixed(1)} km · {option.available_partner_count} partners available</span>
-      {option.recommended && <span className="inline-flex items-center gap-1 mt-3 rounded-full bg-[color:var(--roadman-green)] px-2 py-1 text-[10px] font-bold text-white"><Sparkles size={11} /> Recommended</span>}
+      {option.recommended && <span className="inline-flex items-center gap-1 mt-3 rounded-none bg-[color:var(--roadman-green)] px-2 py-1 text-[10px] font-bold text-white"><Sparkles size={11} /> Recommended</span>}
       {expired && <span className="block text-[10px] font-bold text-red-600 mt-2">Quote expired — refresh options</span>}
       {option.limitations.length > 0 && <span className="block text-[10px] leading-4 text-[color:var(--text-muted)] mt-2">{option.limitations.join(" · ")}</span>}
     </label>

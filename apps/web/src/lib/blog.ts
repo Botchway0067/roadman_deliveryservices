@@ -212,3 +212,31 @@ export function getBlogArticle(slug: string): BlogArticle | undefined {
 export function blogArticlePath(slug: string): string {
   return `/blog/${slug}`;
 }
+
+export const JOURNAL_COVERS: Record<BlogTopic, { src: string; alt: string }> = {
+  Ordering: {
+    src: "/images/journal/ordering.webp",
+    alt: "A customer at a roadside food stall in Accra while the vendor wraps food on the counter",
+  },
+  "Vendor inventory": {
+    src: "/images/journal/inventory.webp",
+    alt: "Market traders selling tomatoes and produce from baskets at an open-air market in Accra",
+  },
+  Delivery: {
+    src: "/images/journal/delivery.webp",
+    alt: "A RoadMan rider in a helmet with a delivery backpack on an Accra street",
+  },
+};
+
+export const JOURNAL_ARTICLES: readonly BlogArticle[] = [...BLOG_ARTICLES].sort((a, b) =>
+  b.publishedAt.localeCompare(a.publishedAt),
+);
+
+export function formatJournalDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
