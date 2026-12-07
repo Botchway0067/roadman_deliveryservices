@@ -5,7 +5,15 @@ from decimal import Decimal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.core.image_urls import normalize_image_url
+from app.core.package_sizes import UNSPECIFIED, normalize_package_size
 from app.models.enums import OrderStatus, PaymentMethod, VendorCategory
+
+
+def _normalize_package_size_field(value: str | None) -> str | None:
+    if value is None:
+        return None
+    normalized = normalize_package_size(value)
+    return None if normalized == UNSPECIFIED else normalized
 
 IMAGE_PREFIXES = ("http://", "https://", "/")
 
@@ -69,6 +77,11 @@ class VendorProductOut(BaseModel):
     def normalize(cls, value: str | None) -> str | None:
         return _normalize_image_url(value)
 
+    @field_validator("package_size")
+    @classmethod
+    def normalize_package_size(cls, value: str | None) -> str | None:
+        return _normalize_package_size_field(value)
+
 
 class VendorPickupUpdate(BaseModel):
     address: str | None = Field(default=None, max_length=255)
@@ -94,6 +107,11 @@ class ProductFulfillmentUpdate(BaseModel):
     package_size: str | None = Field(default=None, max_length=24)
     is_fragile: bool = False
 
+    @field_validator("package_size")
+    @classmethod
+    def normalize_package_size(cls, value: str | None) -> str | None:
+        return _normalize_package_size_field(value)
+
 
 class VendorProductCreate(BaseModel):
     name: str = Field(min_length=2, max_length=140)
@@ -112,6 +130,11 @@ class VendorProductCreate(BaseModel):
     def validate_image_url(cls, value: str | None) -> str | None:
         return _validate_image_url(value)
 
+    @field_validator("package_size")
+    @classmethod
+    def normalize_package_size(cls, value: str | None) -> str | None:
+        return _normalize_package_size_field(value)
+
 
 class VendorProductUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=140)
@@ -129,6 +152,11 @@ class VendorProductUpdate(BaseModel):
     @classmethod
     def validate_image_url(cls, value: str | None) -> str | None:
         return _validate_image_url(value)
+
+    @field_validator("package_size")
+    @classmethod
+    def normalize_package_size(cls, value: str | None) -> str | None:
+        return _normalize_package_size_field(value)
 
 
 class VendorProfileUpdate(BaseModel):

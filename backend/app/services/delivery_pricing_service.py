@@ -11,6 +11,7 @@ from decimal import Decimal, ROUND_CEILING
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.package_sizes import UNSPECIFIED, normalize_package_size
 from app.models.base import utcnow
 from app.models.delivery import DeliveryModeConfig, DeliveryQuote, DispatchPolicy
 from app.models.enums import DeliveryMode, DeliveryPriority, DeliveryQuoteStatus
@@ -141,13 +142,14 @@ def _fingerprint(snapshot: dict) -> str:
 def _load_from_products(products: list[tuple[Product, int]]) -> PackageLoad:
     weights = [product.weight_kg * quantity for product, quantity in products if product.weight_kg is not None]
     known_weights = all(product.weight_kg is not None for product, _ in products)
-    sizes = tuple(sorted({(product.package_size or "unspecified").strip().casefold() for product, _ in products}))
+    sizes = tuple(sorted({normalize_package_size(product.package_size) for product, _ in products}))
     return PackageLoad(
         item_count=sum(quantity for _, quantity in products),
         weight_kg=sum(weights) if known_weights else None,
         package_sizes=sizes,
         is_fragile=any(product.is_fragile for product, _ in products),
-        has_unknown_attributes=not known_weights or any(not product.package_size for product, _ in products),
+        has_unknown_attributes=not known_weights
+        or any(normalize_package_size(product.package_size) == UNSPECIFIED for product, _ in products),
     )
 
 
@@ -157,9 +159,10 @@ def _load_from_snapshot(snapshot: dict) -> PackageLoad:
     return PackageLoad(
         item_count=sum(item["quantity"] for item in items),
         weight_kg=sum(item["weight_kg"] * item["quantity"] for item in items) if known_weights else None,
-        package_sizes=tuple(sorted({item["package_size"] for item in items})),
+        package_sizes=tuple(sorted({normalize_package_size(item["package_size"]) for item in items})),
         is_fragile=any(item["is_fragile"] for item in items),
-        has_unknown_attributes=not known_weights or any(item["package_size"] == "unspecified" for item in items),
+        has_unknown_attributes=not known_weights
+        or any(normalize_package_size(item["package_size"]) == UNSPECIFIED for item in items),
     )
 
 

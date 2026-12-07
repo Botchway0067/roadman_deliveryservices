@@ -7,6 +7,7 @@ from datetime import timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.package_sizes import UNSPECIFIED, normalize_package_size
 from app.models.base import utcnow
 from app.models.delivery import DeliveryModeConfig, DispatchOffer, DispatchPolicy, PartnerMode
 from app.models.enums import DeliveryMode, DispatchOfferStatus, OrderStatus, PartnerModeStatus, UserRole
@@ -61,8 +62,10 @@ def mode_limit_reasons(
         reasons.append(f"Item count exceeds the {mode_config.label} limit of {mode_config.max_item_count}")
     if load.weight_kg is not None and load.weight_kg > mode_config.max_weight_kg:
         reasons.append(f"Weight exceeds the {mode_config.label} limit of {mode_config.max_weight_kg:g} kg")
-    allowed = {size.casefold() for size in mode_config.allowed_package_sizes}
-    unsupported = sorted({size for size in load.package_sizes if size.casefold() not in allowed and size != "unspecified"})
+    allowed = {normalize_package_size(size) for size in mode_config.allowed_package_sizes}
+    unsupported = sorted(
+        {size for size in (normalize_package_size(item) for item in load.package_sizes) if size not in allowed and size != UNSPECIFIED}
+    )
     if unsupported:
         reasons.append(f"Unsupported package size for {mode_config.label}: {', '.join(unsupported)}")
     return reasons
@@ -83,8 +86,10 @@ def partner_mode_reasons(
         reasons.append("The load exceeds this partner's weight limit")
     if load.item_count > max_items:
         reasons.append("The load exceeds this partner's item limit")
-    allowed = {size.casefold() for size in capability.allowed_package_sizes}
-    unsupported = {size for size in load.package_sizes if size.casefold() not in allowed and size != "unspecified"}
+    allowed = {normalize_package_size(size) for size in capability.allowed_package_sizes}
+    unsupported = {
+        size for size in (normalize_package_size(item) for item in load.package_sizes) if size not in allowed and size != UNSPECIFIED
+    }
     if unsupported:
         reasons.append("The package is outside this partner's approved sizes")
     return reasons

@@ -9,6 +9,7 @@ from sqlalchemy import and_, case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.package_sizes import UNSPECIFIED, normalize_package_size
 from app.models.base import utcnow
 from app.models.delivery import DeliveryQuote, DispatchOffer, DispatchWave, PartnerMode
 from app.models.enums import (
@@ -52,14 +53,15 @@ def _load_for_order(db: Session, order: Order) -> PackageLoad:
             return PackageLoad(
                 item_count=sum(item["quantity"] for item in items),
                 weight_kg=sum(item["weight_kg"] * item["quantity"] for item in items) if known_weights else None,
-                package_sizes=tuple(sorted({item["package_size"] for item in items})),
+                package_sizes=tuple(sorted({normalize_package_size(item["package_size"]) for item in items})),
                 is_fragile=any(item["is_fragile"] for item in items),
-                has_unknown_attributes=not known_weights or any(item["package_size"] == "unspecified" for item in items),
+                has_unknown_attributes=not known_weights
+                or any(normalize_package_size(item["package_size"]) == UNSPECIFIED for item in items),
             )
     return PackageLoad(
         item_count=sum(item.quantity for item in order.items),
         weight_kg=order.total_weight_kg,
-        package_sizes=tuple(order.package_sizes or ["unspecified"]),
+        package_sizes=tuple(sorted({normalize_package_size(size) for size in (order.package_sizes or [UNSPECIFIED])})),
         is_fragile=order.is_fragile,
         has_unknown_attributes=order.total_weight_kg is None or not order.package_sizes,
     )

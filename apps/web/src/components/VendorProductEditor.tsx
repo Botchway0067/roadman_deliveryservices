@@ -99,7 +99,6 @@ export function VendorProductEditor({
       const weight = Number(draft.weight);
       if (!Number.isFinite(weight) || weight < 0 || weight > 500) return "Weight must be between 0 and 500 kg, or left blank.";
     }
-    if (draft.packageSize.length > 24) return "Package size must be 24 characters or fewer.";
     if (draft.imageUrl.trim() && !/^(https?:\/\/|\/)/i.test(draft.imageUrl.trim())) {
       return "Image URL must start with http://, https:// or /.";
     }
@@ -204,7 +203,13 @@ export function VendorProductEditor({
           </label>
           <label>
             <span className="form-label">Package size</span>
-            <input maxLength={24} className="auth-input" value={draft.packageSize} onChange={(event) => update("packageSize", event.target.value)} placeholder="e.g. Small box" />
+            <select className="auth-input" value={draft.packageSize} onChange={(event) => update("packageSize", event.target.value)}>
+              <option value="">Not set</option>
+              <option value="small">Small (walk-friendly)</option>
+              <option value="medium">Medium</option>
+              <option value="large">Large</option>
+              <option value="extra_large">Extra large (vehicle only)</option>
+            </select>
           </label>
           <div className="flex flex-col justify-end gap-2 pb-1">
             <label className="flex items-center gap-2 text-xs font-bold text-[color:var(--text-secondary)]">
