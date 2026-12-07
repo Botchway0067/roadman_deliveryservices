@@ -81,6 +81,8 @@ export default function MarketplaceCatalog({ initialProducts, initialCategory }:
 
         {isError ? (
           <div className="panel empty-state"><ShoppingBag size={28} /><h3>We couldn&apos;t load the marketplace</h3><p>Please refresh the page and try again.</p></div>
+        ) : products.length === 0 && (data ?? []).length === 0 && !search.trim() && category === "all" ? (
+          <div className="panel empty-state"><ShoppingBag size={28} /><h3>The marketplace is getting ready</h3><p>Listings appear here as approved vendors publish their items.</p></div>
         ) : products.length === 0 ? (
           <div className="panel empty-state"><Search size={28} /><h3>No matching listings</h3><p>Try another search or category.</p><button type="button" className="roadman-btn-primary px-6 py-3 text-xs mt-6" onClick={() => { setSearch(""); updateParams({ category: "all", q: "" }); }}>Show everything</button></div>
         ) : (
