@@ -45,7 +45,7 @@ from app.schemas.delivery import (
     DispatchMonitorOrderOut,
 )
 from app.schemas.verification import AdminVerificationDocumentOut, AdminVerificationReview
-from app.services import delivery_config_service, delivery_operation_service, verification_service
+from app.services import delivery_config_service, delivery_operation_service, notifications, verification_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -150,6 +150,7 @@ def update_partner_verification(
             verification_service.ensure_requirements_met(db, user)
         except verification_service.VerificationError as exc:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    was_verified = user.is_verified
     user.is_verified = payload.is_verified
     if profile:
         profile.is_verified = payload.is_verified
@@ -163,6 +164,8 @@ def update_partner_verification(
         details={"is_verified": payload.is_verified},
     ))
     db.commit()
+    if payload.is_verified and not was_verified:
+        notifications.notify_account_event_async(user.id, "verified")
     return _partner_to_out(db, user, profile)
 
 
@@ -406,6 +409,7 @@ def update_admin_vendor_verification(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Add a reason when rejecting a vendor",
         )
+    was_approved = vendor.verification_status == VendorVerificationStatus.APPROVED.value
     vendor.verification_status = target_status.value
     vendor.is_verified = target_status == VendorVerificationStatus.APPROVED
     vendor.verification_note = payload.note
@@ -413,10 +417,12 @@ def update_admin_vendor_verification(
         actor_id=current_user.id,
         action="vendor.verification",
         entity_type="vendor",
-        entity_id=vendor.id,
+        entity_id=str(vendor.id),
         details={"verification_status": target_status.value, "note": payload.note},
     ))
     db.commit()
+    if target_status == VendorVerificationStatus.APPROVED and not was_approved:
+        notifications.notify_account_event_async(vendor.owner_id, "verified")
     return _vendor_to_out(db, vendor)
 
 

@@ -53,6 +53,7 @@ __pycache__/
 *.orig
 *.rej
 backend/private_delivery_proofs/
+backend/private_verification_docs/
 
 # ---------------------------------------------------------------------------
 # Logs and temporary files

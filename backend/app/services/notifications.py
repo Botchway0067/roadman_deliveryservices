@@ -3,9 +3,12 @@ from __future__ import annotations
 import html
 import logging
 import re
+import smtplib
 import threading
 import uuid
 from dataclasses import dataclass
+from email.message import EmailMessage
+from email.utils import formataddr
 
 import httpx
 from sqlalchemy import select
@@ -13,7 +16,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
 from app.db.session import SessionLocal
-from app.models.enums import PaymentMethod
+from app.models.enums import PaymentMethod, UserRole
 from app.models.order import Order
 from app.models.user import User
 from app.models.vendor import Vendor
@@ -50,11 +53,42 @@ def normalize_phone(number: str | None) -> str | None:
     return None
 
 
+def _smtp_sender() -> str:
+    return settings.SMTP_FROM_EMAIL.strip() or settings.SMTP_USERNAME.strip()
+
+
+def _send_email_smtp(*, to: str, subject: str, html_body: str) -> bool:
+    message = EmailMessage()
+    message["From"] = formataddr((settings.SMTP_FROM_NAME, _smtp_sender()))
+    message["To"] = to
+    message["Subject"] = subject
+    message.set_content("This email contains HTML. Open it in a client that supports HTML.")
+    message.add_alternative(html_body, subtype="html")
+    try:
+        if settings.SMTP_USE_SSL:
+            with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=HTTP_TIMEOUT) as server:
+                server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+                server.send_message(message)
+        else:
+            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=HTTP_TIMEOUT) as server:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+                server.send_message(message)
+        return True
+    except (smtplib.SMTPException, OSError):
+        logger.exception("SMTP send failed for %s", to)
+        return False
+
+
 def send_email(*, to: str, subject: str, html_body: str) -> bool:
     if not to:
         return False
-    if not settings.email_notifications_enabled:
-        logger.debug("Email skipped (RESEND_API_KEY not set): %s", subject)
+    if settings.smtp_enabled:
+        return _send_email_smtp(to=to, subject=subject, html_body=html_body)
+    if not settings.RESEND_API_KEY.strip():
+        logger.debug("Email skipped (no SMTP or RESEND_API_KEY configured): %s", subject)
         return False
     try:
         response = httpx.post(
@@ -96,23 +130,146 @@ def send_sms(*, to: str | None, content: str) -> bool:
         return False
 
 
-def _email_layout(title: str, lines: list[str], cta_url: str | None = None) -> str:
+def _email_layout(
+    title: str,
+    lines: list[str],
+    cta_url: str | None = None,
+    cta_label: str = "View order",
+) -> str:
+    web = settings.PUBLIC_WEB_URL.rstrip("/")
+    logo_url = f"{web}/icon-192.png"
     body = "".join(f"<p style='margin:0 0 12px;color:#1f2937'>{html.escape(line)}</p>" for line in lines)
     cta = (
         f"<p style='margin:20px 0 0'><a href='{html.escape(cta_url)}' "
-        "style='background:#0f9d58;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none'>"
-        "View order</a></p>"
+        "style='display:inline-block;background:#0b6b4f;color:#ffffff;padding:11px 20px;"
+        "border-radius:0;text-decoration:none;font-weight:700'>"
+        f"{html.escape(cta_label)}</a></p>"
         if cta_url
         else ""
     )
     return (
-        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px'>"
-        "<p style='font-size:18px;font-weight:700;color:#0f9d58;margin:0 0 16px'>RoadMan Delivery</p>"
+        "<div style='background:#f4f4f1;padding:24px 12px'>"
+        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#ffffff;"
+        "border:1px solid #e4e4de;padding:28px'>"
+        f"<div style='margin:0 0 22px'><img src='{html.escape(logo_url)}' width='44' height='44' "
+        "alt='RoadMan Delivery' style='display:block;border:0'/></div>"
         f"<h1 style='font-size:20px;margin:0 0 16px;color:#111827'>{html.escape(title)}</h1>"
         f"{body}{cta}"
-        "<p style='margin:24px 0 0;font-size:12px;color:#6b7280'>Accra, Ghana</p>"
-        "</div>"
+        "<p style='margin:28px 0 0;padding-top:14px;border-top:1px solid #e4e4de;"
+        "font-size:12px;color:#6b7280;line-height:1.6'>RoadMan Delivery · Accra, Ghana<br/>"
+        f"<a href='{html.escape(web)}' style='color:#0b6b4f;text-decoration:none'>"
+        f"{html.escape(web.replace('https://', '').replace('http://', ''))}</a></p>"
+        "</div></div>"
     )
+
+
+@dataclass
+class AccountEmail:
+    subject: str
+    title: str
+    lines: list[str]
+    cta_url: str
+    cta_label: str
+
+
+def _first_name(full_name: str) -> str:
+    name = (full_name or "").strip()
+    return name.split(" ")[0] if name else "there"
+
+
+def _account_email(user: User, vendor: Vendor | None, event: str) -> AccountEmail | None:
+    web = settings.PUBLIC_WEB_URL.rstrip("/")
+    name = _first_name(user.full_name)
+    if event == "welcome" and user.role == UserRole.CUSTOMER:
+        return AccountEmail(
+            subject="Welcome to RoadMan Delivery",
+            title=f"Welcome, {name}",
+            lines=[
+                "Your RoadMan account is ready. Browse food, pharmacy, household goods and auto care from vendors on your road, and a rider nearby brings it to your door.",
+                "Orders are paid cash on delivery, and a one-time PIN confirms the handover when your order arrives.",
+                "Reply to this email if you need anything — it reaches the team directly.",
+            ],
+            cta_url=f"{web}/order",
+            cta_label="Browse the marketplace",
+        )
+    if event == "verification_pending" and user.role == UserRole.VENDOR:
+        return AccountEmail(
+            subject="We're reviewing your RoadMan vendor account",
+            title="Your vendor application is in",
+            lines=[
+                f"Thanks for signing up, {name}. Our team is checking your account now.",
+                "Next step: upload your business registration, category licence and a photo of your premises from the verification section of your vendor dashboard.",
+                "Once those documents are approved you will receive a confirmation email, and your store can start receiving orders.",
+            ],
+            cta_url=f"{web}/vendor",
+            cta_label="Upload your documents",
+        )
+    if event == "verification_pending" and user.role == UserRole.RIDER:
+        return AccountEmail(
+            subject="We're reviewing your RoadMan rider application",
+            title="Almost there — one more step",
+            lines=[
+                f"Thanks for joining, {name}. Our team is checking your application now.",
+                "Next step: upload your Ghana Card (front and back) and a selfie holding the card from the verification section of your rider dashboard. If you will use a motorbike or car, add your licence, vehicle registration and insurance.",
+                "Once those documents are approved you will receive a confirmation email and can go online to take nearby deliveries.",
+            ],
+            cta_url=f"{web}/rider",
+            cta_label="Upload your documents",
+        )
+    if event == "verified" and user.role == UserRole.VENDOR:
+        store = vendor.name if vendor else "Your store"
+        return AccountEmail(
+            subject="You're verified — start receiving orders",
+            title="All documents approved",
+            lines=[
+                f"{store} is verified on RoadMan. Customers can now order from you.",
+                "Keep your listings and stock up to date, and accept or decline incoming orders promptly from your dashboard.",
+                "Commission terms and payouts are shown in your vendor dashboard.",
+            ],
+            cta_url=f"{web}/vendor",
+            cta_label="Open your dashboard",
+        )
+    if event == "verified" and user.role == UserRole.RIDER:
+        return AccountEmail(
+            subject="You're verified — you can start delivering",
+            title="You're cleared to ride",
+            lines=[
+                f"All your documents were approved, {name}. You can now go online and accept deliveries near you.",
+                "Keep your saved location fresh while you are on the road, and finish an active delivery before accepting the next one.",
+                "Cash orders are paid to you at the door — the customer's PIN confirms the handover.",
+            ],
+            cta_url=f"{web}/rider",
+            cta_label="Open the rider dashboard",
+        )
+    return None
+
+
+def _notify_account_event(user_id: uuid.UUID, event: str) -> None:
+    db: Session = SessionLocal()
+    try:
+        user = db.get(User, user_id)
+        if not user:
+            logger.warning("Account notification skipped: user %s not found", user_id)
+            return
+        vendor = db.scalar(select(Vendor).where(Vendor.owner_id == user.id))
+        content = _account_email(user, vendor, event)
+        if not content:
+            return
+        send_email(
+            to=user.email,
+            subject=content.subject,
+            html_body=_email_layout(content.title, content.lines, content.cta_url, content.cta_label),
+        )
+    except Exception:
+        logger.exception("Account notification failed for %s (%s)", user_id, event)
+    finally:
+        db.close()
+
+
+def notify_account_event_async(user_id: uuid.UUID, event: str) -> None:
+    if not settings.email_notifications_enabled:
+        return
+    threading.Thread(target=_notify_account_event, args=(user_id, event), daemon=True).start()
 
 
 def _amount(pesewas: int) -> str:

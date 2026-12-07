@@ -30,6 +30,13 @@ class Settings(BaseSettings):
 
     RESEND_API_KEY: str = ""
     RESEND_FROM_EMAIL: str = "RoadMan <no-reply@roadman.app>"
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_FROM_NAME: str = "RoadMan Delivery"
+    SMTP_USE_SSL: bool = False
     HUBTEL_SMS_CLIENT_ID: str = ""
     HUBTEL_SMS_CLIENT_SECRET: str = ""
     HUBTEL_SMS_SENDER_ID: str = "RoadMan"
@@ -64,8 +71,12 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     @property
+    def smtp_enabled(self) -> bool:
+        return bool(self.SMTP_USERNAME.strip() and self.SMTP_PASSWORD.strip())
+
+    @property
     def email_notifications_enabled(self) -> bool:
-        return bool(self.RESEND_API_KEY.strip())
+        return self.smtp_enabled or bool(self.RESEND_API_KEY.strip())
 
     @property
     def sms_notifications_enabled(self) -> bool:

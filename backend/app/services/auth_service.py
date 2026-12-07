@@ -11,6 +11,7 @@ from app.models.enums import UserRole, VendorCategory
 from app.models.rider import RiderProfile
 from app.models.user import User
 from app.models.vendor import Vendor
+from app.services import notifications
 
 _DUMMY_PASSWORD_HASH = hash_password("roadman-invalid-login-placeholder")
 
@@ -117,6 +118,10 @@ def register_user(
 
         db.commit()
         db.refresh(user)
+        notifications.notify_account_event_async(
+            user.id,
+            "welcome" if role == UserRole.CUSTOMER else "verification_pending",
+        )
         return user
     except Exception:
         db.rollback()

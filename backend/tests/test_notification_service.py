@@ -3,7 +3,7 @@ import uuid
 from unittest import mock
 
 import app.main  # noqa: F401  (registers every model with the mapper registry)
-from app.models.enums import PaymentMethod
+from app.models.enums import PaymentMethod, UserRole
 from app.models.order import Order
 from app.models.user import User
 from app.models.vendor import Vendor
@@ -69,12 +69,14 @@ class OrderNotificationContentTests(unittest.TestCase):
 
 
 class DisabledProvidersTests(unittest.TestCase):
-    def test_email_is_skipped_without_api_key(self) -> None:
-        with mock.patch.object(notifications.settings, "RESEND_API_KEY", ""):
-            with mock.patch("app.services.notifications.httpx.post") as post:
-                sent = notifications.send_email(
-                    to="customer@example.com", subject="Test", html_body="<p>Test</p>"
-                )
+    def test_email_is_skipped_without_api_key_or_smtp(self) -> None:
+        with mock.patch.object(notifications.settings, "SMTP_USERNAME", ""):
+            with mock.patch.object(notifications.settings, "SMTP_PASSWORD", ""):
+                with mock.patch.object(notifications.settings, "RESEND_API_KEY", ""):
+                    with mock.patch("app.services.notifications.httpx.post") as post:
+                        sent = notifications.send_email(
+                            to="customer@example.com", subject="Test", html_body="<p>Test</p>"
+                        )
         self.assertFalse(sent)
         post.assert_not_called()
 
@@ -85,6 +87,47 @@ class DisabledProvidersTests(unittest.TestCase):
                     sent = notifications.send_sms(to="0241234567", content="Test")
         self.assertFalse(sent)
         post.assert_not_called()
+
+
+class AccountEmailContentTests(unittest.TestCase):
+    def _user(self, role, name: str = "Ama Mensah") -> User:
+        return User(
+            id=uuid.uuid4(),
+            email="person@example.com",
+            full_name=name,
+            phone="0241234567",
+            hashed_password="x",
+            role=role,
+        )
+
+    def test_customer_welcome_points_to_marketplace(self) -> None:
+        content = notifications._account_email(self._user(UserRole.CUSTOMER), None, "welcome")
+        self.assertIsNotNone(content)
+        self.assertIn("Welcome", content.subject)
+        self.assertTrue(content.cta_url.endswith("/order"))
+
+    def test_vendor_registration_asks_for_documents(self) -> None:
+        content = notifications._account_email(self._user(UserRole.VENDOR, "Kofi Boateng"), None, "verification_pending")
+        self.assertIsNotNone(content)
+        self.assertTrue(content.cta_url.endswith("/vendor"))
+        self.assertTrue(any("business registration" in line for line in content.lines))
+
+    def test_rider_registration_asks_for_documents(self) -> None:
+        content = notifications._account_email(self._user(UserRole.RIDER, "Kwesi Owusu"), None, "verification_pending")
+        self.assertIsNotNone(content)
+        self.assertTrue(content.cta_url.endswith("/rider"))
+        self.assertTrue(any("Ghana Card" in line for line in content.lines))
+
+    def test_verified_email_is_role_specific(self) -> None:
+        rider = notifications._account_email(self._user(UserRole.RIDER, "Kwesi Owusu"), None, "verified")
+        vendor = notifications._account_email(self._user(UserRole.VENDOR, "Kofi Boateng"), None, "verified")
+        self.assertIn("delivering", rider.subject)
+        self.assertIn("orders", vendor.subject)
+
+    def test_customer_gets_no_verification_email(self) -> None:
+        self.assertIsNone(
+            notifications._account_email(self._user(UserRole.CUSTOMER), None, "verification_pending")
+        )
 
 
 if __name__ == "__main__":
