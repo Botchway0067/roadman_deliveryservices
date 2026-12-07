@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { X, Plus, Minus, Trash2, ShoppingBag, Lock } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
+import { normalizeImageUrl } from "@/lib/marketplace";
 import { useAuth } from "@/lib/auth-context";
 import { AuthWall } from "./AuthWall";
 
@@ -47,7 +48,7 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center">
-              <div className="w-16 h-16 rounded-3xl bg-[color:var(--bg-soft)] flex items-center justify-center text-[color:var(--roadman-green)] mb-4">
+              <div className="w-16 h-16 rounded-none bg-[color:var(--bg-soft)] flex items-center justify-center text-[color:var(--roadman-green)] mb-4">
                 <ShoppingBag size={28} />
               </div>
               <p className="font-bold text-lg mb-1">Your cart is empty</p>
@@ -65,12 +66,12 @@ export function CartDrawer() {
               {items.map((item) => (
                 <li
                   key={item.productId}
-                  className="flex items-center gap-4 p-3 rounded-2xl border border-[color:var(--border-subtle)]"
+                  className="flex items-center gap-4 p-3 rounded-none border border-[color:var(--border-subtle)]"
                 >
-                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-[color:var(--bg-soft)] shrink-0">
-                    {item.imageUrl && (
+                  <div className="w-16 h-16 rounded-none overflow-hidden bg-[color:var(--bg-soft)] shrink-0">
+                    {normalizeImageUrl(item.imageUrl) && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                      <img src={normalizeImageUrl(item.imageUrl)!} alt={item.name} className="w-full h-full object-cover" />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">

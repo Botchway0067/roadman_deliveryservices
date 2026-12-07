@@ -209,7 +209,7 @@ function OrderDetails({
     <div className="stack">
       <div className="roadman-card p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-3 mb-3">
-          <span className="w-12 h-12 rounded-2xl bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)]"><CheckCircle2 size={25} /></span>
+          <span className="w-12 h-12 rounded-none bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)]"><CheckCircle2 size={25} /></span>
           <WorkspaceStatus status={order.status} />
           <WorkspaceStatus status={dispatchStatus} />
         </div>
@@ -217,20 +217,20 @@ function OrderDetails({
         <p className="text-sm text-[color:var(--text-muted)] mt-2">Order #{order.id.slice(0, 8).toUpperCase()} · Status updates refresh automatically.</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
-          <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Delivery mode</p><p className="text-sm font-extrabold mt-1">{deliveryMode ? DELIVERY_MODES[deliveryMode].label : "Not selected"}</p></div>
-          <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Priority</p><p className="text-sm font-extrabold mt-1 capitalize">{deliveryPriority?.replaceAll("_", " ") ?? "Standard"}</p></div>
-          <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Estimated delivery</p><p className="text-sm font-extrabold mt-1">{eta !== null ? `${eta} min` : "Awaiting update"}</p></div>
+          <div className="rounded-none bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Delivery mode</p><p className="text-sm font-extrabold mt-1">{deliveryMode ? DELIVERY_MODES[deliveryMode].label : "Not selected"}</p></div>
+          <div className="rounded-none bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Priority</p><p className="text-sm font-extrabold mt-1 capitalize">{deliveryPriority?.replaceAll("_", " ") ?? "Standard"}</p></div>
+          <div className="rounded-none bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Estimated delivery</p><p className="text-sm font-extrabold mt-1">{eta !== null ? `${eta} min` : "Awaiting update"}</p></div>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-[color:var(--border-subtle)] p-4 flex items-start gap-3">
+        <div className="mt-5 rounded-none border border-[color:var(--border-subtle)] p-4 flex items-start gap-3">
           <Navigation size={19} className="text-[color:var(--roadman-green)] shrink-0 mt-0.5" />
           <div><p className="text-xs font-extrabold">Delivery dispatch</p><p className="text-xs leading-5 text-[color:var(--text-secondary)] mt-1">{DISPATCH_COPY[dispatchStatus]}</p></div>
         </div>
         {trackingError && <div className="error-banner mt-4" role="alert">Live delivery details are temporarily unavailable. {trackingError}</div>}
 
         {tracking?.partner_name && (
-          <div className="mt-4 rounded-2xl bg-[color:var(--bg-soft)] p-4 flex items-center gap-3">
-            <span className="w-10 h-10 rounded-xl bg-white grid place-items-center text-[color:var(--roadman-green)] shrink-0"><UserRound size={20} /></span>
+          <div className="mt-4 rounded-none bg-[color:var(--bg-soft)] p-4 flex items-center gap-3">
+            <span className="w-10 h-10 rounded-none bg-white grid place-items-center text-[color:var(--roadman-green)] shrink-0"><UserRound size={20} /></span>
             <div><p className="text-xs text-[color:var(--text-muted)]">Assigned partner</p><p className="text-sm font-extrabold">{tracking.partner_name}{tracking.partner_mode ? ` · ${DELIVERY_MODES[tracking.partner_mode].label}` : ""}</p>{tracking.partner_location_updated_at && <p className="text-[11px] text-[color:var(--text-muted)] mt-1">Location updated {formatDate(tracking.partner_location_updated_at)}</p>}</div>
           </div>
         )}
@@ -304,12 +304,12 @@ function DeliveryPinPanel({ orderId }: { orderId: string }) {
   return (
     <div className="roadman-card p-6">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-xl bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)] shrink-0"><KeyRound size={20} /></span>
+        <span className="w-10 h-10 rounded-none bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)] shrink-0"><KeyRound size={20} /></span>
         <div className="flex-1">
           <h2 className="text-lg font-extrabold">Delivery PIN</h2>
           <p className="text-xs leading-5 text-[color:var(--text-secondary)] mt-1">Generate a current PIN only when you are ready to hand over the order. Your partner must verify it before completing delivery.</p>
           {generatePin.data && (
-            <div className="mt-4 rounded-2xl bg-[color:var(--bg-soft)] p-4" aria-live="polite">
+            <div className="mt-4 rounded-none bg-[color:var(--bg-soft)] p-4" aria-live="polite">
               <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[color:var(--text-muted)]">Share only with your assigned partner</p>
               <p className="text-3xl font-black tracking-[0.25em] text-[color:var(--roadman-green)] mt-2">{generatePin.data.delivery_pin}</p>
               <p className="text-xs text-[color:var(--text-muted)] mt-2">Valid until {formatDate(generatePin.data.expires_at)}. Generating a new PIN immediately replaces this one.</p>
@@ -352,7 +352,7 @@ function DeliveryProofPanel({ orderId, deliveredAt }: { orderId: string; deliver
   return (
     <div className="roadman-card p-6">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-xl bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)] shrink-0"><Camera size={20} /></span>
+        <span className="w-10 h-10 rounded-none bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)] shrink-0"><Camera size={20} /></span>
         <div className="flex-1">
           <h2 className="text-lg font-extrabold">Delivery proof</h2>
           <p className="text-xs leading-5 text-[color:var(--text-secondary)] mt-1">{deliveredAt ? `Delivered ${formatDate(deliveredAt)}. ` : ""}Proof is private to you, your assigned partner and authorised RoadMan operations.</p>
@@ -360,7 +360,7 @@ function DeliveryProofPanel({ orderId, deliveredAt }: { orderId: string; deliver
           {proofUrl ? (
             <div className="mt-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated proof uses a local blob URL. */}
-              <img src={proofUrl} alt="Delivery proof uploaded by the assigned partner" className="max-h-96 w-full rounded-2xl border border-[color:var(--border-subtle)] object-contain" />
+              <img src={proofUrl} alt="Delivery proof uploaded by the assigned partner" className="max-h-96 w-full rounded-none border border-[color:var(--border-subtle)] object-contain" />
             </div>
           ) : (
             <button type="button" className="role-secondary-button mt-4" disabled={loading} onClick={loadProof}>{loading ? <><Loader2 size={15} className="animate-spin" /> Loading proof…</> : "View delivery proof"}</button>

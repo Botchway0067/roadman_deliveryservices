@@ -27,7 +27,7 @@ import {
   WorkspaceStatus,
 } from "@/components/WorkspaceUi";
 import { api } from "@/lib/api";
-import { vendorCategoryLabel, type VendorCategory } from "@/lib/marketplace";
+import { normalizeImageUrl, vendorCategoryLabel, type VendorCategory } from "@/lib/marketplace";
 import { errorMessage, formatPesewas, statusLabel } from "@/lib/workspace";
 
 type VendorProfile = {
@@ -440,9 +440,9 @@ function VendorMenuContent() {
                       <td>
                         <div className="flex min-w-[220px] items-center gap-3">
                           {product.image_url ? (
-                            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#f3f3f5]">
+                            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-none bg-[#f3f3f5]">
                               <Image
-                                src={product.image_url}
+                                src={normalizeImageUrl(product.image_url)!}
                                 alt={product.name}
                                 width={40}
                                 height={40}
@@ -452,7 +452,7 @@ function VendorMenuContent() {
                               />
                             </span>
                           ) : (
-                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#f3f3f5] text-[#8a8692]">
+                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-none bg-[#f3f3f5] text-[#8a8692]">
                               <Package size={18} aria-hidden="true" />
                             </span>
                           )}

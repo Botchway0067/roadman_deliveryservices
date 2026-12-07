@@ -48,8 +48,8 @@ function AccountContent() {
           ].map((detail) => {
             const Icon = detail.icon;
             return (
-              <div key={detail.label} className="flex items-center gap-4 p-4 rounded-2xl bg-[color:var(--bg-soft)]">
-                <span className="w-11 h-11 shrink-0 rounded-xl bg-white grid place-items-center text-[color:var(--roadman-green)]">
+              <div key={detail.label} className="flex items-center gap-4 p-4 rounded-none bg-[color:var(--bg-soft)]">
+                <span className="w-11 h-11 shrink-0 rounded-none bg-white grid place-items-center text-[color:var(--roadman-green)]">
                   <Icon size={20} />
                 </span>
                 <div className="min-w-0">
@@ -129,7 +129,7 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
 
   if (profile?.phone_verified) {
     return (
-      <div className="mt-7 p-4 rounded-2xl border border-emerald-100 bg-emerald-50">
+      <div className="mt-7 p-4 rounded-none border border-emerald-100 bg-emerald-50">
         <p className="text-sm font-bold text-emerald-800 flex items-center gap-2">
           <BadgeCheck size={16} /> Phone verified
         </p>
@@ -139,7 +139,7 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
   }
 
   return (
-    <div className="mt-7 p-5 rounded-2xl border border-amber-200 bg-amber-50">
+    <div className="mt-7 p-5 rounded-none border border-amber-200 bg-amber-50">
       <p className="text-sm font-bold text-amber-900 flex items-center gap-2">
         <Smartphone size={16} /> Verify your phone number
       </p>
@@ -163,13 +163,13 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
           onChange={(event) => setPhone(event.target.value)}
           inputMode="tel"
           placeholder={profile?.phone || "024 123 4567"}
-          className="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm"
+          className="flex-1 rounded-none border border-amber-200 bg-white px-3 py-2.5 text-sm"
         />
         <button
           type="button"
           disabled={!phone.trim() || savePhone.isPending}
           onClick={() => savePhone.mutate()}
-          className="px-4 py-2.5 rounded-xl bg-amber-900 text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
+          className="px-4 py-2.5 rounded-none bg-amber-900 text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
         >
           {savePhone.isPending ? "Saving…" : "Save number"}
         </button>
@@ -181,7 +181,7 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
             type="button"
             disabled={sendCode.isPending}
             onClick={() => sendCode.mutate()}
-            className="px-4 py-2.5 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-black uppercase tracking-wide disabled:opacity-50"
+            className="px-4 py-2.5 rounded-none bg-white border border-amber-300 text-amber-900 text-xs font-black uppercase tracking-wide disabled:opacity-50"
           >
             {sendCode.isPending ? "Sending…" : sent ? "Resend code" : "Send code"}
           </button>
@@ -192,13 +192,13 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 inputMode="numeric"
                 placeholder="6-digit code"
-                className="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm tracking-[0.3em]"
+                className="flex-1 rounded-none border border-amber-200 bg-white px-3 py-2.5 text-sm tracking-[0.3em]"
               />
               <button
                 type="button"
                 disabled={code.length !== 6 || verifyCode.isPending}
                 onClick={() => verifyCode.mutate()}
-                className="px-4 py-2.5 rounded-xl bg-[color:var(--roadman-green)] text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
+                className="px-4 py-2.5 rounded-none bg-[color:var(--roadman-green)] text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
               >
                 {verifyCode.isPending ? "Checking…" : "Verify"}
               </button>

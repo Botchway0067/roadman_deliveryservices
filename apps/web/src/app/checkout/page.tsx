@@ -41,7 +41,7 @@ import {
   type DeliveryOptions,
   type DeliveryPriority,
 } from "@/lib/delivery";
-import { vendorCategoryLabel, type MarketplaceProduct } from "@/lib/marketplace";
+import { normalizeImageUrl, vendorCategoryLabel, type MarketplaceProduct } from "@/lib/marketplace";
 import { errorMessage, formatDate, formatPesewas } from "@/lib/workspace";
 
 type OrderMode = "preferred" | "broadcast";
@@ -383,7 +383,7 @@ function CheckoutContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                className={`rounded-2xl border p-4 text-left transition ${mode === "preferred" ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"}`}
+                className={`rounded-none border p-4 text-left transition ${mode === "preferred" ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"}`}
                 aria-pressed={mode === "preferred"}
                 disabled={hasMixedVendors}
                 onClick={() => { setMode("preferred"); setSelectedQuoteId(null); }}
@@ -395,7 +395,7 @@ function CheckoutContent() {
               </button>
               <button
                 type="button"
-                className={`rounded-2xl border p-4 text-left transition ${mode === "broadcast" ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"}`}
+                className={`rounded-none border p-4 text-left transition ${mode === "broadcast" ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"}`}
                 aria-pressed={mode === "broadcast"}
                 onClick={() => { setMode("broadcast"); setSelectedQuoteId(null); }}
               >
@@ -406,7 +406,7 @@ function CheckoutContent() {
             </div>
 
             {mode === "broadcast" && (
-              <div className="mt-5 rounded-2xl bg-[color:var(--bg-soft)] p-4">
+              <div className="mt-5 rounded-none bg-[color:var(--bg-soft)] p-4">
                 <p className="text-xs font-extrabold mb-3">Which item should we broadcast?</p>
                 {items.length > 1 && (
                   <div className="flex flex-col gap-2 mb-4">
@@ -430,7 +430,7 @@ function CheckoutContent() {
               <span className="text-xs font-bold text-[color:var(--text-secondary)] mb-2 block">Delivery address</span>
               <textarea required value={form.address} onChange={(event) => updateForm("address", event.target.value)} placeholder="Street, area, landmark and any directions" rows={4} className="auth-input resize-none py-3" />
             </label>
-            <div className="rounded-2xl border border-[color:var(--border-subtle)] p-4 mb-5">
+            <div className="rounded-none border border-[color:var(--border-subtle)] p-4 mb-5">
               <div className="flex items-start gap-3">
                 <Navigation size={20} className="text-[color:var(--roadman-teal)] shrink-0 mt-0.5" />
                 <div className="flex-1">
@@ -481,7 +481,7 @@ function CheckoutContent() {
                 </select>
               </label>
             </div>
-            <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-none bg-[color:var(--bg-soft)] p-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs leading-5 text-[color:var(--text-secondary)] flex items-center gap-2"><ShieldCheck size={17} className="text-[color:var(--roadman-green)] shrink-0" /> Prices and availability come from RoadMan’s live delivery configuration.</p>
               <button type="button" onClick={loadQuotes} disabled={quoteMutation.isPending} className="roadman-btn-primary px-5 py-2.5 text-xs">
                 {quoteMutation.isPending ? <><Loader2 size={15} className="animate-spin" /> Checking modes…</> : <><RefreshCw size={15} /> {quoteMutation.data ? "Refresh options" : "See delivery options"}</>}
@@ -509,7 +509,7 @@ function CheckoutContent() {
                     <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[color:var(--text-secondary)] mb-2">Unavailable for this order</p>
                     <div className="flex flex-col gap-2">
                       {quoteMutation.data.unavailable.map((option) => (
-                        <div key={option.mode} className="rounded-xl border border-dashed border-[color:var(--border-subtle)] p-3 text-xs text-[color:var(--text-muted)]"><strong className="text-[color:var(--text-secondary)]">{option.label}:</strong> {option.reasons.join(" · ")}</div>
+                        <div key={option.mode} className="rounded-none border border-dashed border-[color:var(--border-subtle)] p-3 text-xs text-[color:var(--text-muted)]"><strong className="text-[color:var(--text-secondary)]">{option.label}:</strong> {option.reasons.join(" · ")}</div>
                       ))}
                     </div>
                   </div>
@@ -532,7 +532,7 @@ function CheckoutContent() {
                     disabled={disabled}
                     onClick={() => setPaymentMethod(option.value)}
                     aria-pressed={selected}
-                    className={`rounded-2xl border p-4 text-left transition disabled:opacity-50 ${selected ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"}`}
+                    className={`rounded-none border p-4 text-left transition disabled:opacity-50 ${selected ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"}`}
                   >
                     <Icon size={20} className={selected ? "text-[color:var(--roadman-green)]" : "text-[color:var(--text-muted)]"} />
                     <p className="font-bold text-sm mt-2 flex items-center gap-2">{option.label}{selected && <Check size={14} className="text-[color:var(--roadman-green)]" />}</p>
@@ -562,7 +562,7 @@ function CheckoutContent() {
               const product = productQuery.data?.find((candidate) => candidate.id === item.productId);
               return (
                 <li key={item.productId} className="flex items-center gap-3">
-                  <span className="w-11 h-11 rounded-xl overflow-hidden bg-[color:var(--bg-soft)] shrink-0">{item.imageUrl && (<img src={item.imageUrl} alt="" className="w-full h-full object-cover" />)}</span>
+                  <span className="w-11 h-11 rounded-none overflow-hidden bg-[color:var(--bg-soft)] shrink-0">{normalizeImageUrl(item.imageUrl) && (<img src={normalizeImageUrl(item.imageUrl)!} alt="" className="w-full h-full object-cover" />)}</span>
                   <div className="flex-1 min-w-0"><p className="text-sm font-bold truncate">{item.name}</p><p className="text-xs text-[color:var(--text-muted)]">Qty {item.quantity}{product ? ` · ${formatPesewas(product.price_pesewas)} each` : ""}</p></div>
                   <p className="text-xs font-bold">{formatPesewas((product?.price_pesewas ?? item.pricePesewas) * item.quantity)}</p>
                 </li>
@@ -575,7 +575,7 @@ function CheckoutContent() {
             <div className="flex justify-between text-[color:var(--text-secondary)]"><span>Service fee</span><span className="font-semibold">{selectedOption ? formatPesewas(selectedOption.service_fee_pesewas) : "Calculated live"}</span></div>
             <div className="flex justify-between font-extrabold text-base pt-3 border-t border-[color:var(--border-subtle)]"><span>{mode === "broadcast" ? "Estimated total" : "Total"}</span><span className="text-[color:var(--roadman-green)]">{total !== null ? formatPesewas(total) : "—"}</span></div>
           </div>
-          {selectedOption && <div className="mt-4 rounded-xl bg-[color:var(--bg-soft)] p-3 text-xs text-[color:var(--text-secondary)]"><strong>{selectedOption.label}</strong> · about {selectedOption.estimated_delivery_minutes} min · {selectedOption.distance_km.toFixed(1)} km route<br />Quote valid until {formatDate(selectedOption.expires_at)}.</div>}
+          {selectedOption && <div className="mt-4 rounded-none bg-[color:var(--bg-soft)] p-3 text-xs text-[color:var(--text-secondary)]"><strong>{selectedOption.label}</strong> · about {selectedOption.estimated_delivery_minutes} min · {selectedOption.distance_km.toFixed(1)} km route<br />Quote valid until {formatDate(selectedOption.expires_at)}.</div>}
           {mode === "broadcast" && <p className="text-[11px] leading-5 text-[color:var(--text-muted)] mt-4">This is an initial estimate. The accepting vendor provides a final quote for you to confirm before any order is created.</p>}
           <p className="text-[11px] leading-5 text-[color:var(--text-muted)] mt-4 flex items-start gap-2"><Users size={14} className="shrink-0 mt-0.5" /> {selectedOption ? `${selectedOption.available_partner_count} eligible ${selectedOption.available_partner_count === 1 ? "partner is" : "partners are"} currently available in this mode.` : "Partner availability is checked when you request options."}</p>
         </aside>
@@ -597,9 +597,9 @@ function DeliveryOptionCard({
 }) {
   const Icon = MODE_ICONS[option.mode];
   return (
-    <label className={`rounded-2xl border p-4 transition ${selected ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"} ${expired ? "opacity-60" : "cursor-pointer hover:border-[color:var(--roadman-green)]"}`}>
+    <label className={`rounded-none border p-4 transition ${selected ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"} ${expired ? "opacity-60" : "cursor-pointer hover:border-[color:var(--roadman-green)]"}`}>
       <span className="flex items-start justify-between gap-3">
-        <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-white grid place-items-center text-[color:var(--roadman-green)]"><Icon size={21} /></span><span><strong className="block text-sm">{option.label}</strong><small className="text-[10px] text-[color:var(--text-muted)]">{DELIVERY_MODES[option.mode].shortLabel} delivery</small></span></span>
+        <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-none bg-white grid place-items-center text-[color:var(--roadman-green)]"><Icon size={21} /></span><span><strong className="block text-sm">{option.label}</strong><small className="text-[10px] text-[color:var(--text-muted)]">{DELIVERY_MODES[option.mode].shortLabel} delivery</small></span></span>
         <input type="radio" name="delivery-mode" checked={selected} disabled={expired} onChange={onSelect} />
       </span>
       <span className="block text-xs leading-5 text-[color:var(--text-muted)] mt-3">{option.description}</span>

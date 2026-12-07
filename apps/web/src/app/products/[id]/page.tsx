@@ -37,7 +37,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
         <article className="product-detail">
           <div className="product-detail-image">
-            <img src={productImageUrl(product)} alt={product.name} fetchPriority="high" />
+            {productImageUrl(product) ? (
+              <img src={productImageUrl(product)!} alt={product.name} fetchPriority="high" />
+            ) : (
+              <span className="product-image-placeholder product-image-placeholder-lg">{vendorCategoryLabel(product.vendor_category)}</span>
+            )}
             <span className="product-category-badge">{vendorCategoryLabel(product.vendor_category)}</span>
           </div>
           <div className="product-detail-copy">

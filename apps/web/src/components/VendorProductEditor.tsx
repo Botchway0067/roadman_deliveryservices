@@ -154,7 +154,7 @@ export function VendorProductEditor({
     >
       <form
         onSubmit={onSubmit}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-none bg-white p-6 shadow-xl"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
@@ -165,7 +165,7 @@ export function VendorProductEditor({
               Listings appear in the marketplace once your store is verified.
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[color:var(--text-muted)] hover:bg-[#f3f3f5]" aria-label="Close editor">
+          <button type="button" onClick={onClose} className="rounded-none p-1.5 text-[color:var(--text-muted)] hover:bg-[#f3f3f5]" aria-label="Close editor">
             <X size={18} />
           </button>
         </div>
@@ -192,6 +192,7 @@ export function VendorProductEditor({
           <label className="sm:col-span-2">
             <span className="form-label">Image URL</span>
             <input className="auth-input" value={draft.imageUrl} onChange={(event) => update("imageUrl", event.target.value)} placeholder="https://…" />
+            <span className="text-xs text-[color:var(--text-muted)]">Paste a public image link. Google Drive share links are converted automatically.</span>
           </label>
           <label>
             <span className="form-label">Stock quantity</span>

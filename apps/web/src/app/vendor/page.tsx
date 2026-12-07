@@ -565,7 +565,7 @@ function VendorOverviewContent() {
                     />
                   </label>
 
-                  <div className="rounded-xl border border-[#e5e9e5] p-4">
+                  <div className="rounded-none border border-[#e5e9e5] p-4">
                     <div className="flex items-start gap-3">
                       <Navigation size={18} className="mt-0.5 shrink-0 text-[color:var(--roadman-teal)]" aria-hidden="true" />
                       <div className="min-w-0 flex-1">

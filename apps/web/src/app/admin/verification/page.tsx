@@ -234,13 +234,13 @@ function DocumentCard({ document, onReviewed }: { document: VerificationDocument
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Reason for rejection (required)"
-            className="flex-1 rounded-xl border border-[color:var(--line)] px-3 py-2 text-sm"
+            className="flex-1 rounded-none border border-[color:var(--line)] px-3 py-2 text-sm"
           />
           <button
             type="button"
             disabled={!note.trim() || review.isPending}
             onClick={() => review.mutate("rejected")}
-            className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
+            className="px-4 py-2 rounded-none bg-red-600 text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
           >
             Confirm rejection
           </button>
@@ -255,7 +255,7 @@ function DocumentCard({ document, onReviewed }: { document: VerificationDocument
           <img
             src={previewUrl}
             alt={`${KIND_LABELS[document.kind] ?? document.kind} for ${document.user_name ?? "user"}`}
-            className="mt-4 max-h-[420px] w-auto rounded-xl border border-[color:var(--line)]"
+            className="mt-4 max-h-[420px] w-auto rounded-none border border-[color:var(--line)]"
           />
         ) : (
           <a

@@ -485,7 +485,7 @@ function AvailabilityPanel({ profile, canAcceptJobs, pending, locationPending, o
         {!profile ? <WorkspaceLoading /> : (
           <>
             <p><strong>{profile.is_available ? "Available for targeted offers." : "Not accepting new offers."}</strong></p>
-            <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4">
+            <div className="rounded-none bg-[color:var(--bg-soft)] p-4">
               <p className="flex items-center gap-2 text-sm font-extrabold"><MapPin size={16} className="text-[color:var(--roadman-green)]" /> Operational location</p>
               <p className="mt-2 text-xs leading-5">
                 {profile.latitude !== null && profile.longitude !== null
@@ -602,7 +602,7 @@ function OnboardingPanel({ profile, pending, onSave, onActiveMode }: {
       </div>
       <div className="panel-body stack">
         {profile?.modes.length ? profile.modes.map((mode) => (
-          <div key={mode.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ececf0] p-3">
+          <div key={mode.id} className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-[#ececf0] p-3">
             <div><strong>{DELIVERY_MODES[mode.mode].label}</strong><p className="text-[11px]">Up to {mode.max_weight_kg} kg · {mode.max_item_count} items · {mode.allowed_package_sizes.join(", ")}</p></div>
             <WorkspaceStatus status={mode.status} />
           </div>
@@ -631,7 +631,7 @@ function OnboardingPanel({ profile, pending, onSave, onActiveMode }: {
               <legend className="text-xs font-extrabold">Delivery modes</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {MODES.map((mode) => (
-                  <label key={mode} className="flex items-center gap-2 rounded-xl border border-[#ececf0] p-3 text-xs font-bold">
+                  <label key={mode} className="flex items-center gap-2 rounded-none border border-[#ececf0] p-3 text-xs font-bold">
                     <input type="checkbox" checked={Boolean(drafts[mode])} onChange={() => {
                       setDrafts((current) => ({ ...current, [mode]: current[mode] ? undefined : modeDraft(mode) }));
                       if (activeMode === mode && drafts[mode]) setActiveMode(MODES.find((item) => item !== mode && drafts[item]) ?? mode);
@@ -644,7 +644,7 @@ function OnboardingPanel({ profile, pending, onSave, onActiveMode }: {
             {selectedModes.map((mode) => {
               const draft = drafts[mode]!;
               return (
-                <fieldset key={mode} className="stack rounded-2xl border border-[#ececf0] p-4">
+                <fieldset key={mode} className="stack rounded-none border border-[#ececf0] p-4">
                   <legend className="px-2 text-sm font-extrabold">{DELIVERY_MODES[mode].label}</legend>
                   <label className="flex items-center gap-2 text-xs font-bold"><input type="radio" name="active-mode" checked={activeMode === mode} onChange={() => setActiveMode(mode)} /> Use as active mode</label>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -757,8 +757,8 @@ function JobCard({ job, onPickup, pending, onVerify, onProof, proofPending }: {
       <div className="min-w-0 flex-1">
         <WorkspaceStatus status={job.status} />
         <h3>{job.vendor_name}</h3><p>#{job.id.slice(0, 8).toUpperCase()} · {formatDate(job.created_at)}</p>
-        <div className="mt-3 rounded-xl bg-[color:var(--bg-soft)] p-3"><p><strong>Pickup:</strong> {job.pickup_address || job.pickup_landmark || "See vendor instructions"}</p>{job.pickup_landmark && <p>Landmark: {job.pickup_landmark}</p>}{job.pickup_building_reference && <p>Building reference: {job.pickup_building_reference}</p>}{job.pickup_instructions && <p>Instructions: {job.pickup_instructions}</p>}</div>
-        <div className="mt-3 rounded-xl bg-[color:var(--bg-soft)] p-3"><p><strong>Deliver to:</strong> {job.delivery_address}</p>{job.building_name && <p>Building: {job.building_name}</p>}{job.building_reference && <p>Building reference: {job.building_reference}</p>}{job.compound_name && <p>Compound: {job.compound_name}</p>}{job.unit_number && <p>Unit: {job.unit_number}</p>}{job.floor && <p>Floor: {job.floor}</p>}{job.entrance && <p>Entrance: {job.entrance}</p>}{job.destination_landmark && <p>Landmark: {job.destination_landmark}</p>}{job.delivery_notes && <p>Notes: {job.delivery_notes}</p>}</div>
+        <div className="mt-3 rounded-none bg-[color:var(--bg-soft)] p-3"><p><strong>Pickup:</strong> {job.pickup_address || job.pickup_landmark || "See vendor instructions"}</p>{job.pickup_landmark && <p>Landmark: {job.pickup_landmark}</p>}{job.pickup_building_reference && <p>Building reference: {job.pickup_building_reference}</p>}{job.pickup_instructions && <p>Instructions: {job.pickup_instructions}</p>}</div>
+        <div className="mt-3 rounded-none bg-[color:var(--bg-soft)] p-3"><p><strong>Deliver to:</strong> {job.delivery_address}</p>{job.building_name && <p>Building: {job.building_name}</p>}{job.building_reference && <p>Building reference: {job.building_reference}</p>}{job.compound_name && <p>Compound: {job.compound_name}</p>}{job.unit_number && <p>Unit: {job.unit_number}</p>}{job.floor && <p>Floor: {job.floor}</p>}{job.entrance && <p>Entrance: {job.entrance}</p>}{job.destination_landmark && <p>Landmark: {job.destination_landmark}</p>}{job.delivery_notes && <p>Notes: {job.delivery_notes}</p>}</div>
         <p className="mt-3"><strong>Items:</strong> {job.items.map((item) => `${item.quantity}× ${item.product_name}`).join(", ")}</p>
         {job.status === "rider_assigned" && <button type="button" className="role-primary-button mt-4" onClick={() => onPickup(job)} disabled={pending}>{pending ? <Loader2 size={15} className="animate-spin" /> : <PackageCheck size={15} />} Mark picked up</button>}
         {job.status === "picked_up" && (

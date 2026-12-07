@@ -135,12 +135,12 @@ function RequestDetailContent() {
       <Link href="/orders" className="home-text-link mb-6"><ArrowLeft size={15} /> Orders and requests</Link>
       <div className="roadman-card p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-3 mb-4">
-          <span className="w-12 h-12 rounded-2xl bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)]"><Broadcast size={24} /></span>
+          <span className="w-12 h-12 rounded-none bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)]"><Broadcast size={24} /></span>
           <WorkspaceStatus status={request.status} />
         </div>
         <h1 className="text-3xl font-extrabold tracking-tight">{copy.title}</h1>
         <p className="text-sm leading-6 text-[color:var(--text-secondary)] mt-3">{copy.description}</p>
-        <div className="mt-6 flex items-center gap-3 rounded-2xl bg-[color:var(--bg-soft)] p-4">
+        <div className="mt-6 flex items-center gap-3 rounded-none bg-[color:var(--bg-soft)] p-4">
           <StatusIcon size={20} className="text-[color:var(--roadman-teal)] shrink-0" />
           <div>
             <p className="text-sm font-bold">{request.quantity}× {request.item_name}</p>
@@ -153,9 +153,9 @@ function RequestDetailContent() {
         )}
 
         {request.status === "awaiting_confirmation" && (
-          <div className="mt-6 rounded-2xl border border-[color:var(--border-subtle)] p-5">
+          <div className="mt-6 rounded-none border border-[color:var(--border-subtle)] p-5">
             <div className="flex items-start gap-3 mb-5">
-              <span className="w-10 h-10 rounded-xl bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)] shrink-0"><Store size={20} /></span>
+              <span className="w-10 h-10 rounded-none bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)] shrink-0"><Store size={20} /></span>
               <div><p className="text-xs text-[color:var(--text-muted)]">Accepted by</p><p className="font-extrabold">{request.accepted_vendor_name ?? "Matching vendor"}</p></div>
             </div>
             {finalQuote ? (

@@ -23,10 +23,16 @@ export function FeaturedSection({ initialProducts }: { initialProducts: Marketpl
         <div className="panel empty-state"><ShoppingBag size={28} /><h3>The marketplace is getting ready</h3><p>Listings will appear here as vendors add them.</p></div>
       ) : (
         <div className="product-grid">
-          {initialProducts.map((product) => (
+          {initialProducts.map((product) => {
+            const image = productImageUrl(product);
+            return (
             <article key={product.id} className="product-card">
               <Link href={productPath(product)} className="product-image">
-                <img src={productImageUrl(product)} alt={product.name} loading="lazy" />
+                {image ? (
+                  <img src={image} alt={product.name} loading="lazy" />
+                ) : (
+                  <span className="product-image-placeholder">{vendorCategoryLabel(product.vendor_category)}</span>
+                )}
                 <span className="product-category-badge">{vendorCategoryLabel(product.vendor_category)}</span>
               </Link>
               <div className="product-card-body">
@@ -39,14 +45,15 @@ export function FeaturedSection({ initialProducts }: { initialProducts: Marketpl
                     className="add-button"
                     disabled={!product.is_available}
                     aria-label={`Add ${product.name} to cart`}
-                    onClick={() => addItem({ productId: product.id, vendorId: product.vendor_id, vendorName: product.vendor_name, vendorCategory: product.vendor_category, name: product.name, pricePesewas: product.price_pesewas, imageUrl: product.image_url })}
+                    onClick={() => addItem({ productId: product.id, vendorId: product.vendor_id, vendorName: product.vendor_name, vendorCategory: product.vendor_category, name: product.name, pricePesewas: product.price_pesewas, imageUrl: image })}
                   >
                     <Plus size={14} /> {product.is_available ? "Add" : "Unavailable"}
                   </button>
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

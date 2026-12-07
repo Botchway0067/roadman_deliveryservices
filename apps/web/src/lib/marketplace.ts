@@ -31,12 +31,20 @@ export const VENDOR_CATEGORIES = [
 
 export type VendorCategory = (typeof VENDOR_CATEGORIES)[number]["value"];
 
-export const CATEGORY_IMAGES: Record<VendorCategory, string> = {
-  food: "/images/marketplace/food.webp",
-  pharmacy: "/images/marketplace/pharmacy.webp",
-  local_store: "/images/marketplace/local-store.webp",
-  auto_care: "/images/marketplace/auto-care.webp",
-};
+const DRIVE_PATTERNS = [
+  /^https?:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})\//,
+  /^https?:\/\/drive\.google\.com\/open\?id=([A-Za-z0-9_-]{10,})(?:&|$)/,
+  /^https?:\/\/drive\.google\.com\/uc\?(?:[^#]*&)?id=([A-Za-z0-9_-]{10,})(?:&|$)/,
+];
+
+export function normalizeImageUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  for (const pattern of DRIVE_PATTERNS) {
+    const match = value.match(pattern);
+    if (match) return `https://lh3.googleusercontent.com/d/${match[1]}`;
+  }
+  return value;
+}
 
 export type MarketplaceProduct = {
   id: string;
@@ -60,18 +68,8 @@ export function vendorCategoryLabel(value: string | null | undefined): string {
   return VENDOR_CATEGORIES.find((category) => category.value === value)?.label ?? "Local business";
 }
 
-const LEGACY_CATEGORY_IMAGES: Record<string, string> = {
-  "/images/marketplace/food.svg": CATEGORY_IMAGES.food,
-  "/images/marketplace/pharmacy.svg": CATEGORY_IMAGES.pharmacy,
-  "/images/marketplace/local-store.svg": CATEGORY_IMAGES.local_store,
-  "/images/marketplace/auto-care.svg": CATEGORY_IMAGES.auto_care,
-};
-
-export function productImageUrl(product: MarketplaceProduct): string {
-  if (product.image_url) {
-    return LEGACY_CATEGORY_IMAGES[product.image_url] ?? product.image_url;
-  }
-  return CATEGORY_IMAGES[product.vendor_category];
+export function productImageUrl(product: MarketplaceProduct): string | null {
+  return normalizeImageUrl(product.image_url);
 }
 
 export function productPath(product: Pick<MarketplaceProduct, "id">): string {

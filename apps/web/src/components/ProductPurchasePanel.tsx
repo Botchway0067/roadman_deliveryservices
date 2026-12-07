@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
-import type { MarketplaceProduct } from "@/lib/marketplace";
+import { normalizeImageUrl, type MarketplaceProduct } from "@/lib/marketplace";
 
 export function ProductPurchasePanel({ product }: { product: MarketplaceProduct }) {
   const [quantity, setQuantity] = useState(1);
@@ -18,7 +18,7 @@ export function ProductPurchasePanel({ product }: { product: MarketplaceProduct 
       vendorCategory: product.vendor_category,
       name: product.name,
       pricePesewas: product.price_pesewas,
-      imageUrl: product.image_url,
+      imageUrl: normalizeImageUrl(product.image_url),
     }, quantity);
     setAdded(true);
   };

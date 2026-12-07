@@ -100,7 +100,7 @@ export default function HelpPage() {
             const Icon = contact.icon;
             return (
               <a key={contact.email} href={`mailto:${contact.email}`} className="roadman-card p-5 block transition hover:-translate-y-0.5">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--roadman-green-soft)] text-[color:var(--roadman-green)] mb-3">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-none bg-[color:var(--roadman-green-soft)] text-[color:var(--roadman-green)] mb-3">
                   <Icon size={19} />
                 </span>
                 <strong className="block text-sm">{contact.title}</strong>

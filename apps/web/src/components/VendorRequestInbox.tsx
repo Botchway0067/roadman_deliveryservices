@@ -227,7 +227,7 @@ export function VendorRequestInbox() {
                     <Clock size={13} aria-hidden="true" /> Vendor response window ends {formatDate(request.expires_at)}
                   </p>
 
-                  <div className="mt-4 rounded-xl bg-[#f5faf7] p-4 text-[11px] leading-5 text-[#476252]">
+                  <div className="mt-4 rounded-none bg-[#f5faf7] p-4 text-[11px] leading-5 text-[#476252]">
                     <p className="font-extrabold">Two-stage request</p>
                     <p className="mt-1">
                       Accepting prepares a final product and delivery quote for the customer. It does not create an order or reserve stock.

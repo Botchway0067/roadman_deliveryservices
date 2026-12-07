@@ -85,10 +85,16 @@ export default function MarketplaceCatalog({ initialProducts, initialCategory }:
           <div className="panel empty-state"><Search size={28} /><h3>No matching listings</h3><p>Try another search or category.</p><button type="button" className="roadman-btn-primary px-6 py-3 text-xs mt-6" onClick={() => { setSearch(""); updateParams({ category: "all", q: "" }); }}>Show everything</button></div>
         ) : (
           <div className="product-grid">
-            {products.map((product) => (
+            {products.map((product) => {
+              const image = productImageUrl(product);
+              return (
               <article key={product.id} className="product-card">
                 <Link href={productPath(product)} className="product-image">
-                  <img src={productImageUrl(product)} alt={product.name} loading="lazy" />
+                  {image ? (
+                    <img src={image} alt={product.name} loading="lazy" />
+                  ) : (
+                    <span className="product-image-placeholder">{vendorCategoryLabel(product.vendor_category)}</span>
+                  )}
                   <span className="product-category-badge">{vendorCategoryLabel(product.vendor_category)}</span>
                 </Link>
                 <div className="product-card-body">
@@ -96,11 +102,12 @@ export default function MarketplaceCatalog({ initialProducts, initialCategory }:
                   <p>{product.vendor_name} · {product.category ?? vendorCategoryLabel(product.vendor_category)}</p>
                   <div className="product-card-footer">
                     <span className="product-price">GH₵{(product.price_pesewas / 100).toFixed(2)}</span>
-                    <button type="button" className="add-button" disabled={!product.is_available} aria-label={`Add ${product.name} to cart`} onClick={() => addItem({ productId: product.id, vendorId: product.vendor_id, vendorName: product.vendor_name, vendorCategory: product.vendor_category, name: product.name, pricePesewas: product.price_pesewas, imageUrl: product.image_url })}><Plus size={14} />{product.is_available ? "Add to cart" : "Unavailable"}</button>
+                    <button type="button" className="add-button" disabled={!product.is_available} aria-label={`Add ${product.name} to cart`} onClick={() => addItem({ productId: product.id, vendorId: product.vendor_id, vendorName: product.vendor_name, vendorCategory: product.vendor_category, name: product.name, pricePesewas: product.price_pesewas, imageUrl: image })}><Plus size={14} />{product.is_available ? "Add to cart" : "Unavailable"}</button>
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

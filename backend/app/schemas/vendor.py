@@ -4,15 +4,21 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.image_urls import normalize_image_url
 from app.models.enums import OrderStatus, PaymentMethod, VendorCategory
 
 IMAGE_PREFIXES = ("http://", "https://", "/")
 
 
 def _validate_image_url(value: str | None) -> str | None:
+    value = normalize_image_url(value)
     if value and not value.startswith(IMAGE_PREFIXES):
         raise ValueError("Image URL must start with https://, http://, or /")
     return value
+
+
+def _normalize_image_url(value: str | None) -> str | None:
+    return normalize_image_url(value)
 
 
 class VendorProfileOut(BaseModel):
@@ -36,6 +42,11 @@ class VendorProfileOut(BaseModel):
 
     model_config = {"from_attributes": True}
 
+    @field_validator("image_url")
+    @classmethod
+    def normalize(cls, value: str | None) -> str | None:
+        return _normalize_image_url(value)
+
 
 class VendorProductOut(BaseModel):
     id: uuid.UUID
@@ -52,6 +63,11 @@ class VendorProductOut(BaseModel):
     is_fragile: bool = False
 
     model_config = {"from_attributes": True}
+
+    @field_validator("image_url")
+    @classmethod
+    def normalize(cls, value: str | None) -> str | None:
+        return _normalize_image_url(value)
 
 
 class VendorPickupUpdate(BaseModel):
