@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { hapticTap } from '@/lib/device';
 import { colors, radii, spacing } from '@/theme';
 import { Button } from './Button';
+import { SkeletonList } from './Skeleton';
 import { Text } from './Text';
 import type { IconComponent } from './icons';
 
@@ -89,18 +89,22 @@ export function AppHeader({
               if (router.canGoBack()) router.back();
               else router.replace(fallbackHref as never);
             }}
-            style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
           >
             <ArrowLeft size={20} color={colors.text} strokeWidth={2.4} />
           </Pressable>
         ) : null}
         <View style={styles.headerText}>
-          {eyebrow ? <Text variant="label">{eyebrow}</Text> : null}
-          <Text variant="h1" style={eyebrow ? { marginTop: 3 } : undefined}>
+          {eyebrow ? (
+            <Text variant="label" color={colors.green}>
+              {eyebrow}
+            </Text>
+          ) : null}
+          <Text variant="h1" style={eyebrow ? { marginTop: 5 } : undefined}>
             {title}
           </Text>
           {subtitle ? (
-            <Text variant="small" style={{ marginTop: 4 }}>
+            <Text variant="small" style={{ marginTop: 5 }}>
               {subtitle}
             </Text>
           ) : null}
@@ -127,9 +131,9 @@ export function EmptyState({
   return (
     <View style={styles.state}>
       <View style={styles.stateIcon}>
-        <Icon size={26} color={colors.green} strokeWidth={2} />
+        <Icon size={28} color={colors.green} strokeWidth={1.9} />
       </View>
-      <Text variant="h3" align="center" style={{ marginTop: spacing.md }}>
+      <Text variant="h3" align="center" style={{ marginTop: spacing.lg }}>
         {title}
       </Text>
       {description ? (
@@ -141,7 +145,7 @@ export function EmptyState({
         <Button
           label={actionLabel}
           onPress={onAction}
-          variant="secondary"
+          variant="primary"
           size="sm"
           fullWidth={false}
           style={{ marginTop: spacing.lg }}
@@ -153,9 +157,9 @@ export function EmptyState({
 
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   return (
-    <View style={styles.state}>
-      <ActivityIndicator color={colors.green} size="small" />
-      <Text variant="small" style={{ marginTop: spacing.sm }}>
+    <View style={styles.loadingWrap} accessibilityRole="progressbar" accessibilityLabel={label}>
+      <SkeletonList rows={3} />
+      <Text variant="caption" align="center" style={{ marginTop: spacing.md }}>
         {label}
       </Text>
     </View>
@@ -166,9 +170,9 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <View style={styles.state}>
       <View style={[styles.stateIcon, { backgroundColor: colors.redSoft }]}>
-        <CircleAlert size={24} color={colors.red} strokeWidth={2.1} />
+        <CircleAlert size={26} color={colors.red} strokeWidth={2} />
       </View>
-      <Text variant="h3" align="center" style={{ marginTop: spacing.md }}>
+      <Text variant="h3" align="center" style={{ marginTop: spacing.lg }}>
         Something needs attention
       </Text>
       <Text variant="small" align="center" style={styles.stateDescription}>
@@ -236,8 +240,8 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: radii.full,
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -246,6 +250,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
+  pressed: { opacity: 0.65, transform: [{ scale: 0.95 }] },
   state: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -253,9 +258,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   stateIcon: {
-    width: 58,
-    height: 58,
-    borderRadius: 20,
+    width: 66,
+    height: 66,
+    borderRadius: 22,
     backgroundColor: colors.greenSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -263,5 +268,8 @@ const styles = StyleSheet.create({
   stateDescription: {
     marginTop: spacing.xs,
     maxWidth: 300,
+  },
+  loadingWrap: {
+    paddingVertical: spacing.md,
   },
 });

@@ -163,15 +163,29 @@ class DeliveryPinVerify(BaseModel):
 class DeliveryTrackingOut(BaseModel):
     order_id: uuid.UUID
     status: str
+    # Customer-facing stage derived from the order status and live position:
+    # placed, confirmed, preparing, ready, rider_assigned, on_the_way, arriving,
+    # delivered or cancelled.
+    stage: str
+    active_delivery: bool = False
     delivery_mode: DeliveryMode | None
     delivery_priority: DeliveryPriority | None
     dispatch_status: DispatchStatus
     estimated_delivery_minutes: int | None
+    eta_minutes: int | None = None
+    eta_live: bool = False
+    distance_remaining_km: float | None = None
+    # "pickup" while the partner is collecting the order, "delivery" after pickup.
+    next_stop: str | None = None
     partner_name: str | None = None
     partner_mode: DeliveryMode | None = None
+    # Last-known position is shared only during an active delivery, even when stale.
     partner_latitude: float | None = None
     partner_longitude: float | None = None
     partner_location_updated_at: datetime | None = None
+    partner_location_age_seconds: int | None = None
+    partner_location_fresh: bool = False
+    location_max_age_seconds: int = 300
     pickup_latitude: float | None = None
     pickup_longitude: float | None = None
     delivery_latitude: float | None = None

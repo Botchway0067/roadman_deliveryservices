@@ -56,18 +56,26 @@ export default async function HomePage() {
     <CustomerShell>
       <section className="home-hero">
         <div className="home-hero-copy">
-          <span className="home-kicker"><Truck size={14} /> Accra local delivery, made simple</span>
-          <h1>Local finds.<br /><span>Clear delivery.</span></h1>
-          <p>From your morning meal to your next repair, discover the people and businesses that keep Accra moving—all in one marketplace.</p>
+          <span className="home-kicker"><Truck size={14} /> Accra&apos;s local delivery, reimagined</span>
+          <h1>Local finds.<br /><span>Delivered fresh.</span></h1>
+          <p>From your morning meal to your next repair, discover the people and businesses that keep Accra moving — tracked live from checkout to your door.</p>
           <HomeActions />
           <div className="home-hero-notes">
-            <span><Clock3 size={15} /> Live order status</span>
+            <span><Clock3 size={15} /> Live order tracking</span>
             <span><ShoppingBag size={15} /> Cash on delivery</span>
-            <span><BadgeCheck size={15} /> Active local vendors</span>
+            <span><BadgeCheck size={15} /> Trusted local vendors</span>
           </div>
         </div>
         <div className="home-hero-visual">
           <img src="/images/marketplace/hero-rider.webp" alt="Delivery rider with a thermal backpack and a bag of local groceries in an Accra neighborhood" fetchPriority="high" width={1200} height={900} />
+          <div className="hero-float-card hero-float-one">
+            <span className="hero-float-icon"><Bike size={18} /></span>
+            <span><strong>Rider on the way</strong><small>Live GPS · ETA updates</small></span>
+          </div>
+          <div className="hero-float-card hero-float-two">
+            <span className="hero-float-icon"><BadgeCheck size={18} /></span>
+            <span><strong>Secure handoff</strong><small>Delivery PIN on arrival</small></span>
+          </div>
         </div>
       </section>
 

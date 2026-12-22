@@ -40,7 +40,7 @@ const SECTIONS = [
   {
     title: "Location data",
     body: [
-      "RoadMan uses coordinates to price delivery and to find nearby partners. We do not track rider location continuously in the background in the current release.",
+      "RoadMan uses coordinates to price delivery and to find nearby partners. While a delivery is active, the assigned partner's live position is shared only with people allowed to view that order (its customer, the assigned partner, the vendor and admins) and stops at handover. We do not track partners in the background in the current release.",
       "Partners see the approximate pickup and delivery points during an active job. Building references and access notes are shown only when needed for the handoff.",
     ],
   },

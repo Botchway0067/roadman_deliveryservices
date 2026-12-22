@@ -1,10 +1,30 @@
-import { AlertCircle, Loader2, type LucideIcon } from "lucide-react";
+import { AlertCircle, type LucideIcon } from "lucide-react";
 import { statusLabel } from "@/lib/workspace";
 
 export function WorkspaceLoading() {
   return (
-    <div className="loading-state" role="status">
-      <Loader2 size={23} className="animate-spin" />
+    <div className="loading-state" role="status" aria-live="polite">
+      <div className="workspace-skeleton" aria-hidden="true">
+        <div className="workspace-skeleton-row">
+          <div className="skeleton" />
+          <div className="workspace-skeleton-lines">
+            <div className="skeleton" style={{ width: "38%", height: 12 }} />
+            <div className="skeleton" style={{ width: "74%", height: 18 }} />
+          </div>
+        </div>
+        <div className="workspace-skeleton-row">
+          <div className="skeleton" />
+          <div className="workspace-skeleton-lines">
+            <div className="skeleton" style={{ width: "30%", height: 12 }} />
+            <div className="skeleton" style={{ width: "62%", height: 18 }} />
+          </div>
+        </div>
+        <div className="workspace-skeleton-card">
+          <div className="skeleton" style={{ width: "46%", height: 14 }} />
+          <div className="skeleton" style={{ width: "100%", height: 12, marginTop: 12 }} />
+          <div className="skeleton" style={{ width: "82%", height: 12, marginTop: 8 }} />
+        </div>
+      </div>
       <span className="sr-only">Loading workspace</span>
     </div>
   );

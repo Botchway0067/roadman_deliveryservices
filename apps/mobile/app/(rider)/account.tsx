@@ -215,7 +215,7 @@ export default function RiderAccountScreen() {
               <View style={styles.flex}>
                 <Text variant="bodyStrong">Operational location</Text>
                 <Text variant="caption" style={{ marginTop: 2 }}>
-                  Only shared with dispatch while you are online.
+                  Shared for nearby offers while online, and with the customer only during an active delivery.
                 </Text>
               </View>
             </View>

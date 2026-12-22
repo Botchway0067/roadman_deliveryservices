@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { ROLE_HOME, ROLE_LABEL, type Role } from "@/lib/roles";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type WorkspaceRole = Exclude<Role, "customer">;
 
@@ -153,6 +154,7 @@ function WorkspaceShellContent({ role, children }: { role: WorkspaceRole; childr
             <span>{config.description}</span>
           </div>
           <div className="workspace-user">
+            <ThemeToggle />
             <span className="workspace-avatar">{user?.full_name?.charAt(0).toUpperCase() || "R"}</span>
             <span className="workspace-user-copy">
               <strong>{user?.full_name || user?.email}</strong>

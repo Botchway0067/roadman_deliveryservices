@@ -27,11 +27,14 @@ import {
 } from '@/components/Screen';
 import { Badge, Card, Divider, KeyValueRow, SectionHeader, StatusPill } from '@/components/Surface';
 import { Text } from '@/components/Text';
+import { TrackingMap } from '@/components/TrackingMap';
+import { TrackingTimeline } from '@/components/TrackingTimeline';
 import { api, getErrorMessage } from '@/lib/api';
 import { hapticError, hapticSuccess } from '@/lib/device';
 import { formatDate, formatMoney, statusLabel, timeAgo } from '@/lib/format';
 import { queryKeys } from '@/lib/query';
 import { useToast } from '@/lib/toast';
+import { formatDistanceKm, statusToStage } from '@/lib/tracking';
 import { colors, radii, spacing } from '@/theme';
 import type { DeliveryPin, DeliveryTracking, Order } from '@/types/api';
 
@@ -180,6 +183,22 @@ export default function CustomerOrderScreen() {
     order.estimated_pickup_minutes != null && order.estimated_delivery_minutes != null
       ? order.estimated_pickup_minutes + order.estimated_delivery_minutes
       : null;
+  const stage = tracking?.stage ?? statusToStage(order.status);
+  const liveEta = tracking?.active_delivery ? tracking.eta_minutes : null;
+  const distanceRemaining = formatDistanceKm(tracking?.distance_remaining_km);
+  const showTimeline = !['cancelled', 'payment_failed', 'refunded'].includes(order.status);
+  const headerTitle =
+    stage === 'arriving'
+      ? 'Arriving'
+      : stage === 'on_the_way'
+        ? 'On the way'
+        : statusLabel(order.status);
+  const statusCopy =
+    stage === 'arriving'
+      ? 'Your rider is arriving — have your delivery PIN ready.'
+      : stage === 'on_the_way'
+        ? 'Your order is on the way. Follow your rider live below.'
+        : STATUS_COPY[order.status] ?? statusLabel(order.status);
 
   return (
     <Screen
@@ -196,7 +215,7 @@ export default function CustomerOrderScreen() {
       <AppHeader
         back
         eyebrow={`Order #${order.id.slice(0, 8).toUpperCase()}`}
-        title={statusLabel(order.status)}
+        title={headerTitle}
         subtitle={formatDate(order.created_at)}
         fallbackHref="/(customer)/orders"
         right={<StatusPill status={order.status} />}
@@ -212,14 +231,25 @@ export default function CustomerOrderScreen() {
             )}
           </View>
           <View style={styles.flex}>
-            <Text variant="bodyStrong">
-              {STATUS_COPY[order.status] ?? statusLabel(order.status)}
-            </Text>
+            <Text variant="bodyStrong">{statusCopy}</Text>
             <View style={styles.statusMeta}>
-              {eta != null ? (
+              {liveEta != null ? (
+                <View style={styles.metaItem}>
+                  <Clock3 size={13} color={colors.greenDark} strokeWidth={2.1} />
+                  <Text variant="caption" color={colors.greenDark}>
+                    {liveEta} min{tracking?.eta_live ? ' · live ETA' : ''}
+                  </Text>
+                </View>
+              ) : eta != null ? (
                 <View style={styles.metaItem}>
                   <Clock3 size={13} color={colors.textMuted} strokeWidth={2.1} />
                   <Text variant="caption">~{eta} min total</Text>
+                </View>
+              ) : null}
+              {distanceRemaining && tracking?.active_delivery ? (
+                <View style={styles.metaItem}>
+                  <MapPin size={13} color={colors.textMuted} strokeWidth={2.1} />
+                  <Text variant="caption">{distanceRemaining} remaining</Text>
                 </View>
               ) : null}
               {order.delivery_mode ? (
@@ -244,15 +274,43 @@ export default function CustomerOrderScreen() {
                     : ''}
                 </Text>
               </View>
-              <Text variant="caption">
+              <Text
+                variant="caption"
+                color={
+                  tracking.partner_location_fresh
+                    ? colors.greenDark
+                    : tracking.partner_location_updated_at
+                      ? colors.amber
+                      : colors.textMuted
+                }
+                style={styles.partnerGps}
+              >
+                {tracking.partner_location_fresh
+                  ? 'Live'
+                  : tracking.partner_location_updated_at
+                    ? 'Last known'
+                    : 'GPS pending'}
                 {tracking.partner_location_updated_at
-                  ? `GPS ${timeAgo(tracking.partner_location_updated_at)}`
-                  : 'GPS pending'}
+                  ? ` · ${timeAgo(tracking.partner_location_updated_at)}`
+                  : ''}
               </Text>
             </View>
           </>
         ) : null}
       </Card>
+
+      {tracking?.active_delivery ? (
+        <TrackingMap tracking={tracking} style={{ marginTop: spacing.md }} />
+      ) : null}
+
+      {showTimeline ? (
+        <View style={styles.section}>
+          <SectionHeader title="Delivery progress" />
+          <Card style={styles.listCard}>
+            <TrackingTimeline stage={stage} tracking={tracking} />
+          </Card>
+        </View>
+      ) : null}
 
       {trackingActive ? (
         <Card style={[styles.pinCard, { marginTop: spacing.md }]}>
@@ -443,6 +501,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
+  partnerGps: {
+    textAlign: 'right',
+    flexShrink: 1,
+  },
   pinCard: {
     padding: spacing.lg,
   },
@@ -476,7 +538,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pinDigitText: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontFamily: 'BricolageGrotesque_800ExtraBold',
     fontSize: 24,
     color: colors.greenDark,
   },

@@ -831,6 +831,163 @@ class OfferPrivacyAndProofApiTests(Phase1ApiFixture):
                 ).status_code, 403)
 
 
+class LiveTrackingApiTests(Phase1ApiFixture):
+    def test_tracking_is_scoped_to_order_participants_and_hides_location_when_inactive(self) -> None:
+        order = self._picked_up_order()
+        other_customer = self._user("tracking-customer@example.com", UserRole.CUSTOMER)
+        other_rider, _ = self._rider("tracking-rider@example.com")
+        admin = self._user("tracking-admin@example.com", UserRole.ADMIN)
+        self.db.commit()
+        url = f"/api/v1/delivery/orders/{order.id}/tracking"
+
+        self.assertEqual(self.client.get(url).status_code, 401)
+        for user in (self.customer, self.partner, self.owner_a, admin):
+            response = self.client.get(url, headers=self._headers(user))
+            self.assertEqual(response.status_code, 200, response.text)
+            payload = response.json()
+            self.assertEqual(payload["order_id"], str(order.id))
+            self.assertTrue(payload["active_delivery"])
+            self.assertEqual(payload["partner_name"], self.partner.full_name)
+            self.assertEqual(payload["partner_latitude"], self.partner_profile.latitude)
+            self.assertEqual(payload["partner_longitude"], self.partner_profile.longitude)
+            self.assertTrue(payload["partner_location_fresh"])
+            self.assertIsNotNone(payload["partner_location_updated_at"])
+            self.assertEqual(payload["next_stop"], "delivery")
+            self.assertEqual(payload["pickup_latitude"], self.vendor_a.pickup_latitude)
+            self.assertEqual(payload["delivery_latitude"], 5.6137)
+        for user in (other_customer, other_rider, self.owner_b):
+            response = self.client.get(url, headers=self._headers(user))
+            self.assertEqual(response.status_code, 404)
+            self.assertNotIn("partner_latitude", response.text)
+
+        # Once an order is no longer active, partner identity and position disappear.
+        order = self.db.get(Order, order.id)
+        order.status = OrderStatus.DELIVERED
+        order.delivered_at = utcnow()
+        self.db.commit()
+        response = self.client.get(url, headers=self._headers(self.customer))
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertFalse(payload["active_delivery"])
+        self.assertEqual(payload["stage"], "delivered")
+        self.assertIsNone(payload["partner_name"])
+        self.assertIsNone(payload["partner_latitude"])
+        self.assertIsNone(payload["partner_longitude"])
+        self.assertIsNone(payload["partner_location_updated_at"])
+        self.assertFalse(payload["partner_location_fresh"])
+        self.assertEqual(payload["eta_minutes"], 0)
+        self.assertEqual(
+            self.client.get(url, headers=self._headers(other_rider)).status_code,
+            404,
+        )
+
+    def test_tracking_stage_eta_and_last_known_location_for_active_delivery(self) -> None:
+        order = self._ready_order()
+        dispatch_service.start_dispatch(self.db, order_id=order.id)
+        offer = next(item for item in self._offers(order) if item.rider_id == self.partner.id)
+        order = dispatch_service.accept_offer(self.db, rider_id=self.partner.id, offer_id=offer.id)
+        self.assertEqual(order.status, OrderStatus.RIDER_ASSIGNED)
+        url = f"/api/v1/delivery/orders/{order.id}/tracking"
+        headers = self._headers(self.customer)
+        pickup_to_delivery = rider_service.haversine_km(
+            from_latitude=self.vendor_a.pickup_latitude,
+            from_longitude=self.vendor_a.pickup_longitude,
+            to_latitude=5.6137,
+            to_longitude=-0.1870,
+        )
+
+        # Assigned partner is placed at the vendor pickup point: heading to pickup, ETA live.
+        response = self.client.get(url, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["stage"], "rider_assigned")
+        self.assertTrue(payload["active_delivery"])
+        self.assertEqual(payload["next_stop"], "pickup")
+        self.assertTrue(payload["partner_location_fresh"])
+        self.assertTrue(payload["eta_live"])
+        self.assertIsNotNone(payload["eta_minutes"])
+        self.assertAlmostEqual(
+            payload["distance_remaining_km"],
+            round(pickup_to_delivery, 2),
+            places=2,
+        )
+
+        picked_up = self.client.patch(
+            f"/api/v1/rider/jobs/{order.id}/status",
+            headers=self._headers(self.partner),
+            json={"status": "picked_up"},
+        )
+        self.assertEqual(picked_up.status_code, 200, picked_up.text)
+
+        response = self.client.get(url, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["status"], "picked_up")
+        self.assertEqual(payload["stage"], "on_the_way")
+        self.assertEqual(payload["next_stop"], "delivery")
+        self.assertTrue(payload["eta_live"])
+        self.assertGreaterEqual(payload["eta_minutes"], 1)
+        self.assertAlmostEqual(
+            payload["distance_remaining_km"],
+            round(pickup_to_delivery, 2),
+            places=2,
+        )
+
+        # Signal lost: keep showing the last known position, mark it stale, and
+        # stop advertising a live ETA or the arriving stage.
+        self.partner_profile.latitude = 5.6137
+        self.partner_profile.longitude = -0.1870
+        self.partner_profile.location_updated_at = utcnow() - timedelta(seconds=600)
+        self.db.commit()
+        response = self.client.get(url, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["stage"], "on_the_way")
+        self.assertTrue(payload["active_delivery"])
+        self.assertFalse(payload["partner_location_fresh"])
+        self.assertGreaterEqual(payload["partner_location_age_seconds"], 599)
+        self.assertEqual(payload["location_max_age_seconds"], 300)
+        self.assertEqual(payload["partner_latitude"], 5.6137)
+        self.assertEqual(payload["partner_longitude"], -0.1870)
+        self.assertIsNotNone(payload["partner_location_updated_at"])
+        self.assertFalse(payload["eta_live"])
+        self.assertEqual(payload["eta_minutes"], order.estimated_delivery_minutes)
+        self.assertEqual(payload["distance_remaining_km"], 0.0)
+
+        # Fresh position at the drop-off flips the derived stage to arriving.
+        self.partner_profile.location_updated_at = utcnow()
+        self.db.commit()
+        response = self.client.get(url, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["stage"], "arriving")
+        self.assertTrue(payload["partner_location_fresh"])
+        self.assertTrue(payload["eta_live"])
+        self.assertEqual(payload["eta_minutes"], 1)
+        self.assertEqual(payload["distance_remaining_km"], 0.0)
+
+        # No GPS fix at all: partner is still named, but ETA falls back to the estimate.
+        self.partner_profile.latitude = None
+        self.partner_profile.longitude = None
+        self.partner_profile.location_updated_at = None
+        self.db.commit()
+        response = self.client.get(url, headers=headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["stage"], "on_the_way")
+        self.assertEqual(payload["partner_name"], self.partner.full_name)
+        self.assertIsNone(payload["partner_latitude"])
+        self.assertIsNone(payload["partner_longitude"])
+        self.assertFalse(payload["partner_location_fresh"])
+        self.assertFalse(payload["eta_live"])
+        self.assertEqual(payload["eta_minutes"], order.estimated_delivery_minutes)
+        self.assertAlmostEqual(
+            payload["distance_remaining_km"],
+            round(pickup_to_delivery, 2),
+            places=2,
+        )
+
+
 class AtomicDispatchAcceptanceTests(unittest.TestCase):
     def _prepare_order(self, engine) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID, dict[uuid.UUID, uuid.UUID]]:
         with Session(engine, expire_on_commit=False) as setup:

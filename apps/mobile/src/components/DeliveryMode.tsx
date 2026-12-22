@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Bike, Car, Check, Footprints, Zap } from 'lucide-react-native';
 
 import { hapticTap } from '@/lib/device';
-import { colors, radii, spacing } from '@/theme';
+import { colors, fonts, radii, spacing } from '@/theme';
 import type { DeliveryMode } from '@/types/api';
 import { Text } from './Text';
 import type { IconComponent } from './icons';
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   chipText: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: fonts.bold,
     fontSize: 11,
     lineHeight: 14,
   },

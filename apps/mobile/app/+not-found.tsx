@@ -3,7 +3,7 @@ import { Link, Stack } from 'expo-router';
 import { Compass } from 'lucide-react-native';
 
 import { Text } from '@/components/Text';
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 export default function NotFoundScreen() {
   return (
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: colors.greenSoft,
     color: colors.greenDark,
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: fonts.bold,
     overflow: 'hidden',
   },
 });

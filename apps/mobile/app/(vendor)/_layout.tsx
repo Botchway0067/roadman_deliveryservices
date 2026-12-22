@@ -16,19 +16,19 @@ export default function VendorLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.green,
+        tabBarActiveTintColor: colors.ink,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 58 + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: insets.bottom + 4,
+          height: 64 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + 6,
         },
         tabBarLabelStyle: {
           fontFamily: fonts.semibold,
-          fontSize: 10.5,
+          fontSize: 11,
           letterSpacing: 0.1,
         },
       }}

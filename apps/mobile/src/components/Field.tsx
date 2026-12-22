@@ -72,7 +72,7 @@ export function TextField({
           styles.inputWrap,
           { borderColor },
           focused && { backgroundColor: colors.greenTint },
-          error && { backgroundColor: '#FFF8F7' },
+          error && { backgroundColor: colors.redSoft },
           multiline && styles.inputWrapMultiline,
           !editable && { opacity: 0.6 },
         ]}

@@ -24,7 +24,7 @@ export function Card({
       style={[
         styles.card,
         padded && styles.cardPadded,
-        elevated && shadows.card,
+        elevated ? shadows.card : null,
         style,
       ]}
     >
@@ -56,7 +56,7 @@ export function PressableCard({
         styles.card,
         styles.cardPadded,
         shadows.card,
-        pressed && { opacity: 0.9, transform: [{ scale: 0.997 }] },
+        pressed && { opacity: 0.94, transform: [{ scale: 0.985 }] },
         style,
       ]}
     >
@@ -69,7 +69,7 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.divider, style]} />;
 }
 
-type BadgeTone = 'green' | 'amber' | 'red' | 'blue' | 'gray' | 'purple';
+type BadgeTone = 'green' | 'amber' | 'red' | 'blue' | 'gray' | 'purple' | 'coral' | 'lime';
 
 const badgeTones: Record<BadgeTone, { bg: string; text: string }> = {
   green: { bg: colors.greenSoft, text: colors.greenDark },
@@ -77,7 +77,9 @@ const badgeTones: Record<BadgeTone, { bg: string; text: string }> = {
   red: { bg: colors.redSoft, text: colors.red },
   blue: { bg: colors.blueSoft, text: colors.blue },
   purple: { bg: colors.purpleSoft, text: colors.purple },
-  gray: { bg: '#F0F2EF', text: colors.textSecondary },
+  gray: { bg: colors.soft, text: colors.textSecondary },
+  coral: { bg: colors.coralSoft, text: '#C2410C' },
+  lime: { bg: colors.limeSoft, text: colors.greenDark },
 };
 
 export function Badge({
@@ -146,7 +148,9 @@ export function Avatar({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: tone === 'dark' ? colors.text : colors.greenSoft,
+          backgroundColor: tone === 'dark' ? colors.ink : colors.greenSoft,
+          borderWidth: 2,
+          borderColor: tone === 'dark' ? colors.lime : colors.card,
         },
       ]}
     >
@@ -154,7 +158,7 @@ export function Avatar({
         style={{
           fontFamily: fonts.bold,
           fontSize: size * 0.34,
-          color: tone === 'dark' ? colors.white : colors.greenDark,
+          color: tone === 'dark' ? colors.lime : colors.greenDark,
         }}
       >
         {initials(name)}
@@ -167,10 +171,10 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <View style={styles.brand}>
       <View style={[styles.brandMark, compact && styles.brandMarkCompact]}>
-        <Navigation size={compact ? 16 : 19} color={colors.white} strokeWidth={2.6} />
+        <Navigation size={compact ? 15 : 18} color={colors.lime} strokeWidth={2.6} />
       </View>
       <View>
-        <Text style={[styles.brandName, compact && { fontSize: 16 }]}>RoadMan</Text>
+        <Text style={[styles.brandName, compact && { fontSize: 17 }]}>RoadMan</Text>
         {!compact ? <Text style={styles.brandTag}>Delivery</Text> : null}
       </View>
     </View>
@@ -298,7 +302,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: spacing.sm + 1,
+    paddingHorizontal: spacing.sm + 2,
     paddingVertical: 5,
     borderRadius: radii.full,
     alignSelf: 'flex-start',
@@ -320,25 +324,24 @@ const styles = StyleSheet.create({
   brandMark: {
     width: 40,
     height: 40,
-    borderRadius: 13,
+    borderRadius: 14,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
-    transform: [{ rotate: '-8deg' }],
   },
-  brandMarkCompact: { width: 32, height: 32, borderRadius: 10 },
+  brandMarkCompact: { width: 34, height: 34, borderRadius: 12 },
   brandName: {
-    fontFamily: fonts.extrabold,
-    fontSize: 20,
-    lineHeight: 22,
-    letterSpacing: -0.5,
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 23,
+    letterSpacing: -0.7,
     color: colors.text,
   },
   brandTag: {
-    fontFamily: fonts.semibold,
-    fontSize: 10,
-    lineHeight: 13,
-    letterSpacing: 1.6,
+    fontFamily: fonts.bold,
+    fontSize: 9.5,
+    lineHeight: 12,
+    letterSpacing: 1.8,
     textTransform: 'uppercase',
     color: colors.textMuted,
   },
@@ -361,11 +364,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
+    ...shadows.soft,
   },
   statIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },

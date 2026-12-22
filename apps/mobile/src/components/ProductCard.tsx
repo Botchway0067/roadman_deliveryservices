@@ -3,7 +3,7 @@ import { PackageOpen, Plus } from 'lucide-react-native';
 
 import { hapticTap } from '@/lib/device';
 import { formatMoney } from '@/lib/format';
-import { colors, radii, spacing } from '@/theme';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 import type { Product } from '@/types/api';
 import { Text } from './Text';
 
@@ -28,46 +28,59 @@ export function ProductCard({
         hapticTap();
         onPress();
       }}
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.92 }]}
+      style={({ pressed }) => [
+        styles.card,
+        shadows.soft,
+        pressed && { opacity: 0.94, transform: [{ scale: 0.985 }] },
+      ]}
     >
       <View style={styles.imageWrap}>
         {product.image_url ? (
           <Image source={{ uri: product.image_url }} style={styles.image} />
         ) : (
-          <PackageOpen size={22} color={colors.green} strokeWidth={1.9} />
+          <PackageOpen size={26} color={colors.green} strokeWidth={1.8} />
         )}
+        {!product.is_available ? (
+          <View style={styles.soldOut}>
+            <Text style={styles.soldOutText}>Sold out</Text>
+          </View>
+        ) : null}
       </View>
       <View style={styles.body}>
         {showVendor ? (
-          <Text variant="caption" numberOfLines={1}>
+          <Text style={styles.vendor} numberOfLines={1}>
             {product.vendor_name}
           </Text>
         ) : null}
-        <Text variant="bodyStrong" numberOfLines={2} style={{ marginTop: showVendor ? 1 : 0 }}>
+        <Text variant="bodyStrong" numberOfLines={2} style={{ marginTop: showVendor ? 3 : 0 }}>
           {product.name}
         </Text>
         {product.description ? (
-          <Text variant="caption" numberOfLines={1} style={{ marginTop: 1 }}>
+          <Text variant="caption" numberOfLines={1} style={{ marginTop: 2 }}>
             {product.description}
           </Text>
         ) : null}
         <View style={styles.footer}>
-          <Text variant="h3" color={colors.greenDark}>
-            {formatMoney(product.price_pesewas)}
-          </Text>
+          <Text style={styles.price}>{formatMoney(product.price_pesewas)}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Add ${product.name} to cart`}
+            disabled={!product.is_available}
             onPress={() => {
               hapticTap();
               onAdd();
             }}
-            style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}
+            style={({ pressed }) => [
+              styles.addButton,
+              quantity > 0 && styles.addButtonActive,
+              !product.is_available && { opacity: 0.4 },
+              pressed && { transform: [{ scale: 0.9 }] },
+            ]}
           >
             {quantity > 0 ? (
               <Text style={styles.addQuantity}>{quantity}</Text>
             ) : (
-              <Plus size={16} color={colors.white} strokeWidth={2.8} />
+              <Plus size={17} color={colors.ink} strokeWidth={2.8} />
             )}
           </Pressable>
         </View>
@@ -84,12 +97,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.md,
+    padding: spacing.sm + 2,
   },
   imageWrap: {
-    width: 68,
-    height: 68,
-    borderRadius: radii.md,
+    width: 88,
+    height: 88,
+    borderRadius: radii.lg,
     backgroundColor: colors.greenSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -99,9 +112,33 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  soldOut: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(8,23,17,0.72)',
+    paddingVertical: 2,
+    alignItems: 'center',
+  },
+  soldOutText: {
+    fontFamily: fonts.bold,
+    fontSize: 9,
+    color: colors.white,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   body: {
     flex: 1,
     justifyContent: 'center',
+  },
+  vendor: {
+    fontFamily: fonts.bold,
+    fontSize: 10,
+    lineHeight: 13,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+    color: colors.green,
   },
   footer: {
     flexDirection: 'row',
@@ -110,17 +147,27 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
+  price: {
+    fontFamily: fonts.displayBold,
+    fontSize: 18,
+    lineHeight: 22,
+    letterSpacing: -0.4,
+    color: colors.text,
+  },
   addButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: colors.green,
+    width: 34,
+    height: 34,
+    borderRadius: radii.full,
+    backgroundColor: colors.lime,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  addButtonActive: {
+    backgroundColor: colors.green,
+  },
   addQuantity: {
-    fontFamily: 'PlusJakartaSans_800ExtraBold',
-    fontSize: 13,
+    fontFamily: fonts.bold,
+    fontSize: 14,
     color: colors.white,
   },
 });

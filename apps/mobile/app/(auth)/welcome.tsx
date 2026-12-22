@@ -35,7 +35,7 @@ export default function WelcomeScreen() {
 
       <View style={styles.hero}>
         <LinearGradient
-          colors={[colors.greenDark, colors.green, '#0C9B6E']}
+          colors={['#082A20', '#0E6B4F', '#128A63']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.lime,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radii.full,
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: colors.greenDark,
+    color: colors.ink,
   },
   hero: {
     flex: 1,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   heroTitle: {
-    fontFamily: fonts.extrabold,
+    fontFamily: fonts.display,
     fontSize: 32,
     lineHeight: 38,
     letterSpacing: -1.1,
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     padding: spacing.md + 2,
   },
   featureIcon: {

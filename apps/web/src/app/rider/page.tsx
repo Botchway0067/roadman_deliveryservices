@@ -298,7 +298,7 @@ function RiderWorkspace() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(PROFILE_KEY, data);
-      setNotice({ kind: "success", message: "Operational location updated. RoadMan does not track you continuously." });
+      setNotice({ kind: "success", message: "Location updated. During an active delivery your position is shared with that order's customer until handover." });
       void queryClient.invalidateQueries({ queryKey: OFFERS_KEY });
     },
     onError: (error) => setNotice({ kind: "error", message: errorMessage(error) }),
@@ -404,6 +404,67 @@ function RiderWorkspace() {
     0,
   );
   const busy = onboardingMutation.isPending || activeModeMutation.isPending || locationMutation.isPending || availabilityMutation.isPending;
+
+  // Share live GPS only while this partner has an active delivery and the page is visible.
+  const sharingLiveLocation = activeJobs.length > 0;
+  useEffect(() => {
+    if (!sharingLiveLocation || typeof navigator === "undefined" || !navigator.geolocation) return;
+    let cancelled = false;
+    let watchId: number | null = null;
+    let sending = false;
+    let lastSentAt = 0;
+
+    const send = async (latitude: number, longitude: number) => {
+      if (cancelled || sending) return;
+      if (latitude === 0 && longitude === 0) return;
+      const now = Date.now();
+      // The API throttles location updates (default 20s); leave a small buffer.
+      if (now - lastSentAt < 21_000) return;
+      sending = true;
+      try {
+        await api.patch("/rider/profile/location", { latitude, longitude });
+        lastSentAt = Date.now();
+      } catch {
+        // Rate-limited or temporarily offline: the next GPS fix will retry.
+      } finally {
+        sending = false;
+      }
+    };
+
+    const start = () => {
+      if (watchId !== null || cancelled) return;
+      navigator.geolocation.getCurrentPosition(
+        (position) => void send(position.coords.latitude, position.coords.longitude),
+        () => {},
+        { enableHighAccuracy: true, timeout: 12_000, maximumAge: 10_000 },
+      );
+      watchId = navigator.geolocation.watchPosition(
+        (position) => void send(position.coords.latitude, position.coords.longitude),
+        () => {},
+        { enableHighAccuracy: true, timeout: 15_000, maximumAge: 8_000 },
+      );
+    };
+
+    const stop = () => {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") start();
+      else stop();
+    };
+
+    if (document.visibilityState === "visible") start();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      cancelled = true;
+      stop();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [sharingLiveLocation]);
 
   return (
     <div className="stack">

@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
+  Bike,
   ChevronRight,
   PackageSearch,
   Pill,
   Search,
   ShoppingBag,
+  Sparkles,
   Store,
   UtensilsCrossed,
   Wrench,
 } from 'lucide-react-native';
 
 import { DELIVERY_MODE_META, DELIVERY_MODE_ORDER } from '@/components/DeliveryMode';
+import { FadeInView } from '@/components/FadeInView';
 import { TextField } from '@/components/Field';
 import { ProductCard } from '@/components/ProductCard';
 import { EmptyState, ErrorState, LoadingState, RefreshControlView, Screen } from '@/components/Screen';
@@ -23,7 +27,7 @@ import { cartItemCount, cartSubtotal, useCartStore } from '@/lib/cart';
 import { groupVendors, useProducts } from '@/lib/customer';
 import { categoryLabel, formatMoney } from '@/lib/format';
 import { useToast } from '@/lib/toast';
-import { colors, radii, spacing } from '@/theme';
+import { colors, fonts, radii, shadows, spacing } from '@/theme';
 import type { IconComponent } from '@/components/icons';
 import type { Product, VendorCategory } from '@/types/api';
 
@@ -116,6 +120,35 @@ export default function CustomerHomeScreen() {
           <Avatar name={user?.full_name} />
         </Pressable>
       </View>
+
+      <FadeInView>
+        <LinearGradient
+          colors={['#082A20', '#0E6B4F', '#128A63']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <View style={styles.heroGlow} />
+          <View style={styles.heroPill}>
+            <Sparkles size={12} color={colors.lime} strokeWidth={2.6} />
+            <Text style={styles.heroPillText}>LIVE LOCAL DELIVERY</Text>
+          </View>
+          <Text style={styles.heroTitle}>Everything local,{'\n'}one tap away.</Text>
+          <Text style={styles.heroBody}>
+            Fresh food, pharmacy, shops and auto care — tracked live to your door.
+          </Text>
+          <View style={styles.heroRow}>
+            <View style={styles.heroBadge}>
+              <Bike size={14} color={colors.ink} strokeWidth={2.5} />
+              <Text style={styles.heroBadgeText}>Rider nearby</Text>
+            </View>
+            <View style={styles.heroBadge}>
+              <ShoppingBag size={14} color={colors.ink} strokeWidth={2.5} />
+              <Text style={styles.heroBadgeText}>Cash on delivery</Text>
+            </View>
+          </View>
+        </LinearGradient>
+      </FadeInView>
 
       <TextField
         value={search}
@@ -239,14 +272,15 @@ export default function CustomerHomeScreen() {
               subtitle={isBrowsing ? 'Top picks from nearby vendors.' : `${filtered.length} results`}
             />
             <View style={styles.productList}>
-              {filtered.slice(0, isBrowsing ? 8 : 24).map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  quantity={quantityFor(product.id)}
-                  onAdd={() => addToCart(product)}
-                  onPress={() => router.push(`/(customer)/vendor/${product.vendor_id}` as never)}
-                />
+              {filtered.slice(0, isBrowsing ? 8 : 24).map((product, index) => (
+                <FadeInView key={product.id} delay={Math.min(index, 6) * 45}>
+                  <ProductCard
+                    product={product}
+                    quantity={quantityFor(product.id)}
+                    onAdd={() => addToCart(product)}
+                    onPress={() => router.push(`/(customer)/vendor/${product.vendor_id}` as never)}
+                  />
+                </FadeInView>
               ))}
             </View>
           </View>
@@ -283,6 +317,75 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     marginBottom: spacing.lg,
   },
+  hero: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: radii.xxl,
+    padding: spacing.xl,
+    marginBottom: spacing.lg,
+    ...shadows.floating,
+  },
+  heroGlow: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: 'rgba(217,242,124,0.16)',
+    top: -70,
+    right: -50,
+  },
+  heroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(217,242,124,0.16)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
+    borderRadius: radii.full,
+  },
+  heroPillText: {
+    fontFamily: fonts.bold,
+    fontSize: 9.5,
+    letterSpacing: 1.1,
+    color: colors.lime,
+  },
+  heroTitle: {
+    fontFamily: fonts.display,
+    fontSize: 29,
+    lineHeight: 32,
+    letterSpacing: -1,
+    color: colors.white,
+    marginTop: spacing.md,
+  },
+  heroBody: {
+    fontFamily: fonts.regular,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: 'rgba(255,255,255,0.8)',
+    marginTop: spacing.sm,
+    maxWidth: 290,
+  },
+  heroRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  heroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.lime,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+  },
+  heroBadgeText: {
+    fontFamily: fonts.bold,
+    fontSize: 11.5,
+    color: colors.ink,
+  },
   chipScroll: {
     marginTop: spacing.md,
     marginHorizontal: -spacing.xl,
@@ -301,8 +404,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   chipActive: {
-    backgroundColor: colors.green,
-    borderColor: colors.green,
+    backgroundColor: colors.ink,
+    borderColor: colors.ink,
   },
   cartStrip: {
     flexDirection: 'row',
@@ -310,13 +413,13 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     marginTop: spacing.md,
     backgroundColor: colors.greenTint,
-    borderColor: '#CBEADB',
+    borderColor: colors.lime,
   },
   cartIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: colors.green,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -11,7 +11,7 @@ export default function Root({ children }: { children: ReactNode }) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
-        <meta name="theme-color" content="#087F5B" />
+        <meta name="theme-color" content="#0E6B4F" />
         <meta
           name="description"
           content="RoadMan Delivery connects customers, local vendors, and delivery partners."
@@ -26,7 +26,7 @@ export default function Root({ children }: { children: ReactNode }) {
 
 const responsiveBackground = `
 body {
-  background-color: #F6F8F4;
+  background-color: #F7F5EF;
 }
 #root {
   display: flex;

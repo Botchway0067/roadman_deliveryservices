@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
 import { getRoleHome, ROLE_LABEL } from "@/lib/roles";
 import { MobileMenu } from "@/components/MobileMenu";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function Header() {
   const { user, logout } = useAuth();
@@ -46,6 +47,7 @@ export function Header() {
         </nav>
 
         <div className="customer-header-actions">
+          <ThemeToggle />
           {isCustomer && (
             <button type="button" onClick={openCart} className="cart-trigger" aria-label={`Open cart with ${itemCount} ${itemCount === 1 ? "item" : "items"}`}>
               <ShoppingBag size={19} />

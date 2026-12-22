@@ -155,18 +155,38 @@ export type DeliveryOptions = {
   recommendation_reason: string | null;
 };
 
+export type DeliveryTrackingStage =
+  | 'placed'
+  | 'confirmed'
+  | 'preparing'
+  | 'ready'
+  | 'rider_assigned'
+  | 'on_the_way'
+  | 'arriving'
+  | 'delivered'
+  | 'cancelled';
+
 export type DeliveryTracking = {
   order_id: string;
   status: string;
+  stage: DeliveryTrackingStage | string;
+  active_delivery: boolean;
   delivery_mode: DeliveryMode | null;
   delivery_priority: DeliveryPriority | null;
   dispatch_status: string;
   estimated_delivery_minutes: number | null;
+  eta_minutes: number | null;
+  eta_live: boolean;
+  distance_remaining_km: number | null;
+  next_stop: 'pickup' | 'delivery' | null;
   partner_name: string | null;
   partner_mode: DeliveryMode | null;
   partner_latitude: number | null;
   partner_longitude: number | null;
   partner_location_updated_at: string | null;
+  partner_location_age_seconds: number | null;
+  partner_location_fresh: boolean;
+  location_max_age_seconds: number;
   pickup_latitude: number | null;
   pickup_longitude: number | null;
   delivery_latitude: number | null;

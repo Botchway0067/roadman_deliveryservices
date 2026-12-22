@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Clock3 } from 'lucide-react-native';
 
-import { colors, radii, spacing } from '@/theme';
+import { colors, fonts, radii, spacing } from '@/theme';
 import { Text } from './Text';
 
 export function useCountdown(expiresAt: string | null | undefined) {
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   pillCompact: { paddingVertical: 3, paddingHorizontal: 6 },
   text: {
-    fontFamily: 'PlusJakartaSans_700Bold',
+    fontFamily: fonts.bold,
     fontSize: 11,
     lineHeight: 14,
   },

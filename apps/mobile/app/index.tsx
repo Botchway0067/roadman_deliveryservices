@@ -1,8 +1,9 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { LogOut, ShieldAlert } from 'lucide-react-native';
 
 import { Button } from '@/components/Button';
+import { Skeleton } from '@/components/Skeleton';
 import { BrandMark } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useAuth } from '@/lib/auth';
@@ -22,7 +23,11 @@ function BootScreen() {
   return (
     <View style={styles.boot}>
       <BrandMark />
-      <ActivityIndicator color={colors.green} style={{ marginTop: spacing.xl }} />
+      <View style={styles.bootSkeleton} accessibilityLabel="Loading RoadMan">
+        <Skeleton width={180} height={13} />
+        <Skeleton width={120} height={11} />
+        <Skeleton width={150} height={11} />
+      </View>
       <Text variant="small" style={{ marginTop: spacing.md }}>
         Preparing your workspace…
       </Text>
@@ -65,6 +70,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.bg,
     padding: spacing.xl,
+  },
+  bootSkeleton: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xl,
   },
   adminIcon: {
     width: 64,

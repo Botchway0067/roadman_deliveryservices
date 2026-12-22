@@ -115,7 +115,7 @@ export default function RiderHomeScreen() {
             </Text>
             <Text variant="small" style={{ marginTop: 4 }}>
               {profile.is_available
-                ? 'Your live location is shared with dispatch so nearby jobs reach you first.'
+                ? 'Your location is used to match nearby jobs and shared with the customer only while a delivery is active.'
                 : canGoOnline
                   ? 'We check your GPS first, then start sending nearby jobs.'
                   : 'Your account needs verification before you can receive offers.'}

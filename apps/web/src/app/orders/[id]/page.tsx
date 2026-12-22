@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   Camera,
   CheckCircle2,
-  Clock,
   KeyRound,
   Loader2,
   MapPin,
@@ -18,10 +17,14 @@ import {
 } from "lucide-react";
 import { CustomerShell } from "@/components/CustomerShell";
 import { RoleGuard } from "@/components/RoleGuard";
+import { TrackingMap } from "@/components/TrackingMap";
+import { TrackingTimeline } from "@/components/TrackingTimeline";
 import { WorkspaceEmpty, WorkspaceLoading, WorkspaceStatus } from "@/components/WorkspaceUi";
 import { api } from "@/lib/api";
 import {
   DELIVERY_MODES,
+  formatDistanceKm,
+  statusToStage,
   type DeliveryMode,
   type DeliveryPinOut,
   type DeliveryPriority,
@@ -29,6 +32,8 @@ import {
   type DispatchStatus,
 } from "@/lib/delivery";
 import { errorMessage, formatDate, formatPesewas } from "@/lib/workspace";
+
+const TERMINAL_STATUSES = new Set(["delivered", "completed", "cancelled", "payment_failed", "refunded"]);
 
 type OrderItem = {
   product_id: string;
@@ -63,16 +68,6 @@ type Order = {
   items: OrderItem[];
   created_at: string | null;
 };
-
-const STATUS_STEPS = [
-  { key: "placed", label: "Order placed" },
-  { key: "accepted", label: "Vendor accepted" },
-  { key: "preparing", label: "Vendor is preparing your order" },
-  { key: "ready", label: "Ready for pickup" },
-  { key: "rider_assigned", label: "Partner assigned" },
-  { key: "picked_up", label: "On the way" },
-  { key: "delivered", label: "Delivered" },
-];
 
 const DISPATCH_COPY: Record<DispatchStatus, string> = {
   not_started: "Partner matching starts when the vendor marks this order ready for pickup.",
@@ -112,7 +107,7 @@ function OrderDetailContent() {
       return data;
     },
     enabled: Boolean(order),
-    refetchInterval: order ? 10_000 : false,
+    refetchInterval: order && !TERMINAL_STATUSES.has(order.status) ? 10_000 : false,
   });
   const cancelOrder = useMutation({
     mutationFn: async () => {
@@ -175,26 +170,28 @@ function OrderDetails({
   cancelError: string | null;
   onCancel: () => void;
 }) {
-  const timelineStatus = order.status === "paid" ? "placed" : order.status === "completed" ? "delivered" : order.status;
-  const currentStepIndex = STATUS_STEPS.findIndex((step) => step.key === timelineStatus);
+  const stage = tracking?.stage ?? statusToStage(order.status);
   const isCancelled = order.status === "cancelled";
   const isDelivered = order.status === "delivered" || order.status === "completed";
   const pinActive = order.status === "rider_assigned" || order.status === "picked_up";
   const dispatchStatus = tracking?.dispatch_status ?? order.dispatch_status;
   const deliveryMode = tracking?.delivery_mode ?? order.delivery_mode;
   const deliveryPriority = tracking?.delivery_priority ?? order.delivery_priority;
-  const eta = tracking?.estimated_delivery_minutes ?? order.estimated_delivery_minutes;
+  const eta = tracking?.eta_minutes ?? tracking?.estimated_delivery_minutes ?? order.estimated_delivery_minutes;
+  const distanceRemaining = formatDistanceKm(tracking?.distance_remaining_km);
   const title = isCancelled
     ? "Order cancelled"
     : isDelivered
       ? "Delivered"
-      : order.status === "rider_assigned"
-        ? "Your partner is assigned"
-        : order.status === "picked_up"
+      : stage === "arriving"
+        ? "Your order is arriving"
+        : stage === "on_the_way"
           ? "Your order is on the way"
-          : order.status === "placed"
-            ? "Order placed"
-            : "Order confirmed";
+          : order.status === "rider_assigned"
+            ? "Your partner is assigned"
+            : order.status === "placed"
+              ? "Order placed"
+              : "Order confirmed";
   const destinationDetails = [
     ["Building", order.building_name],
     ["Building reference", order.building_reference],
@@ -219,7 +216,7 @@ function OrderDetails({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
           <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Delivery mode</p><p className="text-sm font-extrabold mt-1">{deliveryMode ? DELIVERY_MODES[deliveryMode].label : "Not selected"}</p></div>
           <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Priority</p><p className="text-sm font-extrabold mt-1 capitalize">{deliveryPriority?.replaceAll("_", " ") ?? "Standard"}</p></div>
-          <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Estimated delivery</p><p className="text-sm font-extrabold mt-1">{eta !== null ? `${eta} min` : "Awaiting update"}</p></div>
+          <div className="rounded-2xl bg-[color:var(--bg-soft)] p-4"><p className="text-[10px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Estimated delivery</p><p className="text-sm font-extrabold mt-1">{eta !== null ? `${eta} min${tracking?.eta_live ? " · live" : ""}` : "Awaiting update"}</p>{distanceRemaining && tracking?.active_delivery ? <p className="text-[11px] text-[color:var(--text-muted)] mt-1">{distanceRemaining} remaining</p> : null}</div>
         </div>
 
         <div className="mt-5 rounded-2xl border border-[color:var(--border-subtle)] p-4 flex items-start gap-3">
@@ -231,7 +228,7 @@ function OrderDetails({
         {tracking?.partner_name && (
           <div className="mt-4 rounded-2xl bg-[color:var(--bg-soft)] p-4 flex items-center gap-3">
             <span className="w-10 h-10 rounded-xl bg-white grid place-items-center text-[color:var(--roadman-green)] shrink-0"><UserRound size={20} /></span>
-            <div><p className="text-xs text-[color:var(--text-muted)]">Assigned partner</p><p className="text-sm font-extrabold">{tracking.partner_name}{tracking.partner_mode ? ` · ${DELIVERY_MODES[tracking.partner_mode].label}` : ""}</p>{tracking.partner_location_updated_at && <p className="text-[11px] text-[color:var(--text-muted)] mt-1">Location updated {formatDate(tracking.partner_location_updated_at)}</p>}</div>
+            <div><p className="text-xs text-[color:var(--text-muted)]">Assigned partner</p><p className="text-sm font-extrabold">{tracking.partner_name}{tracking.partner_mode ? ` · ${DELIVERY_MODES[tracking.partner_mode].label}` : ""}</p>{tracking.partner_location_updated_at && <p className="text-[11px] text-[color:var(--text-muted)] mt-1">{tracking.partner_location_fresh ? "Live location" : "Last known location"} · updated {formatDate(tracking.partner_location_updated_at)}</p>}</div>
           </div>
         )}
 
@@ -240,20 +237,7 @@ function OrderDetails({
         ) : (
           <div className="mt-8">
             <h2 className="text-[10px] font-black uppercase tracking-[0.12em] text-[color:var(--text-secondary)] mb-5">Delivery progress</h2>
-            <div className="flex flex-col gap-4">
-              {STATUS_STEPS.map((step, index) => {
-                const isComplete = index <= currentStepIndex;
-                const isCurrent = index === currentStepIndex;
-                return (
-                  <div key={step.key} className="flex items-center gap-4">
-                    <span className={`w-8 h-8 rounded-full grid place-items-center shrink-0 ${isComplete ? "bg-[color:var(--roadman-green)] text-white" : "bg-[color:var(--bg-soft)] text-[color:var(--text-muted)]"}`}>
-                      {isComplete ? <CheckCircle2 size={17} /> : <Clock size={15} />}
-                    </span>
-                    <span className={`text-sm ${isCurrent ? "font-extrabold" : isComplete ? "font-semibold" : "text-[color:var(--text-muted)]"}`}>{step.label}</span>
-                  </div>
-                );
-              })}
-            </div>
+            <TrackingTimeline stage={stage} tracking={tracking} />
           </div>
         )}
 
@@ -261,6 +245,7 @@ function OrderDetails({
         {canCancel && <button type="button" className="role-secondary-button mt-6" disabled={cancelling} onClick={onCancel}>{cancelling ? <><Loader2 size={15} className="animate-spin" /> Cancelling…</> : "Cancel order"}</button>}
       </div>
 
+      {tracking?.active_delivery ? <TrackingMap tracking={tracking} /> : null}
       {pinActive && <DeliveryPinPanel orderId={order.id} />}
       {isDelivered && <DeliveryProofPanel orderId={order.id} deliveredAt={tracking?.delivered_at ?? null} />}
 

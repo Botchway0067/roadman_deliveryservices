@@ -62,13 +62,13 @@ def get_delivery_quote(
 @router.get("/orders/{order_id}/tracking", response_model=DeliveryTrackingOut)
 def get_order_tracking(
     order_id: uuid.UUID,
-    current_user: Annotated[User, CUSTOMER_ONLY],
+    current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> DeliveryTrackingOut:
     try:
         return delivery_operation_service.get_tracking(
             db,
-            customer_id=current_user.id,
+            user=current_user,
             order_id=order_id,
         )
     except delivery_operation_service.DeliveryOperationError as exc:

@@ -1,30 +1,42 @@
 import { Platform, TextStyle, ViewStyle } from 'react-native';
 
+// RoadMan "Fresh" design tokens — forest ink, warm cream, citrus lime & coral.
 export const colors = {
-  green: '#087F5B',
-  greenDark: '#045C43',
-  greenSoft: '#E9F5EF',
-  greenTint: '#F3FAF6',
-  amber: '#B86F16',
-  amberSoft: '#FBF0DF',
-  red: '#B42318',
+  green: '#0E6B4F',
+  greenDark: '#0A4837',
+  greenDeep: '#082A20',
+  greenSoft: '#E4F3EA',
+  greenTint: '#F1F9F4',
+  lime: '#D9F27C',
+  limeSoft: '#F3FADC',
+  coral: '#FF6B3D',
+  coralSoft: '#FFECE4',
+  ink: '#12241C',
+  cream: '#FAF7F0',
+  teal: '#0F766E',
+  tealSoft: '#E3F4F2',
+  amber: '#B86E0C',
+  amberSoft: '#FCF1DF',
+  red: '#C4332A',
   redSoft: '#FDECEA',
-  blue: '#2563EB',
-  blueSoft: '#EBF2FF',
-  purple: '#6D28D9',
-  purpleSoft: '#F3EEFF',
-  bg: '#F6F8F4',
+  blue: '#2E67D1',
+  blueSoft: '#EAF1FF',
+  purple: '#6B46C1',
+  purpleSoft: '#F1ECFF',
+  gold: '#F2C14E',
+  bg: '#F7F5EF',
   card: '#FFFFFF',
-  soft: '#EEF5EF',
-  text: '#17211B',
-  textSecondary: '#566159',
-  textMuted: '#7B847D',
-  border: '#E2E7E0',
-  borderStrong: '#CDD6CE',
+  soft: '#F0EEE6',
+  surfaceMuted: '#F2F0E9',
+  text: '#12241C',
+  textSecondary: '#4C5C53',
+  textMuted: '#77837B',
+  border: '#E7E4DA',
+  borderStrong: '#D2D2C5',
   white: '#FFFFFF',
-  black: '#0B1A14',
-  overlay: 'rgba(11,26,20,0.45)',
-  skeleton: '#E8EDE6',
+  black: '#081711',
+  overlay: 'rgba(8,23,17,0.55)',
+  skeleton: '#E9E7DD',
 } as const;
 
 export const spacing = {
@@ -40,48 +52,54 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  xxl: 26,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 24,
+  xxl: 30,
   full: 999,
 } as const;
 
+// Bricolage Grotesque gives headings an editorial, friendly personality.
+// DM Sans keeps body copy and numbers crisp and warm.
 export const fonts = {
-  regular: 'PlusJakartaSans_400Regular',
-  medium: 'PlusJakartaSans_500Medium',
-  semibold: 'PlusJakartaSans_600SemiBold',
-  bold: 'PlusJakartaSans_700Bold',
-  extrabold: 'PlusJakartaSans_800ExtraBold',
+  regular: 'DMSans_400Regular',
+  medium: 'DMSans_500Medium',
+  semibold: 'DMSans_600SemiBold',
+  bold: 'DMSans_700Bold',
+  extrabold: 'DMSans_800ExtraBold',
+  display: 'BricolageGrotesque_800ExtraBold',
+  displayBold: 'BricolageGrotesque_700Bold',
+  heading: 'BricolageGrotesque_600SemiBold',
 } as const;
 
 export const typography = {
   display: {
-    fontFamily: fonts.extrabold,
-    fontSize: 34,
+    fontFamily: fonts.display,
+    fontSize: 36,
     lineHeight: 40,
-    letterSpacing: -1.1,
+    letterSpacing: -1.3,
     color: colors.text,
   } satisfies TextStyle,
   h1: {
-    fontFamily: fonts.extrabold,
-    fontSize: 26,
-    lineHeight: 32,
-    letterSpacing: -0.6,
+    fontFamily: fonts.displayBold,
+    fontSize: 28,
+    lineHeight: 33,
+    letterSpacing: -0.8,
     color: colors.text,
   } satisfies TextStyle,
   h2: {
-    fontFamily: fonts.bold,
-    fontSize: 20,
+    fontFamily: fonts.displayBold,
+    fontSize: 21,
     lineHeight: 26,
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
     color: colors.text,
   } satisfies TextStyle,
   h3: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    lineHeight: 22,
+    fontFamily: fonts.heading,
+    fontSize: 17,
+    lineHeight: 23,
+    letterSpacing: -0.2,
     color: colors.text,
   } satisfies TextStyle,
   body: {
@@ -116,9 +134,9 @@ export const typography = {
   } satisfies TextStyle,
   label: {
     fontFamily: fonts.bold,
-    fontSize: 11,
+    fontSize: 10.5,
     lineHeight: 14,
-    letterSpacing: 0.9,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
     color: colors.textMuted,
   } satisfies TextStyle,
@@ -132,24 +150,39 @@ export const typography = {
 export const shadows = {
   card: Platform.select<ViewStyle>({
     ios: {
-      shadowColor: '#0B241A',
-      shadowOpacity: 0.06,
+      shadowColor: '#1B2A20',
+      shadowOpacity: 0.07,
       shadowRadius: 18,
       shadowOffset: { width: 0, height: 8 },
     },
     android: { elevation: 2 },
     default: {},
   }) as ViewStyle,
+  soft: Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: '#1B2A20',
+      shadowOpacity: 0.05,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
+    },
+    android: { elevation: 1 },
+    default: {},
+  }) as ViewStyle,
   floating: Platform.select<ViewStyle>({
     ios: {
-      shadowColor: '#0B241A',
-      shadowOpacity: 0.14,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: 12 },
+      shadowColor: '#0C2017',
+      shadowOpacity: 0.18,
+      shadowRadius: 26,
+      shadowOffset: { width: 0, height: 14 },
     },
-    android: { elevation: 8 },
+    android: { elevation: 10 },
     default: {},
   }) as ViewStyle,
 };
+
+export const gradients = {
+  forest: ['#0A3B2C', '#0E6B4F', '#128A63'] as const,
+  ink: ['#0A1F18', '#123529'] as const,
+} as const;
 
 export type AppColors = typeof colors;

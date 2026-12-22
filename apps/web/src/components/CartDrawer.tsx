@@ -27,10 +27,10 @@ export function CartDrawer() {
   return (
     <>
       <div
-        className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
         onClick={closeCart}
       />
-      <aside className="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 flex flex-col shadow-2xl">
+      <aside className="fixed top-0 right-0 h-full w-full max-w-md drawer-panel z-50 flex flex-col shadow-2xl border-l border-[color:var(--border-subtle)]">
         <div className="flex items-center justify-between px-6 py-5 border-b border-[color:var(--border-subtle)]">
           <div className="flex items-center gap-3">
             <ShoppingBag size={22} className="text-[color:var(--roadman-green)]" />

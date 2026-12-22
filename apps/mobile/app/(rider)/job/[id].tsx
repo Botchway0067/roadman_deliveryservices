@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/Button';
 import { OtpInput } from '@/components/Field';
 import { Notice } from '@/components/Notice';
+import { useRiderLocationShare } from '@/components/RiderLocationProvider';
 import {
   AppHeader,
   EmptyState,
@@ -45,6 +46,7 @@ export default function RiderJobScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const toast = useToast();
+  const locationShare = useRiderLocationShare();
   const jobsQuery = useRiderJobs(true);
   const job = (jobsQuery.data ?? []).find((entry) => entry.id === jobId);
 
@@ -278,6 +280,69 @@ export default function RiderJobScreen() {
           })}
         </View>
       )}
+
+      {!delivered && locationShare.status !== 'idle' ? (
+        <View style={{ marginBottom: spacing.md }}>
+          {locationShare.status === 'sharing' ? (
+            <Notice
+              tone="success"
+              title="Live location sharing on"
+              message="The customer can follow your position while this delivery is active. Sharing stops automatically at handover."
+            />
+          ) : locationShare.status === 'denied' ? (
+            <>
+              <Notice
+                tone="warning"
+                title="Location sharing is off"
+                message="Allow location access so the customer can track this delivery. Open your device settings to enable it."
+              />
+              {Platform.OS !== 'web' ? (
+                <Button
+                  label="Open location settings"
+                  icon={MapPin}
+                  variant="outline"
+                  size="sm"
+                  style={{ marginTop: spacing.sm }}
+                  onPress={() => {
+                    void Linking.openSettings().catch(() => {
+                      toast.show('Could not open settings.', 'error');
+                    });
+                  }}
+                />
+              ) : (
+                <Button
+                  label="Try again"
+                  variant="outline"
+                  size="sm"
+                  style={{ marginTop: spacing.sm }}
+                  onPress={locationShare.retry}
+                />
+              )}
+            </>
+          ) : locationShare.status === 'unavailable' ? (
+            <>
+              <Notice
+                tone="warning"
+                title="Location sharing is off"
+                message="Turn on location services so the customer can follow this delivery."
+              />
+              <Button
+                label="Try again"
+                variant="outline"
+                size="sm"
+                style={{ marginTop: spacing.sm }}
+                onPress={locationShare.retry}
+              />
+            </>
+          ) : (
+            <Notice
+              tone="info"
+              title="Starting live location"
+              message="Allow location access to share your position with the customer during this delivery."
+            />
+          )}
+        </View>
+      ) : null}
 
       <View style={styles.earnRow}>
         <View style={styles.earnBlock}>

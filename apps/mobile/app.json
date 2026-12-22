@@ -7,13 +7,13 @@
     "icon": "./assets/images/icon.png",
     "scheme": "roadman",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F6F8F4",
+    "backgroundColor": "#F7F5EF",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.roadman.delivery",
       "buildNumber": "1",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "RoadMan uses your location only when you choose to share it for nearby delivery offers.",
+        "NSLocationWhenInUseUsageDescription": "RoadMan uses your location to match nearby delivery offers and to share your live position with the customer while you have an active delivery.",
         "NSCameraUsageDescription": "RoadMan uses the camera to photograph private delivery proof.",
         "NSPhotoLibraryUsageDescription": "RoadMan uses your photos to attach private delivery proof."
       }
@@ -22,7 +22,7 @@
       "package": "com.roadman.delivery",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#F6F8F4",
+        "backgroundColor": "#F7F5EF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -42,13 +42,13 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#F6F8F4"
+          "backgroundColor": "#F7F5EF"
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "RoadMan uses your location only when you choose to share it for nearby delivery offers."
+          "locationWhenInUsePermission": "RoadMan uses your location to match nearby delivery offers and to share your live position with the customer while you have an active delivery."
         }
       ],
       [
