@@ -20,6 +20,7 @@ import {
 import 'react-native-reanimated';
 
 import { AuthProvider } from '@/lib/auth';
+import { PushNotificationsProvider } from '@/lib/push-context';
 import { queryClient } from '@/lib/query';
 import { ToastProvider } from '@/lib/toast';
 import { colors } from '@/theme';
@@ -65,24 +66,26 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
         <AuthProvider>
-          <ToastProvider>
-            <ThemeProvider value={navigationTheme}>
-              <StatusBar style="dark" />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.bg },
-                  animation: 'slide_from_right',
-                }}
-              >
-                <Stack.Screen name="index" options={{ animation: 'none' }} />
-                <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-                <Stack.Screen name="(customer)" />
-                <Stack.Screen name="(rider)" />
-                <Stack.Screen name="(vendor)" />
-              </Stack>
-            </ThemeProvider>
-          </ToastProvider>
+          <PushNotificationsProvider>
+            <ToastProvider>
+              <ThemeProvider value={navigationTheme}>
+                <StatusBar style="dark" />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.bg },
+                    animation: 'slide_from_right',
+                  }}
+                >
+                  <Stack.Screen name="index" options={{ animation: 'none' }} />
+                  <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+                  <Stack.Screen name="(customer)" />
+                  <Stack.Screen name="(rider)" />
+                  <Stack.Screen name="(vendor)" />
+                </Stack>
+              </ThemeProvider>
+            </ToastProvider>
+          </PushNotificationsProvider>
         </AuthProvider>
       </SafeAreaProvider>
     </QueryClientProvider>

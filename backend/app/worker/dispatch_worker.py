@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models import (  # noqa: F401  # complete mapper registry before first query
     delivery,
+    device_token,
     ledger,
     order,
     order_request,

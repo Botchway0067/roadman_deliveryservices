@@ -11,4 +11,5 @@ from app.models import (  # noqa: F401
     rider,
     delivery,
     verification,
+    device_token,
 )

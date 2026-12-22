@@ -7,6 +7,7 @@ import { LogOut, MapPin, RefreshCw, ShieldCheck, UserRound } from 'lucide-react-
 import { Button } from '@/components/Button';
 import { DELIVERY_MODE_META, ModeOption } from '@/components/DeliveryMode';
 import { Notice } from '@/components/Notice';
+import { NotificationSettingsCard } from '@/components/NotificationSettingsCard';
 import { PhoneVerificationCard } from '@/components/PhoneVerificationCard';
 import { ErrorState, LoadingState, RefreshControlView, Screen, AppHeader } from '@/components/Screen';
 import {
@@ -144,6 +145,7 @@ export default function RiderAccountScreen() {
           </Card>
 
           <PhoneVerificationCard />
+          <NotificationSettingsCard />
 
           <VerificationCard subtitle="Upload your Ghana Card, selfie, and vehicle documents for moto or driving. Admins approve these before you can go online." />
 

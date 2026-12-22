@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.models.device_token import DeviceToken
 from app.models.enums import PaymentMethod
 from app.models.order import Order
 from app.models.user import User
@@ -22,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 RESEND_URL = "https://api.resend.com/emails"
 HUBTEL_SMS_URL = "https://sms.hubtel.com/v1/messages/send"
+EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+EXPO_PUSH_CHUNK_SIZE = 100
 HTTP_TIMEOUT = 10.0
 
 
@@ -33,6 +36,17 @@ class Notification:
     subject: str
     body: str
     sms: str
+    user_id: uuid.UUID | None = None
+    push_title: str = ""
+    push_body: str = ""
+
+
+@dataclass
+class PushMessage:
+    token: str
+    title: str
+    body: str
+    data: dict[str, str]
 
 
 def normalize_phone(number: str | None) -> str | None:
@@ -96,6 +110,70 @@ def send_sms(*, to: str | None, content: str) -> bool:
         return False
 
 
+def send_push(messages: list[PushMessage]) -> list[str]:
+    """Send push messages through Expo's free push service.
+
+    Returns the device tokens Expo reported as no longer registered so the
+    caller can deactivate them. Never raises for network/provider failures.
+    """
+    if not messages or not settings.push_notifications_enabled:
+        return []
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    access_token = settings.EXPO_PUSH_ACCESS_TOKEN.strip()
+    if access_token:
+        headers["Authorization"] = f"Bearer {access_token}"
+
+    invalid_tokens: list[str] = []
+    for start in range(0, len(messages), EXPO_PUSH_CHUNK_SIZE):
+        chunk = messages[start : start + EXPO_PUSH_CHUNK_SIZE]
+        payload = [
+            {
+                "to": message.token,
+                "title": message.title,
+                "body": message.body,
+                "data": message.data,
+                "sound": "default",
+                "priority": "high",
+                "channelId": "orders",
+            }
+            for message in chunk
+        ]
+        try:
+            response = httpx.post(
+                EXPO_PUSH_URL,
+                headers=headers,
+                json=payload,
+                timeout=HTTP_TIMEOUT,
+            )
+            if response.status_code >= 400:
+                logger.error(
+                    "Expo push rejected batch: %s %s", response.status_code, response.text[:300]
+                )
+                continue
+            tickets = response.json().get("data")
+        except (httpx.HTTPError, ValueError):
+            logger.exception("Expo push request failed")
+            continue
+        if isinstance(tickets, dict):
+            tickets = [tickets]
+        if not isinstance(tickets, list):
+            logger.warning("Expo push returned an unexpected response shape")
+            continue
+        for message, ticket in zip(chunk, tickets):
+            if not isinstance(ticket, dict) or ticket.get("status") != "error":
+                continue
+            details = ticket.get("details") if isinstance(ticket.get("details"), dict) else {}
+            error_code = details.get("error")
+            logger.warning(
+                "Expo push rejected a device (%s): %s",
+                error_code or "unknown",
+                str(ticket.get("message") or "")[:200],
+            )
+            if error_code == "DeviceNotRegistered":
+                invalid_tokens.append(message.token)
+    return invalid_tokens
+
+
 def _email_layout(title: str, lines: list[str], cta_url: str | None = None) -> str:
     body = "".join(f"<p style='margin:0 0 12px;color:#1f2937'>{html.escape(line)}</p>" for line in lines)
     cta = (
@@ -143,11 +221,14 @@ def _order_notifications(order: Order, rider: User | None, event: str) -> list[N
         return [
             Notification(
                 audience="customer",
+                user_id=customer.id,
                 email=customer.email,
                 phone=customer.phone,
                 subject=f"RoadMan order {ref} — {title}",
                 body=body,
                 sms=f"RoadMan: {body}",
+                push_title=title,
+                push_body=body,
             )
         ] if customer else []
 
@@ -155,11 +236,14 @@ def _order_notifications(order: Order, rider: User | None, event: str) -> list[N
         return [
             Notification(
                 audience="vendor",
+                user_id=vendor_owner.id,
                 email=vendor_owner.email,
                 phone=vendor_owner.phone,
                 subject=f"RoadMan order {ref} — {title}",
                 body=body,
                 sms=f"RoadMan vendor: {body}",
+                push_title=title,
+                push_body=body,
             )
         ] if vendor_owner else []
 
@@ -199,20 +283,24 @@ def _order_notifications(order: Order, rider: User | None, event: str) -> list[N
             f"A delivery partner is collecting order {ref} from {vendor_name}.",
         )
         if rider:
+            rider_body = (
+                f"Order {ref} is assigned to you. Pickup at "
+                f"{order.pickup_address or 'the vendor location'}."
+            )
             out.append(
                 Notification(
                     audience="rider",
+                    user_id=rider.id,
                     email=rider.email,
                     phone=rider.phone,
                     subject=f"RoadMan job {ref}",
-                    body=(
-                        f"Order {ref} is assigned to you. Pickup at "
-                        f"{order.pickup_address or 'the vendor location'}."
-                    ),
+                    body=rider_body,
                     sms=(
                         f"RoadMan job: order {ref}. Pickup at {_short_address(order.pickup_address)}. "
                         "Open the rider app for details."
                     ),
+                    push_title="New delivery job",
+                    push_body=rider_body,
                 )
             )
         return out
@@ -225,8 +313,58 @@ def _order_notifications(order: Order, rider: User | None, event: str) -> list[N
     return []
 
 
+def _dispatch_order_pushes(
+    db: Session, order: Order, notes: list[Notification], event: str
+) -> None:
+    if not settings.push_notifications_enabled:
+        return
+    recipient_ids = {note.user_id for note in notes if note.user_id}
+    if not recipient_ids:
+        return
+    tokens = db.scalars(
+        select(DeviceToken).where(
+            DeviceToken.user_id.in_(recipient_ids),
+            DeviceToken.is_active.is_(True),
+        )
+    ).all()
+    tokens_by_user: dict[uuid.UUID, list[DeviceToken]] = {}
+    for device in tokens:
+        tokens_by_user.setdefault(device.user_id, []).append(device)
+
+    messages: list[PushMessage] = []
+    for note in notes:
+        if not note.user_id:
+            continue
+        for device in tokens_by_user.get(note.user_id, []):
+            messages.append(
+                PushMessage(
+                    token=device.token,
+                    title=note.push_title or note.subject,
+                    body=note.push_body or note.body,
+                    data={
+                        "order_id": str(order.id),
+                        "event": event,
+                        "audience": note.audience,
+                    },
+                )
+            )
+    if not messages:
+        return
+    invalid_tokens = send_push(messages)
+    if invalid_tokens:
+        for device in db.scalars(
+            select(DeviceToken).where(DeviceToken.token.in_(invalid_tokens))
+        ).all():
+            device.is_active = False
+        db.commit()
+
+
 def notify_order_event(order_id: uuid.UUID, event: str) -> None:
-    if not (settings.email_notifications_enabled or settings.sms_notifications_enabled):
+    if not (
+        settings.email_notifications_enabled
+        or settings.sms_notifications_enabled
+        or settings.push_notifications_enabled
+    ):
         return
     db: Session = SessionLocal()
     try:
@@ -240,7 +378,8 @@ def notify_order_event(order_id: uuid.UUID, event: str) -> None:
             return
         rider = db.get(User, order.rider_id) if order.rider_id else None
         order_url = f"{settings.PUBLIC_WEB_URL.rstrip('/')}/orders/{order.id}"
-        for note in _order_notifications(order, rider, event):
+        notes = _order_notifications(order, rider, event)
+        for note in notes:
             if note.email:
                 send_email(
                     to=note.email,
@@ -249,6 +388,7 @@ def notify_order_event(order_id: uuid.UUID, event: str) -> None:
                 )
             if note.phone:
                 send_sms(to=note.phone, content=note.sms)
+        _dispatch_order_pushes(db, order, notes, event)
     except Exception:
         logger.exception("Order notification failed for %s (%s)", order_id, event)
     finally:

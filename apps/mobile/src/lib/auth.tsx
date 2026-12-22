@@ -16,6 +16,7 @@ import {
   setSessionTokens,
   setUnauthorizedHandler,
 } from './api';
+import { removeDeviceFromPush } from './push';
 import { clearTokens, loadAccessToken, saveTokens } from './storage';
 import type { AuthUser, TokenResponse, UserRole, VendorCategory } from '@/types/api';
 
@@ -53,6 +54,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Unregister this phone while the access token is still valid so the next
+    // account on this device does not receive the previous user's order pushes.
+    try {
+      await removeDeviceFromPush();
+    } catch {
+      // Signing out must succeed even when the device is offline.
+    }
     setAccessToken(null);
     setRefreshToken(null);
     setUser(null);

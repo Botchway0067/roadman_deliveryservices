@@ -153,13 +153,15 @@ Back up `VERIFICATION_DOCUMENT_DIR` alongside the database and proof volume. KYC
 
 Phase 1 does not claim capabilities that are not implemented:
 
-- Email and SMS notifications are integrated but stay disabled until `RESEND_API_KEY` and the `HUBTEL_SMS_*` variables are set. Without keys, events are logged and skipped. No push-notification provider is connected; clients still poll for request, offer, and tracking changes.
+- Email and SMS notifications are integrated but stay disabled until `RESEND_API_KEY` and the `HUBTEL_SMS_*` variables are set. Without keys, events are logged and skipped. Mobile push notifications use Expo's free push service: set `PUSH_NOTIFICATIONS_ENABLED=true` on the API (and optionally `EXPO_PUSH_ACCESS_TOKEN` if Enhanced Push Security is enabled in the Expo project). Clients still poll for request, offer, and tracking changes as a fallback.
 - Online payments use Hubtel Online Checkout and are disabled until the `HUBTEL_PAYMENTS_*` variables are set. Cash on delivery remains the default. Provider callbacks are verified with a status lookup before an order is marked paid. No payout settlement is implemented, and recorded partner compensation is not represented as a verified payout.
 - No continuous location tracking, WebSocket channel, or public proof URL is exposed.
 
 ## Notifications and online payments
 
-Order events trigger notifications to the customer, vendor owner, and assigned partner: order placed, payment confirmed, accepted, preparing, ready, cancelled, partner assigned, picked up, and delivered. Delivery PINs are never sent by email or SMS; they remain in the authenticated app.
+Order events trigger notifications to the customer, vendor owner, and assigned partner: order placed, payment confirmed, accepted, preparing, ready, cancelled, partner assigned, picked up, and delivered. Delivery PINs are never sent by email, SMS, or push; they remain in the authenticated app.
+
+**Mobile push notifications.** The Expo app registers an Expo push token with `POST /api/v1/notifications/device-tokens` when the user turns on "Order updates" (on any account screen) and already-granted permission is synced automatically on launch. `DELETE /api/v1/notifications/device-tokens` deactivates the token on sign-out or when the user turns notifications off, and a device that signs into a different account is reassigned to that account. Tokens Expo reports as `DeviceNotRegistered` are deactivated automatically. Tokens are stored in the `device_tokens` table (migration `b2e4f6a8c0d1`). Remote push requires a physical device and a development/production build configured with an EAS project (`extra.eas.projectId`); Expo Go on Android cannot receive remote push notifications. Tapping a notification opens the matching order (customer), job (rider), or orders list (vendor).
 
 Email delivery uses Resend (`POST https://api.resend.com/emails`). SMS uses Hubtel Business SMS (`POST https://sms.hubtel.com/v1/messages/send`, HTTP Basic auth, `From`/`To`/`Content`). Ghana phone numbers are normalized to `233XXXXXXXXX`; invalid numbers are skipped.
 
@@ -207,5 +209,5 @@ The PostgreSQL test is skipped when `ROADMAN_TEST_POSTGRES_URL` is absent. SQLit
 - Apply migrations as a controlled release step and retain a verified database backup.
 - Move proof files and KYC documents to durable private object storage before running multiple API instances.
 - Configure real notification, payment verification, and payout providers when those capabilities are launched. Phone OTP requires either `HUBTEL_SMS_*` or `RESEND_API_KEY` in production.
-- To enable notifications and online payments, set `RESEND_API_KEY`/`RESEND_FROM_EMAIL`, `HUBTEL_SMS_CLIENT_ID`/`HUBTEL_SMS_CLIENT_SECRET`/`HUBTEL_SMS_SENDER_ID`, and `HUBTEL_PAYMENTS_API_ID`/`HUBTEL_PAYMENTS_API_KEY`/`HUBTEL_COLLECTION_ACCOUNT`/`PAYMENT_CALLBACK_BASE_URL`, then allowlist the API server's outbound IP with Hubtel.
+- To enable notifications and online payments, set `PUSH_NOTIFICATIONS_ENABLED=true`, `RESEND_API_KEY`/`RESEND_FROM_EMAIL`, `HUBTEL_SMS_CLIENT_ID`/`HUBTEL_SMS_CLIENT_SECRET`/`HUBTEL_SMS_SENDER_ID`, and `HUBTEL_PAYMENTS_API_ID`/`HUBTEL_PAYMENTS_API_KEY`/`HUBTEL_COLLECTION_ACCOUNT`/`PAYMENT_CALLBACK_BASE_URL`, then allowlist the API server's outbound IP with Hubtel.
 - Restrict database, proof-volume, secret, and administrator access; monitor API and worker logs.

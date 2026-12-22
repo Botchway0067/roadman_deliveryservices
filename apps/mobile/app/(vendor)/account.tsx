@@ -7,6 +7,7 @@ import { LogOut, MapPin, Save, ShieldCheck, Store } from 'lucide-react-native';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/Field';
 import { Notice } from '@/components/Notice';
+import { NotificationSettingsCard } from '@/components/NotificationSettingsCard';
 import { PhoneVerificationCard } from '@/components/PhoneVerificationCard';
 import {
   AppHeader,
@@ -173,6 +174,7 @@ export default function VendorAccountScreen() {
           </Card>
 
           <PhoneVerificationCard />
+          <NotificationSettingsCard />
 
           <VerificationCard subtitle="Upload your business registration, category licence, and a premises photo. Admins approve these before your store is verified." />
 

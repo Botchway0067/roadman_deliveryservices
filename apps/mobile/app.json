@@ -58,7 +58,14 @@
           "cameraPermission": "RoadMan uses the camera to photograph private delivery proof."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#0E6B4F",
+          "defaultChannel": "orders"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

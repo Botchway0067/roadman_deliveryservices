@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     HUBTEL_SMS_CLIENT_SECRET: str = ""
     HUBTEL_SMS_SENDER_ID: str = "RoadMan"
 
+    # Expo push notifications (free service, no key required). Kept off by
+    # default so tests and unconfigured deployments never call out to Expo.
+    PUSH_NOTIFICATIONS_ENABLED: bool = False
+    EXPO_PUSH_ACCESS_TOKEN: str = ""
+
     HUBTEL_PAYMENTS_API_ID: str = ""
     HUBTEL_PAYMENTS_API_KEY: str = ""
     HUBTEL_COLLECTION_ACCOUNT: str = ""
@@ -69,6 +74,10 @@ class Settings(BaseSettings):
     @property
     def sms_notifications_enabled(self) -> bool:
         return bool(self.HUBTEL_SMS_CLIENT_ID.strip() and self.HUBTEL_SMS_CLIENT_SECRET.strip())
+
+    @property
+    def push_notifications_enabled(self) -> bool:
+        return bool(self.PUSH_NOTIFICATIONS_ENABLED)
 
     @property
     def hubtel_payments_enabled(self) -> bool:

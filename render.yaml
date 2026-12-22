@@ -25,6 +25,10 @@ envVarGroups:
         sync: false
       - key: HUBTEL_SMS_SENDER_ID
         value: RoadMan
+      - key: PUSH_NOTIFICATIONS_ENABLED
+        value: "true"
+      - key: EXPO_PUSH_ACCESS_TOKEN
+        sync: false
       - key: HUBTEL_PAYMENTS_API_ID
         sync: false
       - key: HUBTEL_PAYMENTS_API_KEY
