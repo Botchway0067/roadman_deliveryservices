@@ -154,7 +154,7 @@ export function VendorProductEditor({
     >
       <form
         onSubmit={onSubmit}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-[color:var(--bg-card)] p-6 shadow-xl"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
@@ -165,7 +165,7 @@ export function VendorProductEditor({
               Listings appear in the marketplace once your store is verified.
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[color:var(--text-muted)] hover:bg-[#f3f3f5]" aria-label="Close editor">
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[color:var(--text-muted)] hover:bg-[color:var(--bg-soft)]" aria-label="Close editor">
             <X size={18} />
           </button>
         </div>

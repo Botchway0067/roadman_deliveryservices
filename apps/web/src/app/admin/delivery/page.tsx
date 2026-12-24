@@ -534,7 +534,7 @@ function PartnerDirectory({
         <div className="catalog-toolbar">
           <label className="w-full max-w-md"><span className="sr-only">Search delivery partners</span><input type="search" className="auth-input" placeholder="Search name, email or phone" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
           <label><span className="sr-only">Filter partners by mode status</span><select className="role-secondary-button" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | PartnerModeStatus)}><option value="all">All mode statuses</option>{PARTNER_MODE_STATUSES.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
-          <span className="text-xs font-semibold text-[#8a8692]">{filtered.length} of {partners.length} shown</span>
+          <span className="text-xs font-semibold text-[color:var(--text-muted)]">{filtered.length} of {partners.length} shown</span>
         </div>
       </div>
       {filtered.length === 0 ? (

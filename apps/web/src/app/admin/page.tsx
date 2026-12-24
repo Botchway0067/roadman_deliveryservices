@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardList, ReceiptText, Store, Users, WalletCards } from "lucide-react";
+import { ArrowRight, ClipboardList, ReceiptText, ShieldCheck, Store, Users, WalletCards } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
   WorkspaceError,
+  WorkspaceHero,
   WorkspaceLoading,
   WorkspaceStat,
   WorkspaceStatus,
@@ -64,22 +65,41 @@ export default function AdminOverviewPage() {
     refetchInterval: 30_000,
   });
 
+  const verificationQuery = useQuery({
+    queryKey: ["admin", "verification", "pending-count"],
+    queryFn: async () => {
+      const { data } = await api.get<{ id: string }[]>("/admin/verification?status=pending");
+      return data;
+    },
+    enabled: isAdmin,
+    refetchInterval: 60_000,
+  });
+
   const overview = overviewQuery.data;
   const recentOrders = ordersQuery.data?.slice(0, 6) ?? [];
+  const pendingDocuments = verificationQuery.data?.length ?? null;
 
   return (
     <RoleGuard role="admin">
       <WorkspaceShell role="admin">
         <div className="stack">
-          <header className="workspace-heading">
-            <div>
-              <span className="workspace-eyebrow">Admin console</span>
-              <h1>Platform overview</h1>
-              <p>Monitor people, vendors and delivery operations across RoadMan.</p>
-            </div>
-            <div className="workspace-heading-actions">
+          <WorkspaceHero
+            eyebrow="Admin console"
+            title="Platform overview"
+            description="Monitor people, vendors and delivery operations across RoadMan, with the queue that needs attention first."
+            icon={ShieldCheck}
+            signals={overview ? [
+              { label: "Gross sales", value: formatPesewas(overview.gross_sales_pesewas), detail: `${overview.delivered_orders} delivered orders` },
+              { label: "Total orders", value: overview.total_orders, detail: `${overview.active_orders} active now` },
+              { label: "People", value: overview.total_users, detail: `${overview.customers} customers · ${overview.riders} riders` },
+              { label: "Live capacity", value: overview.available_riders, detail: `${overview.active_vendors} active vendors` },
+            ] : []}
+            actions={<>
               <Link href="/admin/orders" className="role-primary-button">
                 <ReceiptText size={16} /> Monitor orders
+              </Link>
+              <Link href="/admin/verification" className="role-secondary-button">
+                <ShieldCheck size={16} /> Review verification{pendingDocuments ? ` (${pendingDocuments})` : ""}
               </Link>
               <Link href="/admin/users" className="role-secondary-button">
                 <Users size={16} /> Manage users
@@ -87,8 +107,8 @@ export default function AdminOverviewPage() {
               <Link href="/admin/vendors" className="role-secondary-button">
                 <Store size={16} /> Review vendors
               </Link>
-            </div>
-          </header>
+            </>}
+          />
 
           {overviewQuery.isLoading ? (
             <section className="panel"><WorkspaceLoading /></section>
@@ -181,6 +201,28 @@ export default function AdminOverviewPage() {
             </section>
 
             <aside className="stack">
+              <section className="panel" aria-labelledby="verification-queue-heading">
+                <div className="panel-header">
+                  <div>
+                    <h2 id="verification-queue-heading">Verification queue</h2>
+                    <p>Documents waiting for an admin decision.</p>
+                  </div>
+                  <span className="status-badge" data-status={pendingDocuments ? "pending" : "approved"}>
+                    {pendingDocuments === null ? "Checking" : `${pendingDocuments} pending`}
+                  </span>
+                </div>
+                <div className="panel-body stack">
+                  <p>
+                    {pendingDocuments
+                      ? "Review identity and business documents so new riders and vendors can start trading."
+                      : "The review queue is clear. New uploads will appear here automatically."}
+                  </p>
+                  <Link href="/admin/verification" className="role-secondary-button">
+                    Open verification hub <ArrowRight size={15} />
+                  </Link>
+                </div>
+              </section>
+
               {overviewQuery.isLoading ? (
                 <section className="panel"><WorkspaceLoading /></section>
               ) : overviewQuery.isError ? (
@@ -195,7 +237,7 @@ export default function AdminOverviewPage() {
                   </div>
                   <div className="panel-body stack">
                     <section>
-                      <h3 className="mb-3 text-[10px] font-black uppercase tracking-[0.12em] text-[#8a8692]">User roles</h3>
+                      <h3 className="mb-3 text-[10px] font-black uppercase tracking-[0.12em] text-[color:var(--text-muted)]">User roles</h3>
                       <dl className="stack">
                         {[
                           ["Customers", overview.customers],
@@ -204,14 +246,14 @@ export default function AdminOverviewPage() {
                           ["Admins", overview.admins],
                         ].map(([label, value]) => (
                           <div key={label} className="flex items-center justify-between gap-4 text-xs">
-                            <dt className="text-[#77737f]">{label}</dt>
-                            <dd className="font-extrabold text-[#26232c]">{value}</dd>
+                            <dt className="text-[color:var(--text-secondary)]">{label}</dt>
+                            <dd className="font-extrabold text-[color:var(--text-primary)]">{value}</dd>
                           </div>
                         ))}
                       </dl>
                     </section>
-                    <section className="border-t border-[#ececf0] pt-4">
-                      <h3 className="mb-3 text-[10px] font-black uppercase tracking-[0.12em] text-[#8a8692]">Operations</h3>
+                    <section className="border-t border-[color:var(--border-subtle)] pt-4">
+                      <h3 className="mb-3 text-[10px] font-black uppercase tracking-[0.12em] text-[color:var(--text-muted)]">Operations</h3>
                       <dl className="stack">
                         {[
                           ["Active orders", overview.active_orders],
@@ -220,8 +262,8 @@ export default function AdminOverviewPage() {
                           ["Available riders", overview.available_riders],
                         ].map(([label, value]) => (
                           <div key={label} className="flex items-center justify-between gap-4 text-xs">
-                            <dt className="text-[#77737f]">{label}</dt>
-                            <dd className="font-extrabold text-[#26232c]">{value}</dd>
+                            <dt className="text-[color:var(--text-secondary)]">{label}</dt>
+                            <dd className="font-extrabold text-[color:var(--text-primary)]">{value}</dd>
                           </div>
                         ))}
                       </dl>

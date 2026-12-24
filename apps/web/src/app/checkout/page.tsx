@@ -391,7 +391,7 @@ function CheckoutContent() {
                 <span className="flex items-center justify-between mb-3"><Store size={21} className="text-[color:var(--roadman-green)]" />{mode === "preferred" && <Check size={17} className="text-[color:var(--roadman-green)]" />}</span>
                 <span className="block text-sm font-extrabold">Preferred vendor</span>
                 <span className="block text-xs leading-5 text-[color:var(--text-muted)] mt-1">Send the full cart directly to {preferredVendorName}.</span>
-                {hasMixedVendors && <span className="block text-[11px] font-bold text-red-600 mt-2">Your cart contains multiple vendors.</span>}
+                {hasMixedVendors && <span className="block text-[11px] font-bold text-[color:var(--roadman-red)] mt-2">Your cart contains multiple vendors.</span>}
               </button>
               <button
                 type="button"
@@ -599,14 +599,14 @@ function DeliveryOptionCard({
   return (
     <label className={`rounded-2xl border p-4 transition ${selected ? "border-[color:var(--roadman-green)] bg-[color:var(--bg-soft)]" : "border-[color:var(--border-subtle)]"} ${expired ? "opacity-60" : "cursor-pointer hover:border-[color:var(--roadman-green)]"}`}>
       <span className="flex items-start justify-between gap-3">
-        <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-white grid place-items-center text-[color:var(--roadman-green)]"><Icon size={21} /></span><span><strong className="block text-sm">{option.label}</strong><small className="text-[10px] text-[color:var(--text-muted)]">{DELIVERY_MODES[option.mode].shortLabel} delivery</small></span></span>
+        <span className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-[color:var(--bg-soft)] grid place-items-center text-[color:var(--roadman-green)]"><Icon size={21} /></span><span><strong className="block text-sm">{option.label}</strong><small className="text-[10px] text-[color:var(--text-muted)]">{DELIVERY_MODES[option.mode].shortLabel} delivery</small></span></span>
         <input type="radio" name="delivery-mode" checked={selected} disabled={expired} onChange={onSelect} />
       </span>
       <span className="block text-xs leading-5 text-[color:var(--text-muted)] mt-3">{option.description}</span>
       <span className="flex items-center justify-between gap-3 mt-4"><strong className="text-base text-[color:var(--roadman-green)]">{formatPesewas(option.delivery_fee_pesewas)}</strong><span className="text-xs font-bold flex items-center gap-1"><Clock3 size={13} /> {option.estimated_delivery_minutes} min</span></span>
       <span className="block text-[10px] text-[color:var(--text-muted)] mt-1">{option.distance_km.toFixed(1)} km · {option.available_partner_count} partners available</span>
       {option.recommended && <span className="inline-flex items-center gap-1 mt-3 rounded-full bg-[color:var(--roadman-green)] px-2 py-1 text-[10px] font-bold text-white"><Sparkles size={11} /> Recommended</span>}
-      {expired && <span className="block text-[10px] font-bold text-red-600 mt-2">Quote expired — refresh options</span>}
+      {expired && <span className="block text-[10px] font-bold text-[color:var(--roadman-red)] mt-2">Quote expired — refresh options</span>}
       {option.limitations.length > 0 && <span className="block text-[10px] leading-4 text-[color:var(--text-muted)] mt-2">{option.limitations.join(" · ")}</span>}
     </label>
   );

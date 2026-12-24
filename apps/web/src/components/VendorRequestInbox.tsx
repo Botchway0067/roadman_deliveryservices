@@ -197,7 +197,7 @@ export function VendorRequestInbox() {
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <WorkspaceStatus status={offer.status} />
                     <WorkspaceStatus status={request.status} />
-                    <span className="text-[10px] font-bold text-[#8a8692]">
+                    <span className="text-[10px] font-bold text-[color:var(--text-muted)]">
                       #{offer.id.slice(0, 8).toUpperCase()} · {formatDate(request.created_at)}
                     </span>
                   </div>
@@ -227,7 +227,7 @@ export function VendorRequestInbox() {
                     <Clock size={13} aria-hidden="true" /> Vendor response window ends {formatDate(request.expires_at)}
                   </p>
 
-                  <div className="mt-4 rounded-xl bg-[#f5faf7] p-4 text-[11px] leading-5 text-[#476252]">
+                  <div className="mt-4 rounded-xl bg-[color:var(--roadman-green-soft)] p-4 text-[11px] leading-5 text-[color:var(--text-secondary)]">
                     <p className="font-extrabold">Two-stage request</p>
                     <p className="mt-1">
                       Accepting prepares a final product and delivery quote for the customer. It does not create an order or reserve stock.
@@ -236,7 +236,7 @@ export function VendorRequestInbox() {
                   </div>
 
                   <label className="mt-4 block max-w-md">
-                    <span className="mb-1 block text-[10px] font-black uppercase tracking-[0.08em] text-[#8a8692]">
+                    <span className="mb-1 block text-[10px] font-black uppercase tracking-[0.08em] text-[color:var(--text-muted)]">
                       Your matching inventory item
                     </span>
                     <select
@@ -262,19 +262,19 @@ export function VendorRequestInbox() {
                     </select>
                   </label>
                   {productsQuery.isSuccess && matchingProducts.length === 0 && (
-                    <p className="mt-2 text-[11px] font-bold text-[#8a5b16]">
+                    <p className="mt-2 text-[11px] font-bold text-[color:var(--roadman-amber)]">
                       No available listing currently has enough stock for {request.quantity}. You can decline this request.
                     </p>
                   )}
-                  {stockProblem && <p className="mt-2 text-[11px] font-bold text-red-600">{stockProblem}</p>}
+                  {stockProblem && <p className="mt-2 text-[11px] font-bold text-[color:var(--roadman-red)]">{stockProblem}</p>}
                   {quotedSubtotal !== null && (
-                    <p className="mt-2 text-xs font-bold text-[#5f5b67]">
+                    <p className="mt-2 text-xs font-bold text-[color:var(--text-secondary)]">
                       Product subtotal: {formatPesewas(quotedSubtotal)}. Delivery and service fees are calculated by the final quote.
                     </p>
                   )}
 
                   <label className="mt-4 block max-w-md">
-                    <span className="mb-1 block text-[10px] font-black uppercase tracking-[0.08em] text-[#8a8692]">
+                    <span className="mb-1 block text-[10px] font-black uppercase tracking-[0.08em] text-[color:var(--text-muted)]">
                       Response note <span className="font-normal normal-case tracking-normal">(optional)</span>
                     </span>
                     <input
@@ -351,7 +351,7 @@ export function VendorRequestInbox() {
                       Decline
                     </button>
                   </div>
-                  <p className="mt-3 max-w-[220px] text-[10px] leading-5 text-[#7b847d]">
+                  <p className="mt-3 max-w-[220px] text-[10px] leading-5 text-[color:var(--text-muted)]">
                     {responseDraft.confirmed
                       ? "Click again to send the quote. Nothing has been ordered or reserved yet."
                       : statusLabel("Final_quote_awaits_customer_confirmation")}

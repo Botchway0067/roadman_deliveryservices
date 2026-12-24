@@ -87,7 +87,7 @@ export default function AdminVerificationPage() {
                 className={`px-4 py-2 rounded-full text-xs font-black uppercase tracking-wide border transition ${
                   filter === value
                     ? "bg-[color:var(--roadman-green)] text-white border-transparent"
-                    : "bg-white border-[color:var(--line)] text-[color:var(--text-muted)]"
+                    : "bg-[color:var(--bg-card)] border-[color:var(--line)] text-[color:var(--text-muted)]"
                 }`}
               >
                 {value === "pending" ? `Pending (${pendingCount || 0})` : "All documents"}
@@ -196,7 +196,7 @@ function DocumentCard({ document, onReviewed }: { document: VerificationDocument
       </div>
 
       {document.review_note ? (
-        <p className="text-xs mt-2 text-red-600">Note: {document.review_note}</p>
+        <p className="text-xs mt-2 text-[color:var(--roadman-red)]">Note: {document.review_note}</p>
       ) : null}
 
       <div className="flex flex-wrap gap-2 mt-4">
@@ -221,7 +221,7 @@ function DocumentCard({ document, onReviewed }: { document: VerificationDocument
           <button
             type="button"
             onClick={() => setRejecting((current) => !current)}
-            className="px-4 py-2 rounded-full border border-red-200 text-red-600 text-xs font-bold"
+            className="px-4 py-2 rounded-full border border-[color:var(--roadman-red)] text-[color:var(--roadman-red)] text-xs font-bold"
           >
             <X size={15} /> Reject
           </button>
@@ -240,14 +240,14 @@ function DocumentCard({ document, onReviewed }: { document: VerificationDocument
             type="button"
             disabled={!note.trim() || review.isPending}
             onClick={() => review.mutate("rejected")}
-            className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-[color:var(--roadman-red)] text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
           >
             Confirm rejection
           </button>
         </div>
       ) : null}
 
-      {previewError ? <p className="text-xs text-red-600 mt-2">{previewError}</p> : null}
+      {previewError ? <p className="text-xs text-[color:var(--roadman-red)] mt-2">{previewError}</p> : null}
 
       {previewUrl ? (
         isImage ? (

@@ -25,6 +25,7 @@ import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
   WorkspaceError,
+  WorkspaceHero,
   WorkspaceLoading,
   WorkspaceStat,
   WorkspaceStatus,
@@ -473,18 +474,38 @@ function RiderWorkspace() {
 
       {view === "dashboard" && (
         <>
-          <WorkspaceHeading
+          <WorkspaceHero
             eyebrow="Partner dashboard"
             title={`Welcome back, ${user?.full_name?.trim().split(/\s+/)[0] || "partner"}.`}
             description="Manage your approved modes, receive targeted nearby offers, and complete deliveries securely."
-            action={<Link href="/rider?view=jobs" className="role-primary-button">Delivery jobs <ArrowRight size={15} /></Link>}
+            icon={Bike}
+            signals={[
+              {
+                label: "Availability",
+                value: profile?.is_available ? "Online" : "Offline",
+                detail: profile?.active_mode ? DELIVERY_MODES[profile.active_mode].label : "No active mode",
+              },
+              {
+                label: "Targeted offers",
+                value: offers.length,
+                detail: profile?.is_available ? "Live nearby jobs" : "Go online to receive",
+              },
+              {
+                label: "Active deliveries",
+                value: activeJobs.length,
+                detail: activeJobs.length ? "Job in progress" : "One job at a time",
+              },
+              {
+                label: "Recorded compensation",
+                value: formatPesewas(compensationTotal),
+                detail: `${deliveredJobs.length} delivered records`,
+              },
+            ]}
+            actions={<>
+              <Link href="/rider?view=jobs" className="role-primary-button">Delivery jobs <ArrowRight size={15} /></Link>
+              <Link href="/rider?view=earnings" className="role-secondary-button"><WalletCards size={15} /> Earnings</Link>
+            </>}
           />
-          <div className="stat-grid">
-            <WorkspaceStat label="Active deliveries" value={activeJobs.length} detail="One active job at a time" icon={Bike} />
-            <WorkspaceStat label="Targeted offers" value={offers.length} detail="Private, ranked nearby jobs" icon={ClipboardList} />
-            <WorkspaceStat label="Recent deliveries" value={deliveredJobs.length} detail="Up to 20 returned records" icon={PackageCheck} />
-            <WorkspaceStat label="Recorded compensation" value={formatPesewas(compensationTotal)} detail="Delivered records, not a payout" icon={WalletCards} />
-          </div>
           <div className="workspace-grid">
             <div className="stack">
               <CurrentDelivery jobs={activeJobs} onPickup={(job) => jobMutation.mutate({ job, action: "picked_up" })} pendingJobId={jobMutation.isPending ? jobMutation.variables?.job.id ?? null : null} onVerify={(job, pin) => jobMutation.mutate({ job, action: "verify-pin", pin })} onProof={(job, file) => proofMutation.mutate({ job, file })} proofPending={proofMutation.isPending} />
@@ -665,7 +686,7 @@ function OnboardingPanel({ profile, pending, onSave, onActiveMode }: {
       </div>
       <div className="panel-body stack">
         {profile?.modes.length ? profile.modes.map((mode) => (
-          <div key={mode.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ececf0] p-3">
+          <div key={mode.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--border-subtle)] p-3">
             <div><strong>{DELIVERY_MODES[mode.mode].label}</strong><p className="text-[11px]">Up to {mode.max_weight_kg} kg · {mode.max_item_count} items · {mode.allowed_package_sizes.join(", ")}</p></div>
             <WorkspaceStatus status={mode.status} />
           </div>
@@ -694,7 +715,7 @@ function OnboardingPanel({ profile, pending, onSave, onActiveMode }: {
               <legend className="text-xs font-extrabold">Delivery modes</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {MODES.map((mode) => (
-                  <label key={mode} className="flex items-center gap-2 rounded-xl border border-[#ececf0] p-3 text-xs font-bold">
+                  <label key={mode} className="flex items-center gap-2 rounded-xl border border-[color:var(--border-subtle)] p-3 text-xs font-bold">
                     <input type="checkbox" checked={Boolean(drafts[mode])} onChange={() => {
                       setDrafts((current) => ({ ...current, [mode]: current[mode] ? undefined : modeDraft(mode) }));
                       if (activeMode === mode && drafts[mode]) setActiveMode(MODES.find((item) => item !== mode && drafts[item]) ?? mode);
@@ -707,7 +728,7 @@ function OnboardingPanel({ profile, pending, onSave, onActiveMode }: {
             {selectedModes.map((mode) => {
               const draft = drafts[mode]!;
               return (
-                <fieldset key={mode} className="stack rounded-2xl border border-[#ececf0] p-4">
+                <fieldset key={mode} className="stack rounded-2xl border border-[color:var(--border-subtle)] p-4">
                   <legend className="px-2 text-sm font-extrabold">{DELIVERY_MODES[mode].label}</legend>
                   <label className="flex items-center gap-2 text-xs font-bold"><input type="radio" name="active-mode" checked={activeMode === mode} onChange={() => setActiveMode(mode)} /> Use as active mode</label>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -760,7 +781,7 @@ function OfferInbox({ offers, now, disabled, pendingOfferId, onAction, compact =
             return (
               <article key={offer.id} className="order-row" aria-busy={pending}>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><WorkspaceStatus status={offer.status} /><span className="text-[10px] font-bold text-[#8a8692]">{DELIVERY_MODES[offer.mode].label} · #{offer.order_id.slice(0, 8).toUpperCase()}</span></div>
+                  <div className="flex flex-wrap items-center gap-2"><WorkspaceStatus status={offer.status} /><span className="text-[10px] font-bold text-[color:var(--text-muted)]">{DELIVERY_MODES[offer.mode].label} · #{offer.order_id.slice(0, 8).toUpperCase()}</span></div>
                   <h3>{offer.package_summary}</h3>
                   <p><MapPin size={13} className="inline" /> Pickup area: {offer.pickup_area}</p>
                   <p>Destination area: {offer.destination_area}</p>

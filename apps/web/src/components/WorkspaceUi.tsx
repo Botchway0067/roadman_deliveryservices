@@ -1,5 +1,54 @@
+import type { ReactNode } from "react";
 import { AlertCircle, type LucideIcon } from "lucide-react";
 import { statusLabel } from "@/lib/workspace";
+
+export type WorkspaceHeroSignal = {
+  label: string;
+  value: string | number;
+  detail?: string;
+};
+
+export function WorkspaceHero({
+  eyebrow,
+  title,
+  description,
+  icon: Icon,
+  actions,
+  signals = [],
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  actions?: ReactNode;
+  signals?: WorkspaceHeroSignal[];
+}) {
+  return (
+    <section className="workspace-hero" aria-label={title}>
+      <span className="workspace-hero-orbit" aria-hidden="true" />
+      <div className="workspace-hero-copy">
+        <div className="workspace-hero-eyebrow">
+          <span className="workspace-hero-icon" aria-hidden="true"><Icon size={16} /></span>
+          {eyebrow}
+        </div>
+        <h1>{title}</h1>
+        <p>{description}</p>
+        {actions ? <div className="workspace-hero-actions">{actions}</div> : null}
+      </div>
+      {signals.length > 0 ? (
+        <dl className="workspace-hero-signals">
+          {signals.map((signal) => (
+            <div key={signal.label}>
+              <dt>{signal.label}</dt>
+              <dd>{signal.value}</dd>
+              {signal.detail ? <small>{signal.detail}</small> : null}
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </section>
+  );
+}
 
 export function WorkspaceLoading() {
   return (

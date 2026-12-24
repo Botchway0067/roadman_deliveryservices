@@ -331,7 +331,7 @@ function VendorMenuContent() {
                 <span className="sr-only">Search listings</span>
                 <Search
                   size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8692]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -440,7 +440,7 @@ function VendorMenuContent() {
                       <td>
                         <div className="flex min-w-[220px] items-center gap-3">
                           {product.image_url ? (
-                            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#f3f3f5]">
+                            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[color:var(--bg-soft)]">
                               <Image
                                 src={product.image_url}
                                 alt={product.name}
@@ -452,13 +452,13 @@ function VendorMenuContent() {
                               />
                             </span>
                           ) : (
-                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#f3f3f5] text-[#8a8692]">
+                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[color:var(--bg-soft)] text-[color:var(--text-muted)]">
                               <Package size={18} aria-hidden="true" />
                             </span>
                           )}
                           <div className="min-w-0">
                             <strong>{product.name}</strong>
-                            <span className="mt-1 block max-w-[240px] truncate text-[10px] text-[#8a8692]">
+                            <span className="mt-1 block max-w-[240px] truncate text-[10px] text-[color:var(--text-muted)]">
                               {product.description || "No description"}
                             </span>
                             <div className="mt-2 flex items-center gap-1.5">
@@ -471,7 +471,7 @@ function VendorMenuContent() {
                               </button>
                               <button
                                 type="button"
-                                className="table-action inline-flex items-center gap-1 text-[#b42318]"
+                                className="table-action inline-flex items-center gap-1 text-[color:var(--roadman-red)]"
                                 disabled={deleteProduct.isPending && deleteProduct.variables?.id === product.id}
                                 onClick={() => requestDelete(product)}
                               >
@@ -512,7 +512,7 @@ function VendorMenuContent() {
                             {inventoryPending ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : "Save"}
                           </button>
                         </div>
-                        <p className="mt-1 text-[10px] text-[#8a8692]">{product.stock_quantity === null ? "No stock cap" : `${product.stock_quantity} remaining`}</p>
+                        <p className="mt-1 text-[10px] text-[color:var(--text-muted)]">{product.stock_quantity === null ? "No stock cap" : `${product.stock_quantity} remaining`}</p>
                         {updateInventory.isError && updateInventory.variables?.id === product.id && <WorkspaceError message={errorMessage(updateInventory.error)} />}
                       </td>
                       <td>
@@ -562,7 +562,7 @@ function VendorMenuContent() {
                                 }
                               />
                             </label>
-                            <label className="col-span-2 flex items-center gap-2 text-[10px] font-bold text-[#5f5b67]">
+                            <label className="col-span-2 flex items-center gap-2 text-[10px] font-bold text-[color:var(--text-secondary)]">
                               <input
                                 type="checkbox"
                                 checked={fulfillmentDraft.isFragile === "true"}
@@ -610,10 +610,10 @@ function VendorMenuContent() {
                               </button>
                             )}
                           </div>
-                          <p className="mt-1 text-[10px] leading-4 text-[#8a8692]">
+                          <p className="mt-1 text-[10px] leading-4 text-[color:var(--text-muted)]">
                             Saved: {savedWeightLabel} · {product.package_size || "No package size"} · {product.is_fragile ? "Fragile" : "Not fragile"}
                           </p>
-                          <p className="mt-1 text-[10px] leading-4 text-[#8a8692]">Blank weight or package size clears it on save.</p>
+                          <p className="mt-1 text-[10px] leading-4 text-[color:var(--text-muted)]">Blank weight or package size clears it on save.</p>
                           {updateFulfillment.isError && updateFulfillment.variables?.id === product.id && <WorkspaceError message={errorMessage(updateFulfillment.error)} />}
                         </form>
                       </td>
@@ -637,7 +637,7 @@ function VendorMenuContent() {
                           >
                             <span />
                           </button>
-                          <span className="text-[10px] font-bold text-[#5f5b67]">
+                          <span className="text-[10px] font-bold text-[color:var(--text-secondary)]">
                             {isMutating ? "Updating…" : availabilityLabel}
                           </span>
                           {isMutating && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}

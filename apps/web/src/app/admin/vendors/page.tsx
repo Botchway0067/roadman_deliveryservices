@@ -220,7 +220,7 @@ export default function AdminVendorsPage() {
                     {VENDOR_CATEGORIES.map((category) => <option key={category.value} value={category.value}>{category.label}</option>)}
                   </select>
                 </label>
-                <span className="text-xs font-semibold text-[#8a8692]">
+                <span className="text-xs font-semibold text-[color:var(--text-muted)]">
                   {filteredVendors.length} of {vendors.length} vendors
                 </span>
               </div>
@@ -275,7 +275,7 @@ export default function AdminVendorsPage() {
                               <td>
                                 <WorkspaceStatus status={vendor.verification_status} />
                                 {vendor.verification_note ? (
-                                  <p className="text-xs text-[#8a8692]" title={vendor.verification_note} style={{ marginTop: 4, maxWidth: 180 }}>
+                                  <p className="text-xs text-[color:var(--text-muted)]" title={vendor.verification_note} style={{ marginTop: 4, maxWidth: 180 }}>
                                     {vendor.verification_note}
                                   </p>
                                 ) : null}

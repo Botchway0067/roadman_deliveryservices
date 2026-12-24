@@ -24,6 +24,7 @@ import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
   WorkspaceError,
+  WorkspaceHero,
   WorkspaceLoading,
   WorkspaceStat,
   WorkspaceStatus,
@@ -332,33 +333,54 @@ function VendorOverviewContent() {
     });
   };
 
-  const heading = (
-    <header className="workspace-heading">
-      <div>
-        <div className="workspace-eyebrow">Vendor workspace</div>
-        <h1>Store overview</h1>
-        <p>Track incoming orders, fulfilment and delivered order value.</p>
-      </div>
-      <div className="workspace-heading-actions">
-        <Link href="/vendor/menu" className="role-secondary-button">
-          <Package size={16} aria-hidden="true" /> Manage catalog
-        </Link>
-      </div>
-    </header>
-  );
-
-  if (profileQuery.isLoading || ordersQuery.isLoading) {
-    return <>{heading}<WorkspaceLoading /></>;
-  }
-
   const orders = ordersQuery.data ?? [];
+  const ordersReady = ordersQuery.isSuccess;
   const activeOrders = orders.filter((order) => ACTIVE_STATUSES.has(order.status));
   const closedOrders = orders.filter((order) => CLOSED_STATUSES.has(order.status)).slice(0, 8);
   const deliveredOrders = orders.filter(
     (order) => order.status === "delivered" || order.status === "completed",
   );
   const deliveredValue = deliveredOrders.reduce((total, order) => total + order.total_pesewas, 0);
-  const ordersReady = ordersQuery.isSuccess;
+
+  const heading = (
+    <WorkspaceHero
+      eyebrow={`Vendor workspace${profile ? ` · ${vendorCategoryLabel(profile.category)}` : ""}`}
+      title={profile?.name ?? "Store overview"}
+      description="Track incoming orders, fulfilment and delivered order value while keeping your storefront ready for riders."
+      icon={Store}
+      signals={[
+        {
+          label: "Store status",
+          value: profileQuery.isLoading ? "—" : profile?.is_verified ? "Verified" : "Pending",
+          detail: profile ? (profile.is_verified ? "Live on marketplace" : "Awaiting admin review") : "Loading storefront",
+        },
+        {
+          label: "Pickup pin",
+          value: profileQuery.isLoading ? "—" : profile?.pickup_latitude != null ? "Ready" : "Missing",
+          detail: profile?.pickup_latitude != null ? "Riders can navigate" : "Add coordinates below",
+        },
+        {
+          label: "Active orders",
+          value: ordersReady ? activeOrders.length : "—",
+          detail: "Placed through picked up",
+        },
+        {
+          label: "Delivered value",
+          value: ordersReady ? formatPesewas(deliveredValue) : "—",
+          detail: `${deliveredOrders.length} fulfilled order${deliveredOrders.length === 1 ? "" : "s"}`,
+        },
+      ]}
+      actions={(
+        <Link href="/vendor/menu" className="role-primary-button">
+          <Package size={16} aria-hidden="true" /> Manage catalog
+        </Link>
+      )}
+    />
+  );
+
+  if (profileQuery.isLoading || ordersQuery.isLoading) {
+    return <>{heading}<WorkspaceLoading /></>;
+  }
 
   return (
     <>
@@ -428,7 +450,7 @@ function VendorOverviewContent() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <WorkspaceStatus status={order.status} />
-                          <span className="text-[10px] font-bold text-[#8a8692]">
+                          <span className="text-[10px] font-bold text-[color:var(--text-muted)]">
                             #{shortOrderId(order.id)}
                             {order.created_at && ` · ${formatDate(order.created_at)}`}
                           </span>
@@ -465,7 +487,7 @@ function VendorOverviewContent() {
                                 aria-label={`Cancel order ${shortOrderId(order.id)}`}
                                 onClick={() => updateStatus.mutate({ id: order.id, status: "cancelled" })}
                               >
-                                <XCircle size={15} className="text-red-600" aria-hidden="true" />
+                                <XCircle size={15} className="text-[color:var(--roadman-red)]" aria-hidden="true" />
                                 Cancel order
                               </button>
                             )}
@@ -478,7 +500,7 @@ function VendorOverviewContent() {
                       </div>
 
                       <div className="order-row-total">
-                        <span className="text-[10px] font-bold text-[#8a8692]">Order total</span>
+                        <span className="text-[10px] font-bold text-[color:var(--text-muted)]">Order total</span>
                         <strong>{formatPesewas(order.total_pesewas)}</strong>
                         <p>{itemCount} {itemCount === 1 ? "item" : "items"}</p>
                       </div>
@@ -510,13 +532,13 @@ function VendorOverviewContent() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <WorkspaceStatus status={order.status} />
-                          <span className="text-[10px] font-bold text-[#8a8692]">#{shortOrderId(order.id)}</span>
+                          <span className="text-[10px] font-bold text-[color:var(--text-muted)]">#{shortOrderId(order.id)}</span>
                         </div>
                         <h3>{orderItemsSummary(order)}</h3>
                         <p>{order.delivery_address}</p>
                       </div>
                       <div className="order-row-total">
-                        <span className="text-[10px] font-bold text-[#8a8692]">Order total</span>
+                        <span className="text-[10px] font-bold text-[color:var(--text-muted)]">Order total</span>
                         <strong>{formatPesewas(order.total_pesewas)}</strong>
                         {order.created_at && <p>{formatDate(order.created_at)}</p>}
                       </div>
@@ -550,7 +572,7 @@ function VendorOverviewContent() {
                 />
               ) : (
                 <form onSubmit={savePickup} className="stack" noValidate>
-                  <p className="text-[11px] leading-5 text-[#7b847d]">
+                  <p className="text-[11px] leading-5 text-[color:var(--text-muted)]">
                     Save keeps every current value. Clear an optional field and save to remove it. Clear both coordinates together to remove the pin.
                   </p>
 
@@ -565,12 +587,12 @@ function VendorOverviewContent() {
                     />
                   </label>
 
-                  <div className="rounded-xl border border-[#e5e9e5] p-4">
+                  <div className="rounded-xl border border-[color:var(--border-subtle)] p-4">
                     <div className="flex items-start gap-3">
                       <Navigation size={18} className="mt-0.5 shrink-0 text-[color:var(--roadman-teal)]" aria-hidden="true" />
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-extrabold">Pickup pin</p>
-                        <p className="mt-1 text-[10px] leading-5 text-[#7b847d]">
+                        <p className="mt-1 text-[10px] leading-5 text-[color:var(--text-muted)]">
                           Use your device once to fill both coordinates. This does not continuously track your location; review the values before saving.
                         </p>
                         <button
@@ -586,7 +608,7 @@ function VendorOverviewContent() {
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-3">
                       <label>
-                        <span className="text-[10px] font-bold text-[#5f5b67]">Latitude</span>
+                        <span className="text-[10px] font-bold text-[color:var(--text-secondary)]">Latitude</span>
                         <input
                           type="number"
                           step="any"
@@ -599,7 +621,7 @@ function VendorOverviewContent() {
                         />
                       </label>
                       <label>
-                        <span className="text-[10px] font-bold text-[#5f5b67]">Longitude</span>
+                        <span className="text-[10px] font-bold text-[color:var(--text-secondary)]">Longitude</span>
                         <input
                           type="number"
                           step="any"
@@ -709,8 +731,8 @@ function VendorOverviewContent() {
                       <Store size={19} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-[15px] font-extrabold text-[#26232c]">{profile.name}</h3>
-                      <p className="mt-1 text-[11px] text-[#8a8692]">@{profile.slug}</p>
+                      <h3 className="text-[15px] font-extrabold text-[color:var(--text-primary)]">{profile.name}</h3>
+                      <p className="mt-1 text-[11px] text-[color:var(--text-muted)]">@{profile.slug}</p>
                     </div>
                   </div>
 
@@ -720,16 +742,16 @@ function VendorOverviewContent() {
                     <WorkspaceStatus status={profile.is_active ? "active" : "inactive"} />
                   </div>
 
-                  <div className="border-t border-[#ececf0] pt-4">
-                    <p className="text-[9px] font-black uppercase tracking-[0.1em] text-[#8a8692]">About the store</p>
-                    <p className="mt-2 text-xs leading-6 text-[#5f5b67]">
+                  <div className="border-t border-[color:var(--border-subtle)] pt-4">
+                    <p className="text-[9px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">About the store</p>
+                    <p className="mt-2 text-xs leading-6 text-[color:var(--text-secondary)]">
                       {profile.description || "No store description has been added yet."}
                     </p>
                   </div>
 
-                  <div className="border-t border-[#ececf0] pt-4">
-                    <p className="text-[9px] font-black uppercase tracking-[0.1em] text-[#8a8692]">Store address</p>
-                    <p className="mt-2 text-xs leading-6 text-[#5f5b67]">
+                  <div className="border-t border-[color:var(--border-subtle)] pt-4">
+                    <p className="text-[9px] font-black uppercase tracking-[0.1em] text-[color:var(--text-muted)]">Store address</p>
+                    <p className="mt-2 text-xs leading-6 text-[color:var(--text-secondary)]">
                       {profile.address || "No store address has been added yet."}
                     </p>
                   </div>

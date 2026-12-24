@@ -120,7 +120,7 @@ export default function AdminOrdersPage() {
               </select>
             </label>
             {ordersQuery.data ? (
-              <span className="text-xs font-semibold text-[#8a8692]">
+              <span className="text-xs font-semibold text-[color:var(--text-muted)]">
                 {filteredOrders.length} of {ordersQuery.data.length} orders
               </span>
             ) : null}

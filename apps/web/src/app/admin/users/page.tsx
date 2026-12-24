@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Search, Users } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Phone, Search, UserCheck, Users } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
   WorkspaceError,
   WorkspaceLoading,
+  WorkspaceStat,
   WorkspaceStatus,
 } from "@/components/WorkspaceUi";
 import { useAuth } from "@/lib/auth-context";
@@ -21,9 +22,11 @@ type AdminUser = {
   id: string;
   email: string;
   full_name: string;
+  phone: string | null;
   role: Role;
   is_active: boolean;
   is_verified: boolean;
+  phone_verified: boolean;
   created_at: string;
 };
 
@@ -84,10 +87,33 @@ export default function AdminUsersPage() {
     },
   });
 
+  const updatePhoneVerification = useMutation({
+    mutationFn: async ({ id, isVerified }: { id: string; isVerified: boolean }) => {
+      const { data } = await api.patch<AdminUser>(`/admin/users/${id}/phone-verification`, {
+        is_verified: isVerified,
+      });
+      return data;
+    },
+    onSuccess: async (updatedUser) => {
+      queryClient.setQueryData<AdminUser[]>(["admin", "users"], (current) =>
+        current?.map((account) => account.id === updatedUser.id ? updatedUser : account),
+      );
+      setNotice({
+        type: "success",
+        message: `${updatedUser.full_name || updatedUser.email}'s phone was marked ${updatedUser.phone_verified ? "verified" : "unverified"}.`,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+    onError: (error) => {
+      setNotice({ type: "error", message: errorMessage(error) });
+    },
+  });
+
+  const users = usersQuery.data ?? [];
   const normalizedSearch = search.trim().toLowerCase();
-  const filteredUsers = (usersQuery.data ?? []).filter((account) => {
+  const filteredUsers = users.filter((account) => {
     const matchesRole = roleFilter === "all" || account.role === roleFilter;
-    const matchesSearch = [account.full_name, account.email].some((value) =>
+    const matchesSearch = [account.full_name, account.email, account.phone ?? ""].some((value) =>
       value.toLowerCase().includes(normalizedSearch),
     );
     return matchesRole && matchesSearch;
@@ -107,6 +133,21 @@ export default function AdminUsersPage() {
     updateUserStatus.mutate({ id: account.id, isActive: !account.is_active });
   };
 
+  const changePhoneVerification = (account: AdminUser) => {
+    if (!account.phone) return;
+    if (account.phone_verified && !window.confirm(
+      `Remove phone verification for ${account.full_name || account.email}? They will need to verify again before placing orders.`,
+    )) {
+      return;
+    }
+    setNotice(null);
+    updatePhoneVerification.mutate({ id: account.id, isVerified: !account.phone_verified });
+  };
+
+  const phoneVerifiedCount = users.filter((account) => account.phone_verified).length;
+  const activeCount = users.filter((account) => account.is_active).length;
+  const verifiedCount = users.filter((account) => account.is_verified).length;
+
   return (
     <RoleGuard role="admin">
       <WorkspaceShell role="admin">
@@ -115,7 +156,7 @@ export default function AdminUsersPage() {
             <div>
               <span className="workspace-eyebrow">Admin console</span>
               <h1>User management</h1>
-              <p>Review every account and control access across all RoadMan roles.</p>
+              <p>Review every account, verify phone numbers and control access across all RoadMan roles.</p>
             </div>
             <div className="workspace-heading-actions">
               <Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link>
@@ -128,11 +169,20 @@ export default function AdminUsersPage() {
             <WorkspaceError message={notice.message} />
           ) : null}
 
+          {users.length > 0 ? (
+            <section className="stat-grid" aria-label="User statistics">
+              <WorkspaceStat label="Total accounts" value={users.length} detail="Across every RoadMan role" icon={Users} />
+              <WorkspaceStat label="Active access" value={activeCount} detail={`${users.length - activeCount} deactivated`} icon={UserCheck} />
+              <WorkspaceStat label="Verified accounts" value={verifiedCount} detail="Approved by an admin" icon={BadgeCheck} />
+              <WorkspaceStat label="Phones verified" value={phoneVerifiedCount} detail="Ready for cash orders" icon={Phone} />
+            </section>
+          ) : null}
+
           <section className="panel">
             <div className="panel-header">
               <div>
                 <h2>All users</h2>
-                <p>Search by name or email, then filter by account role.</p>
+                <p>Search by name, email or phone, then filter by account role.</p>
               </div>
               {usersQuery.data ? <span className="status-badge">{usersQuery.data.length} total</span> : null}
             </div>
@@ -154,11 +204,11 @@ export default function AdminUsersPage() {
                 <div className="panel-body">
                   <div className="catalog-toolbar">
                     <label className="w-full max-w-md">
-                      <span className="sr-only">Search users by name or email</span>
+                      <span className="sr-only">Search users by name, email or phone</span>
                       <input
                         type="search"
                         className="auth-input"
-                        placeholder="Search name or email"
+                        placeholder="Search name, email or phone"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                       />
@@ -176,8 +226,8 @@ export default function AdminUsersPage() {
                         </button>
                       ))}
                     </div>
-                    <span className="text-xs font-semibold text-[#8a8692]">
-                      {filteredUsers.length} of {usersQuery.data?.length ?? 0} users
+                    <span className="text-xs font-semibold text-[color:var(--text-muted)]">
+                      {filteredUsers.length} of {users.length} users
                     </span>
                   </div>
                 </div>
@@ -185,26 +235,29 @@ export default function AdminUsersPage() {
                 {filteredUsers.length === 0 ? (
                   <WorkspaceEmpty
                     title="No matching users"
-                    description="Try another name, email or role filter."
+                    description="Try another name, email, phone or role filter."
                     icon={Search}
                   />
                 ) : (
                   <div className="data-table-wrap">
-                    <table className="data-table">
+                    <table className="data-table admin-users-table">
                       <thead>
                         <tr>
                           <th scope="col">User</th>
                           <th scope="col">Role</th>
                           <th scope="col">Access</th>
-                          <th scope="col">Verification</th>
+                          <th scope="col">Account</th>
+                          <th scope="col">Phone</th>
                           <th scope="col">Joined</th>
-                          <th scope="col">Action</th>
+                          <th scope="col">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredUsers.map((account) => {
                           const isSelf = account.id === user?.id;
                           const isUpdating = updateUserStatus.isPending && updateUserStatus.variables?.id === account.id;
+                          const isPhoneUpdating = updatePhoneVerification.isPending && updatePhoneVerification.variables?.id === account.id;
+                          const phoneStatus = account.phone_verified ? "verified" : account.phone ? "pending" : "missing";
                           return (
                             <tr key={account.id}>
                               <td>
@@ -214,17 +267,36 @@ export default function AdminUsersPage() {
                               <td><WorkspaceStatus status={account.role} /></td>
                               <td><WorkspaceStatus status={account.is_active ? "active" : "inactive"} /></td>
                               <td><WorkspaceStatus status={account.is_verified ? "verified" : "unverified"} /></td>
+                              <td>
+                                <div className="flex flex-col items-start gap-1.5">
+                                  <span className="status-badge" data-status={phoneStatus}>
+                                    {account.phone_verified ? "Phone verified" : account.phone ? "Phone unverified" : "No phone"}
+                                  </span>
+                                  {account.phone ? <span>{account.phone}</span> : null}
+                                </div>
+                              </td>
                               <td>{formatDate(account.created_at)}</td>
                               <td>
-                                <button
-                                  type="button"
-                                  className={`table-action${account.is_active ? " danger" : ""}`}
-                                  disabled={updateUserStatus.isPending || (isSelf && account.is_active)}
-                                  title={isSelf && account.is_active ? "You cannot deactivate your own account" : undefined}
-                                  onClick={() => changeStatus(account)}
-                                >
-                                  {isUpdating ? "Saving…" : account.is_active ? "Deactivate" : "Activate"}
-                                </button>
+                                <div className="table-actions">
+                                  <button
+                                    type="button"
+                                    className={`table-action${account.phone_verified ? " danger" : ""}`}
+                                    disabled={!account.phone || isPhoneUpdating}
+                                    title={!account.phone ? "Add a phone number before verifying it" : undefined}
+                                    onClick={() => changePhoneVerification(account)}
+                                  >
+                                    {isPhoneUpdating ? "Saving…" : account.phone_verified ? "Unverify phone" : "Verify phone"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`table-action${account.is_active ? " danger" : ""}`}
+                                    disabled={updateUserStatus.isPending || (isSelf && account.is_active)}
+                                    title={isSelf && account.is_active ? "You cannot deactivate your own account" : undefined}
+                                    onClick={() => changeStatus(account)}
+                                  >
+                                    {isUpdating ? "Saving…" : account.is_active ? "Deactivate" : "Activate"}
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );

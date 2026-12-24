@@ -96,7 +96,7 @@ export function CartDrawer() {
                   </div>
                   <button
                     onClick={() => removeItem(item.productId)}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[color:var(--text-muted)] hover:bg-red-50 hover:text-red-500 transition"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[color:var(--text-muted)] hover:bg-[color:var(--roadman-red-soft)] hover:text-[color:var(--roadman-red)] transition"
                   >
                     <Trash2 size={16} />
                   </button>

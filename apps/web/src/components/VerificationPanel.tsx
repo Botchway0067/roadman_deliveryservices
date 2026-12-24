@@ -99,14 +99,14 @@ export function VerificationPanel({ description }: { description?: string }) {
               <div>
                 <p className="text-sm font-bold">
                   {verificationKindLabel(kind)}
-                  {required ? <span className="text-xs font-semibold text-[#8a8692]"> · required</span> : null}
+                  {required ? <span className="text-xs font-semibold text-[color:var(--text-muted)]"> · required</span> : null}
                 </p>
                 {document?.status === "rejected" && document.review_note ? (
-                  <p className="text-xs text-red-600 mt-1">Rejected: {document.review_note}</p>
+                  <p className="text-xs text-[color:var(--roadman-red)] mt-1">Rejected: {document.review_note}</p>
                 ) : document?.reviewed_at ? (
-                  <p className="text-xs text-[#8a8692] mt-1">Reviewed {new Date(document.reviewed_at).toLocaleDateString("en-GH")}</p>
+                  <p className="text-xs text-[color:var(--text-muted)] mt-1">Reviewed {new Date(document.reviewed_at).toLocaleDateString("en-GH")}</p>
                 ) : (
-                  <p className="text-xs text-[#8a8692] mt-1">
+                  <p className="text-xs text-[color:var(--text-muted)] mt-1">
                     JPEG, PNG, WebP or PDF · up to 8 MB
                   </p>
                 )}
@@ -149,11 +149,11 @@ export function VerificationPanel({ description }: { description?: string }) {
       </div>
 
       {overviewQuery.data?.missing.length ? (
-        <p className="text-xs font-semibold text-amber-700" style={{ marginTop: 14 }}>
+        <p className="text-xs font-semibold text-[color:var(--roadman-amber)]" style={{ marginTop: 14 }}>
           Still awaiting admin approval: {overviewQuery.data.missing.join(", ")}.
         </p>
       ) : (
-        <p className="text-xs font-semibold text-emerald-700" style={{ marginTop: 14 }}>
+        <p className="text-xs font-semibold text-[color:var(--roadman-green)]" style={{ marginTop: 14 }}>
           All required documents are approved.
         </p>
       )}

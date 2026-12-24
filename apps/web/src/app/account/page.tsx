@@ -49,7 +49,7 @@ function AccountContent() {
             const Icon = detail.icon;
             return (
               <div key={detail.label} className="flex items-center gap-4 p-4 rounded-2xl bg-[color:var(--bg-soft)]">
-                <span className="w-11 h-11 shrink-0 rounded-xl bg-white grid place-items-center text-[color:var(--roadman-green)]">
+                <span className="w-11 h-11 shrink-0 rounded-xl bg-[color:var(--bg-card)] grid place-items-center text-[color:var(--roadman-green)]">
                   <Icon size={20} />
                 </span>
                 <div className="min-w-0">
@@ -67,7 +67,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={logout}
-          className="mt-3 w-full py-3 rounded-full border border-red-200 text-red-600 text-sm font-bold hover:bg-red-50 transition flex items-center justify-center gap-2"
+          className="mt-3 w-full py-3 rounded-full border border-[color:var(--roadman-red)] text-[color:var(--roadman-red)] text-sm font-bold hover:bg-[color:var(--roadman-red-soft)] transition flex items-center justify-center gap-2"
         >
           <LogOut size={16} /> Log out
         </button>
@@ -129,32 +129,32 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
 
   if (profile?.phone_verified) {
     return (
-      <div className="mt-7 p-4 rounded-2xl border border-emerald-100 bg-emerald-50">
-        <p className="text-sm font-bold text-emerald-800 flex items-center gap-2">
+      <div className="mt-7 p-4 rounded-2xl border border-[color:var(--roadman-green)] bg-[color:var(--roadman-green-soft)]">
+        <p className="text-sm font-bold text-[color:var(--roadman-green)] flex items-center gap-2">
           <BadgeCheck size={16} /> Phone verified
         </p>
-        <p className="text-xs text-emerald-700 mt-1">{profile.phone}</p>
+        <p className="text-xs text-[color:var(--text-secondary)] mt-1">{profile.phone}</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-7 p-5 rounded-2xl border border-amber-200 bg-amber-50">
-      <p className="text-sm font-bold text-amber-900 flex items-center gap-2">
+    <div className="mt-7 p-5 rounded-2xl border border-[color:var(--roadman-amber)] bg-[color:var(--roadman-amber-soft)]">
+      <p className="text-sm font-bold text-[color:var(--roadman-amber)] flex items-center gap-2">
         <Smartphone size={16} /> Verify your phone number
       </p>
-      <p className="text-xs text-amber-800 mt-1">
+      <p className="text-xs text-[color:var(--text-secondary)] mt-1">
         A verified phone is required before placing an order. This keeps fake accounts and
         fraudulent cash orders off the platform.
       </p>
 
       {notice ? (
-        <p className={`text-xs font-bold mt-3 ${notice.type === "success" ? "text-emerald-700" : "text-red-600"}`}>
+        <p className={`text-xs font-bold mt-3 ${notice.type === "success" ? "text-[color:var(--roadman-green)]" : "text-[color:var(--roadman-red)]"}`}>
           {notice.message}
         </p>
       ) : null}
       {devCode ? (
-        <p className="text-xs font-mono mt-2 text-amber-900">Dev code: {devCode}</p>
+        <p className="text-xs font-mono mt-2 text-[color:var(--roadman-amber)]">Dev code: {devCode}</p>
       ) : null}
 
       <div className="flex flex-col sm:flex-row gap-2 mt-4">
@@ -163,13 +163,13 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
           onChange={(event) => setPhone(event.target.value)}
           inputMode="tel"
           placeholder={profile?.phone || "024 123 4567"}
-          className="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm"
+          className="flex-1 rounded-xl border border-[color:var(--border-strong)] bg-[color:var(--bg-card)] px-3 py-2.5 text-sm text-[color:var(--text-primary)]"
         />
         <button
           type="button"
           disabled={!phone.trim() || savePhone.isPending}
           onClick={() => savePhone.mutate()}
-          className="px-4 py-2.5 rounded-xl bg-amber-900 text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
+          className="px-4 py-2.5 rounded-xl bg-[color:var(--action)] text-[color:var(--action-text)] text-xs font-black uppercase tracking-wide disabled:opacity-50"
         >
           {savePhone.isPending ? "Saving…" : "Save number"}
         </button>
@@ -181,7 +181,7 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
             type="button"
             disabled={sendCode.isPending}
             onClick={() => sendCode.mutate()}
-            className="px-4 py-2.5 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-black uppercase tracking-wide disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl bg-[color:var(--bg-card)] border border-[color:var(--border-strong)] text-[color:var(--text-primary)] text-xs font-black uppercase tracking-wide disabled:opacity-50"
           >
             {sendCode.isPending ? "Sending…" : sent ? "Resend code" : "Send code"}
           </button>
@@ -192,7 +192,7 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 inputMode="numeric"
                 placeholder="6-digit code"
-                className="flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-sm tracking-[0.3em]"
+                className="flex-1 rounded-xl border border-[color:var(--border-strong)] bg-[color:var(--bg-card)] px-3 py-2.5 text-sm tracking-[0.3em] text-[color:var(--text-primary)]"
               />
               <button
                 type="button"
