@@ -16,7 +16,7 @@ import {
 import { Button } from '@/components/Button';
 import { Countdown } from '@/components/Countdown';
 import { DELIVERY_MODE_META } from '@/components/DeliveryMode';
-import { Notice } from '@/components/Notice';
+import { DeliveryStory, JourneyToneToggle } from '@/components/DeliveryJourney';
 import {
   AppHeader,
   EmptyState,
@@ -32,6 +32,7 @@ import { TrackingTimeline } from '@/components/TrackingTimeline';
 import { api, getErrorMessage } from '@/lib/api';
 import { hapticError, hapticSuccess } from '@/lib/device';
 import { formatDate, formatMoney, statusLabel, timeAgo } from '@/lib/format';
+import { journeyCopy, type JourneyTone } from '@/lib/journey';
 import { queryKeys } from '@/lib/query';
 import { useToast } from '@/lib/toast';
 import { formatDistanceKm, statusToStage } from '@/lib/tracking';
@@ -48,21 +49,6 @@ const ACTIVE_STATUSES = [
   'picked_up',
 ];
 
-const STATUS_COPY: Record<string, string> = {
-  placed: 'Waiting for the vendor to accept your order.',
-  paid: 'Payment received. The vendor will confirm shortly.',
-  accepted: 'The vendor accepted your order.',
-  preparing: 'The vendor is preparing your items.',
-  ready: 'Ready for pickup — matching you with a rider.',
-  rider_assigned: 'A delivery partner is heading to the vendor.',
-  picked_up: 'Your order is on the way.',
-  delivered: 'Delivered. Thank you for using RoadMan.',
-  completed: 'Order completed.',
-  cancelled: 'This order was cancelled.',
-  payment_failed: 'Payment failed. Place the order again to retry.',
-  refunded: 'This order was refunded.',
-};
-
 export default function CustomerOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const orderId = String(id ?? '');
@@ -70,6 +56,7 @@ export default function CustomerOrderScreen() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [pin, setPin] = useState<DeliveryPin | null>(null);
+  const [tone, setTone] = useState<JourneyTone>('pidgin');
 
   const orderQuery = useQuery({
     queryKey: queryKeys.order(orderId),
@@ -82,13 +69,14 @@ export default function CustomerOrderScreen() {
   const order = orderQuery.data;
 
   const trackingActive = order?.status === 'rider_assigned' || order?.status === 'picked_up';
+  const isDeliveredOrder = order?.status === 'delivered' || order?.status === 'completed';
 
   const trackingQuery = useQuery({
     queryKey: queryKeys.tracking(orderId),
     queryFn: async () =>
       (await api.get<DeliveryTracking>(`/delivery/orders/${orderId}/tracking`)).data,
-    enabled: Boolean(order && trackingActive),
-    refetchInterval: 10_000,
+    enabled: Boolean(order && (trackingActive || isDeliveredOrder)),
+    refetchInterval: trackingActive ? 10_000 : false,
   });
   const tracking = trackingQuery.data;
 
@@ -193,12 +181,12 @@ export default function CustomerOrderScreen() {
       : stage === 'on_the_way'
         ? 'On the way'
         : statusLabel(order.status);
-  const statusCopy =
-    stage === 'arriving'
-      ? 'Your rider is arriving — have your delivery PIN ready.'
-      : stage === 'on_the_way'
-        ? 'Your order is on the way. Follow your rider live below.'
-        : STATUS_COPY[order.status] ?? statusLabel(order.status);
+  const copy = journeyCopy({
+    stage,
+    tone,
+    partnerName: tracking?.partner_name,
+    mode: tracking?.partner_mode ?? tracking?.delivery_mode ?? order.delivery_mode,
+  });
 
   return (
     <Screen
@@ -207,7 +195,7 @@ export default function CustomerOrderScreen() {
           refreshing={orderQuery.isRefetching}
           onRefresh={() => {
             void orderQuery.refetch();
-            if (trackingActive) void trackingQuery.refetch();
+            if (trackingActive || isDeliveredOrder) void trackingQuery.refetch();
           }}
         />
       }
@@ -231,7 +219,19 @@ export default function CustomerOrderScreen() {
             )}
           </View>
           <View style={styles.flex}>
-            <Text variant="bodyStrong">{statusCopy}</Text>
+            <Text
+              variant="caption"
+              color={colors.greenDark}
+              style={styles.journeyKicker}
+            >
+              RoadMan Live Journey
+            </Text>
+            <Text variant="bodyStrong">
+              {copy.headline} {copy.emoji}
+            </Text>
+            <Text variant="caption" style={{ marginTop: 2 }}>
+              {copy.subline}
+            </Text>
             <View style={styles.statusMeta}>
               {liveEta != null ? (
                 <View style={styles.metaItem}>
@@ -258,6 +258,9 @@ export default function CustomerOrderScreen() {
                   tone="gray"
                 />
               ) : null}
+            </View>
+            <View style={styles.toneRow}>
+              <JourneyToneToggle tone={tone} onChange={setTone} />
             </View>
           </View>
         </View>
@@ -298,6 +301,10 @@ export default function CustomerOrderScreen() {
           </>
         ) : null}
       </Card>
+
+      {isDeliveredOrder ? (
+        <DeliveryStory order={order} tracking={tracking} style={{ marginTop: spacing.md }} />
+      ) : null}
 
       {tracking?.active_delivery ? (
         <TrackingMap tracking={tracking} style={{ marginTop: spacing.md }} />
@@ -365,16 +372,6 @@ export default function CustomerOrderScreen() {
         </Card>
       ) : null}
 
-      {order.status === 'delivered' || order.status === 'completed' ? (
-        <View style={{ marginTop: spacing.md }}>
-          <Notice
-            tone="success"
-            title="Delivered"
-            message="Your order arrived and the PIN was verified. Check your items and enjoy."
-          />
-        </View>
-      ) : null}
-
       <View style={styles.section}>
         <SectionHeader title="Items" subtitle={`${order.items.length} line${order.items.length === 1 ? '' : 's'}`} />
         <Card style={styles.listCard}>
@@ -437,7 +434,7 @@ export default function CustomerOrderScreen() {
         style={{ marginTop: spacing.lg }}
         onPress={() => {
           void orderQuery.refetch();
-          if (trackingActive) void trackingQuery.refetch();
+          if (trackingActive || isDeliveredOrder) void trackingQuery.refetch();
         }}
       />
 
@@ -471,6 +468,11 @@ const styles = StyleSheet.create({
   statusCard: {
     padding: spacing.md + 2,
   },
+  journeyKicker: {
+    marginBottom: 3,
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
   statusHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -489,6 +491,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  toneRow: {
     marginTop: spacing.sm,
   },
   metaItem: {

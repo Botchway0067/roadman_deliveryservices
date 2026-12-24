@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Clock, MapPin, Package, Radio, WifiOff } from "lucide-react";
-import { formatDistanceKm, type DeliveryTracking } from "@/lib/delivery";
+import { formatDistanceKm, type DeliveryMode, type DeliveryTracking } from "@/lib/delivery";
 import {
   bearingDegrees,
   buildRoute,
@@ -52,7 +52,42 @@ function polylinePoints(points: LatLng[], view: MapView, width: number, height: 
     .join(" ");
 }
 
-function RiderGlyph({ size = 20 }: { size?: number }) {
+function RiderGlyph({ mode = "moto", size = 22 }: { mode?: DeliveryMode | null; size?: number }) {
+  if (mode === "drive") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="5.4" y="2.6" width="13.2" height="18.8" rx="4.4" fill="currentColor" />
+        <rect x="7.4" y="6.4" width="9.2" height="3.6" rx="1.5" fill="white" fillOpacity="0.9" />
+        <rect x="7.8" y="14.4" width="8.4" height="3" rx="1.3" fill="white" fillOpacity="0.55" />
+        <circle cx="8.1" cy="4.2" r="1" fill="white" fillOpacity="0.9" />
+        <circle cx="15.9" cy="4.2" r="1" fill="white" fillOpacity="0.9" />
+      </svg>
+    );
+  }
+  if (mode === "walk") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="4.2" r="2.3" fill="currentColor" />
+        <rect x="9.4" y="6.6" width="5.2" height="8.2" rx="2.6" fill="currentColor" />
+        <path d="M9 9.2 6.4 12.4M15 9.2l2.6 3.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        <path d="M10.4 14.2 8 20.4M13.6 14.2 16 20.4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="12" cy="10" r="1.1" fill="white" />
+      </svg>
+    );
+  }
+  if (mode === "cycle") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="10.6" y="0.8" width="2.8" height="5.6" rx="1.4" fill="currentColor" />
+        <rect x="10.6" y="17.6" width="2.8" height="5.6" rx="1.4" fill="currentColor" />
+        <path d="M12 6.4v11.2M8.6 8.4l6.8 7M15.4 8.4l-6.8 7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />
+        <circle cx="12" cy="4.6" r="2" fill="currentColor" />
+        <rect x="8.7" y="7.4" width="6.6" height="9.2" rx="3.2" fill="currentColor" />
+        <path d="M6 9.4h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="12" cy="12" r="1.5" fill="white" />
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="9.6" y="1.5" width="4.8" height="4.2" rx="2.1" fill="currentColor" />
@@ -308,6 +343,7 @@ function TrackingMapInner({ tracking, className = "" }: { tracking: DeliveryTrac
   const updated = ageLabel(tracking.partner_location_age_seconds, tracking.partner_location_updated_at);
   const hasRiderPosition = Boolean(riderTarget && riderDisplay);
   const isStale = hasRiderPosition && !tracking.partner_location_fresh;
+  const riderMode = tracking.partner_mode ?? tracking.delivery_mode ?? "moto";
   const eta = tracking.eta_minutes ?? tracking.estimated_delivery_minutes;
   const distance = formatDistanceKm(tracking.distance_remaining_km);
 
@@ -333,8 +369,8 @@ function TrackingMapInner({ tracking, className = "" }: { tracking: DeliveryTrac
               !hasRiderPosition
                 ? "bg-[color:var(--bg-soft)] text-[color:var(--text-secondary)]"
                 : isStale
-                  ? "bg-[#fbf0df] text-[#8a5a12]"
-                  : "bg-[#eaf3ee] text-[color:var(--roadman-green)]"
+                  ? "bg-[color:var(--roadman-amber-soft)] text-[color:var(--roadman-amber)]"
+                  : "bg-[color:var(--roadman-green-soft)] text-[color:var(--roadman-green)]"
             }`}
           >
             {!hasRiderPosition ? (
@@ -390,6 +426,17 @@ function TrackingMapInner({ tracking, className = "" }: { tracking: DeliveryTrac
                       strokeLinejoin="round"
                       strokeDasharray={plannedIsFallback ? "2 8" : undefined}
                     />
+                    {!plannedIsFallback ? (
+                      <polyline
+                        className="tracking-route-flow"
+                        points={polylinePoints(plannedRoute, view, size.width, size.height)}
+                        fill="none"
+                        stroke="var(--roadman-lime)"
+                        strokeWidth={2.4}
+                        strokeLinecap="round"
+                        strokeDasharray="2 22"
+                      />
+                    ) : null}
                   </>
                 ) : null}
                 {approachLine ? (
@@ -432,7 +479,8 @@ function TrackingMapInner({ tracking, className = "" }: { tracking: DeliveryTrac
 
               {riderScreen && riderDisplay ? (
                 <div
-                  className="pointer-events-none absolute z-20 grid h-10 w-10 place-items-center rounded-full border border-[#bfe0cd] bg-white shadow-[0_10px_24px_-10px_rgba(8,76,57,0.65)]"
+                  className={`tracking-rider-marker pointer-events-none absolute z-20 grid h-10 w-10 place-items-center rounded-full border border-[#bfe0cd] bg-white shadow-[0_10px_24px_-10px_rgba(8,76,57,0.65)]${!isStale ? " is-live" : ""}`}
+                  data-mode={riderMode}
                   style={{
                     left: riderScreen.x,
                     top: riderScreen.y,
@@ -441,17 +489,20 @@ function TrackingMapInner({ tracking, className = "" }: { tracking: DeliveryTrac
                   }}
                   title="Delivery partner"
                 >
+                  {!isStale ? <span className="tracking-rider-halo" aria-hidden="true" /> : null}
                   <span
-                    className="inline-flex text-[color:var(--roadman-green-dark)]"
+                    className="tracking-rider-rotor inline-flex text-[#0A4837]"
                     style={{ transform: `rotate(${riderDisplay.bearing}deg)` }}
                   >
-                    <RiderGlyph />
+                    <span className="tracking-rider-bob inline-flex">
+                      <RiderGlyph mode={riderMode} />
+                    </span>
                   </span>
                 </div>
               ) : null}
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5">
-                <span className="pointer-events-auto rounded-lg bg-white/90 px-2 py-1 text-[10px] font-semibold text-[color:var(--text-secondary)] shadow-sm backdrop-blur">
+                <span className="pointer-events-auto rounded-lg bg-[color:var(--bg-card)]/90 px-2 py-1 text-[10px] font-semibold text-[color:var(--text-secondary)] shadow-sm backdrop-blur">
                   <a
                     href="https://www.openstreetmap.org/copyright"
                     target="_blank"
@@ -462,7 +513,7 @@ function TrackingMapInner({ tracking, className = "" }: { tracking: DeliveryTrac
                   </a>
                 </span>
                 {!hasRiderPosition ? (
-                  <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-bold text-[color:var(--text-secondary)] shadow-sm">
+                  <span className="rounded-lg bg-[color:var(--bg-card)]/90 px-2.5 py-1 text-[11px] font-bold text-[color:var(--text-secondary)] shadow-sm">
                     Waiting for the partner&apos;s first GPS update…
                   </span>
                 ) : null}
@@ -489,7 +540,7 @@ function TrackingMapInner({ tracking, className = "" }: { tracking: DeliveryTrac
             </span>
           ) : null}
           {isStale ? (
-            <span className="basis-full text-[11px] leading-5 text-[#8a5a12]">
+            <span className="basis-full text-[11px] leading-5 text-[color:var(--roadman-amber)]">
               Signal delayed — showing the last known position
               {tracking.partner_location_updated_at
                 ? ` from ${new Date(tracking.partner_location_updated_at).toLocaleTimeString("en-GH", {

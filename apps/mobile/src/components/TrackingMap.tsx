@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Image,
   Linking,
   Pressable,
@@ -32,7 +33,7 @@ import {
   type MapView,
 } from '@/lib/tracking';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
-import type { DeliveryTracking } from '@/types/api';
+import type { DeliveryMode, DeliveryTracking } from '@/types/api';
 import { Card } from './Surface';
 import { Text } from './Text';
 
@@ -64,8 +65,59 @@ function clockLabel(iso: string | null | undefined): string | null {
   return `${displayHour}:${minutes}${hours >= 12 ? 'pm' : 'am'}`;
 }
 
-// Top-down scooter glyph so the live marker reads as a moving bike/rider.
-function RiderGlyph({ size = 20 }: { size?: number }) {
+// Top-down, mode-aware glyph so the marker reads as whoever is riding/driving/walking.
+function RiderGlyph({ size = 22, mode = 'moto' }: { size?: number; mode?: DeliveryMode | null }) {
+  if (mode === 'drive') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Rect x="5.4" y="2.6" width="13.2" height="18.8" rx="4.4" fill={colors.greenDark} />
+        <Rect x="7.4" y="6.4" width="9.2" height="3.6" rx="1.5" fill="#FFFFFF" fillOpacity={0.9} />
+        <Rect x="7.8" y="14.4" width="8.4" height="3" rx="1.3" fill="#FFFFFF" fillOpacity={0.55} />
+        <Circle cx="8.1" cy="4.2" r="1" fill="#FFFFFF" fillOpacity={0.9} />
+        <Circle cx="15.9" cy="4.2" r="1" fill="#FFFFFF" fillOpacity={0.9} />
+      </Svg>
+    );
+  }
+  if (mode === 'walk') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Circle cx="12" cy="4.2" r="2.3" fill={colors.greenDark} />
+        <Rect x="9.4" y="6.6" width="5.2" height="8.2" rx="2.6" fill={colors.greenDark} />
+        <Path
+          d="M9 9.2 6.4 12.4M15 9.2l2.6 3.2"
+          stroke={colors.greenDark}
+          strokeWidth={1.9}
+          strokeLinecap="round"
+        />
+        <Path
+          d="M10.4 14.2 8 20.4M13.6 14.2 16 20.4"
+          stroke={colors.greenDark}
+          strokeWidth={2.4}
+          strokeLinecap="round"
+        />
+        <Circle cx="12" cy="10" r="1.1" fill="#FFFFFF" />
+      </Svg>
+    );
+  }
+  if (mode === 'cycle') {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Rect x="10.6" y="0.8" width="2.8" height="5.6" rx="1.4" fill={colors.greenDark} />
+        <Rect x="10.6" y="17.6" width="2.8" height="5.6" rx="1.4" fill={colors.greenDark} />
+        <Path
+          d="M12 6.4v11.2M8.6 8.4l6.8 7M15.4 8.4l-6.8 7"
+          stroke={colors.greenDark}
+          strokeWidth={1.2}
+          strokeLinecap="round"
+          opacity={0.75}
+        />
+        <Circle cx="12" cy="4.6" r="2" fill={colors.greenDark} />
+        <Rect x="8.7" y="7.4" width="6.6" height="9.2" rx="3.2" fill={colors.greenDark} />
+        <Path d="M6 9.4h12" stroke={colors.greenDark} strokeWidth={1.8} strokeLinecap="round" />
+        <Circle cx="12" cy="12" r="1.5" fill="#FFFFFF" />
+      </Svg>
+    );
+  }
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Rect x="9.6" y="1.5" width="4.8" height="4.2" rx="2.1" fill={colors.greenDark} />
@@ -143,6 +195,8 @@ function TrackingMapInner({
   const riderX = useRef(new Animated.Value(0)).current;
   const riderY = useRef(new Animated.Value(0)).current;
   const riderBearing = useRef(new Animated.Value(0)).current;
+  const riderBob = useRef(new Animated.Value(0)).current;
+  const haloPulse = useRef(new Animated.Value(0)).current;
   const displayRef = useRef<DisplayPosition | null>(null);
   const lastTargetRef = useRef('');
   const rafRef = useRef<number | null>(null);
@@ -405,6 +459,50 @@ function TrackingMapInner({
     inputRange: [0, 360],
     outputRange: ['0deg', '360deg'],
   });
+  const riderMode: DeliveryMode = tracking.partner_mode ?? tracking.delivery_mode ?? 'moto';
+  const shouldAnimateRider = Boolean(riderTarget) && tracking.partner_location_fresh && !reduceMotion;
+
+  useEffect(() => {
+    if (!shouldAnimateRider) {
+      riderBob.stopAnimation();
+      haloPulse.stopAnimation();
+      riderBob.setValue(0);
+      haloPulse.setValue(0);
+      return;
+    }
+    const bobLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(riderBob, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(riderBob, {
+          toValue: 0,
+          duration: 420,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    const haloLoop = Animated.loop(
+      Animated.timing(haloPulse, {
+        toValue: 1,
+        duration: 1900,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    );
+    bobLoop.start();
+    haloLoop.start();
+    return () => {
+      bobLoop.stop();
+      haloLoop.stop();
+      riderBob.setValue(0);
+      haloPulse.setValue(0);
+    };
+  }, [shouldAnimateRider, riderBob, haloPulse, riderMode]);
 
   const badgePalette = !hasRiderPosition
     ? { bg: colors.soft, fg: colors.textSecondary }
@@ -522,8 +620,48 @@ function TrackingMapInner({
                     },
                   ]}
                 >
+                  {!isStale ? (
+                    <Animated.View
+                      style={[
+                        styles.riderHalo,
+                        {
+                          opacity: haloPulse.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [0.75, 0],
+                          }),
+                          transform: [
+                            {
+                              scale: haloPulse.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [0.85, 1.6],
+                              }),
+                            },
+                          ],
+                        },
+                      ]}
+                    />
+                  ) : null}
                   <Animated.View style={{ transform: [{ rotate: riderRotate }] }}>
-                    <RiderGlyph size={20} />
+                    <Animated.View
+                      style={{
+                        transform: [
+                          {
+                            translateY: riderBob.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [0, -2],
+                            }),
+                          },
+                          {
+                            scale: riderBob.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [1, 1.06],
+                            }),
+                          },
+                        ],
+                      }}
+                    >
+                      <RiderGlyph size={22} mode={riderMode} />
+                    </Animated.View>
                   </Animated.View>
                 </Animated.View>
               ) : null}
@@ -696,6 +834,16 @@ const styles = StyleSheet.create({
     zIndex: 20,
     elevation: 8,
     ...shadows.floating,
+  },
+  riderHalo: {
+    position: 'absolute',
+    left: -2,
+    top: -2,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 2,
+    borderColor: colors.green,
   },
   mapFooterOverlay: {
     position: 'absolute',

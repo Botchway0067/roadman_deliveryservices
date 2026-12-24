@@ -16,6 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { CustomerShell } from "@/components/CustomerShell";
+import { DeliveryStory, JourneyBanner } from "@/components/DeliveryJourney";
 import { RoleGuard } from "@/components/RoleGuard";
 import { TrackingMap } from "@/components/TrackingMap";
 import { TrackingTimeline } from "@/components/TrackingTimeline";
@@ -245,6 +246,16 @@ function OrderDetails({
         {canCancel && <button type="button" className="role-secondary-button mt-6" disabled={cancelling} onClick={onCancel}>{cancelling ? <><Loader2 size={15} className="animate-spin" /> Cancelling…</> : "Cancel order"}</button>}
       </div>
 
+      {!isCancelled && !isDelivered ? (
+        <JourneyBanner stage={stage} tracking={tracking} deliveryMode={deliveryMode} />
+      ) : null}
+      {isDelivered ? (
+        tracking ? (
+          <DeliveryStory order={order} tracking={tracking} />
+        ) : (
+          <JourneyBanner stage="delivered" tracking={tracking} deliveryMode={deliveryMode} />
+        )
+      ) : null}
       {tracking?.active_delivery ? <TrackingMap tracking={tracking} /> : null}
       {pinActive && <DeliveryPinPanel orderId={order.id} />}
       {isDelivered && <DeliveryProofPanel orderId={order.id} deliveredAt={tracking?.delivered_at ?? null} />}
