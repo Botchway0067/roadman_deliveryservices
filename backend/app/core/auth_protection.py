@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from threading import Lock
@@ -8,10 +9,13 @@ from time import monotonic
 
 from fastapi import HTTPException, Request, Response, status
 from limits import parse
+from limits.storage import storage_from_string
 from limits.strategies import FixedWindowRateLimiter
 
 from app.core.auth_protection_storage import get_rate_limit_storage
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -26,6 +30,19 @@ class AuthProtection:
         self._lock = Lock()
         self._attempts: dict[str, _AttemptState] = defaultdict(_AttemptState)
         self._rate_limiter = FixedWindowRateLimiter(get_rate_limit_storage())
+        self._memory_rate_limiter = FixedWindowRateLimiter(
+            storage_from_string("memory://")
+        )
+
+    def _hit_rate_limit(self, limit, key: str) -> bool:
+        try:
+            return self._rate_limiter.hit(limit, key)
+        except Exception:
+            logger.exception(
+                "Rate-limit storage failed at runtime; switching to in-memory rate limiting"
+            )
+            self._rate_limiter = self._memory_rate_limiter
+            return self._rate_limiter.hit(limit, key)
 
     @staticmethod
     def _client_ip(request: Request) -> str:
@@ -47,7 +64,7 @@ class AuthProtection:
         ip = self._client_ip(request)
         key = self._key(scope, ip)
         limit = parse(f"{settings.AUTH_RATE_LIMIT_PER_MINUTE} per minute")
-        if not self._rate_limiter.hit(limit, key):
+        if not self._hit_rate_limit(limit, key):
             raise self._too_many()
 
         now = monotonic()
