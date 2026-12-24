@@ -31,6 +31,7 @@ from app.schemas.admin import (
     AdminOrderOut,
     AdminOverviewOut,
     AdminUserOut,
+    AdminUserPhoneVerificationUpdate,
     AdminUserStatusUpdate,
     AdminVendorOut,
     AdminVendorStatusUpdate,
@@ -342,6 +343,40 @@ def update_admin_user_status(
         entity_type="user",
         entity_id=str(user.id),
         details={"is_active": payload.is_active},
+    ))
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.patch("/users/{user_id}/phone-verification", response_model=AdminUserOut)
+def update_admin_user_phone_verification(
+    user_id: uuid.UUID,
+    payload: AdminUserPhoneVerificationUpdate,
+    current_user: Annotated[User, ADMIN_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if payload.is_verified and not user.phone:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a phone number before verifying it",
+        )
+    if payload.is_verified:
+        user.phone_verified_at = utcnow()
+        user.phone_otp_hash = None
+        user.phone_otp_expires_at = None
+        user.phone_otp_attempts = 0
+    else:
+        user.phone_verified_at = None
+    db.add(AdminAuditLog(
+        actor_id=current_user.id,
+        action="user_phone_verification_updated",
+        entity_type="user",
+        entity_id=str(user.id),
+        details={"phone_verified": payload.is_verified},
     ))
     db.commit()
     db.refresh(user)

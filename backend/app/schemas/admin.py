@@ -38,6 +38,10 @@ class AdminUserStatusUpdate(BaseModel):
     is_active: bool
 
 
+class AdminUserPhoneVerificationUpdate(BaseModel):
+    is_verified: bool = True
+
+
 class AdminVendorOut(BaseModel):
     id: uuid.UUID
     name: str
