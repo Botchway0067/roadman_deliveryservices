@@ -29,6 +29,7 @@ class AdminUserOut(BaseModel):
     is_active: bool
     is_verified: bool
     phone_verified: bool = False
+    email_verified: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -39,6 +40,10 @@ class AdminUserStatusUpdate(BaseModel):
 
 
 class AdminUserPhoneVerificationUpdate(BaseModel):
+    is_verified: bool = True
+
+
+class AdminUserEmailVerificationUpdate(BaseModel):
     is_verified: bool = True
 
 

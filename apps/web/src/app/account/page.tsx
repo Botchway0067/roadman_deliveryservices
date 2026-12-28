@@ -61,7 +61,7 @@ function AccountContent() {
           })}
         </div>
 
-        <PhoneVerification profile={profile} />
+        <EmailVerification profile={profile} />
 
         <Link href="/orders" className="roadman-btn-primary w-full py-3.5 text-sm mt-7">View my orders</Link>
         <button
@@ -76,9 +76,8 @@ function AccountContent() {
   );
 }
 
-function PhoneVerification({ profile }: { profile?: Profile }) {
+function EmailVerification({ profile }: { profile?: Profile }) {
   const queryClient = useQueryClient();
-  const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [devCode, setDevCode] = useState<string | null>(null);
@@ -88,52 +87,44 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
     await queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
   };
 
-  const savePhone = useMutation({
-    mutationFn: async () => {
-      const { data } = await api.patch<Profile>("/auth/phone", { phone });
-      return data;
-    },
-    onSuccess: async () => {
-      setNotice({ type: "success", message: "Phone number saved. Send yourself a code to verify it." });
-      await refresh();
-    },
-    onError: (error) => setNotice({ type: "error", message: errorMessage(error) }),
-  });
-
   const sendCode = useMutation({
     mutationFn: async () => {
-      const { data } = await api.post<{ message: string; dev_code?: string | null }>("/auth/phone/send-otp");
+      const { data } = await api.post<{ message: string; dev_code?: string | null }>("/auth/email/send-otp");
       return data;
     },
     onSuccess: (data) => {
       setSent(true);
       setDevCode(data.dev_code ?? null);
-      setNotice({ type: "success", message: "Code sent. It expires in 10 minutes." });
+      setNotice({
+        type: "success",
+        message: `Code sent to ${profile?.email ?? "your email"}. It expires in 10 minutes.`,
+      });
     },
     onError: (error) => setNotice({ type: "error", message: errorMessage(error) }),
   });
 
   const verifyCode = useMutation({
     mutationFn: async () => {
-      const { data } = await api.post<Profile>("/auth/phone/verify-otp", { code });
+      const { data } = await api.post<Profile>("/auth/email/verify-otp", { code });
       return data;
     },
     onSuccess: async () => {
       setSent(false);
       setCode("");
-      setNotice({ type: "success", message: "Phone verified. You can now place orders." });
+      setDevCode(null);
+      setNotice({ type: "success", message: "Email verified. You can now place orders." });
       await refresh();
     },
     onError: (error) => setNotice({ type: "error", message: errorMessage(error) }),
   });
 
-  if (profile?.phone_verified) {
+  if (profile?.email_verified) {
     return (
       <div className="mt-7 p-4 rounded-2xl border border-[color:var(--roadman-green)] bg-[color:var(--roadman-green-soft)]">
         <p className="text-sm font-bold text-[color:var(--roadman-green)] flex items-center gap-2">
-          <BadgeCheck size={16} /> Phone verified
+          <BadgeCheck size={16} /> Email verified
         </p>
-        <p className="text-xs text-[color:var(--text-secondary)] mt-1">{profile.phone}</p>
+        <p className="text-xs text-[color:var(--text-secondary)] mt-1">{profile.email}</p>
       </div>
     );
   }
@@ -141,11 +132,11 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
   return (
     <div className="mt-7 p-5 rounded-2xl border border-[color:var(--roadman-amber)] bg-[color:var(--roadman-amber-soft)]">
       <p className="text-sm font-bold text-[color:var(--roadman-amber)] flex items-center gap-2">
-        <Smartphone size={16} /> Verify your phone number
+        <Mail size={16} /> Verify your email address
       </p>
       <p className="text-xs text-[color:var(--text-secondary)] mt-1">
-        A verified phone is required before placing an order. This keeps fake accounts and
-        fraudulent cash orders off the platform.
+        A verified email is required before placing an order. We will send a 6-digit code to{" "}
+        <strong className="text-[color:var(--text-primary)]">{profile?.email || "your email"}</strong>.
       </p>
 
       {notice ? (
@@ -157,55 +148,36 @@ function PhoneVerification({ profile }: { profile?: Profile }) {
         <p className="text-xs font-mono mt-2 text-[color:var(--roadman-amber)]">Dev code: {devCode}</p>
       ) : null}
 
-      <div className="flex flex-col sm:flex-row gap-2 mt-4">
-        <input
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          inputMode="tel"
-          placeholder={profile?.phone || "024 123 4567"}
-          className="flex-1 rounded-xl border border-[color:var(--border-strong)] bg-[color:var(--bg-card)] px-3 py-2.5 text-sm text-[color:var(--text-primary)]"
-        />
+      <div className="mt-4 flex flex-col sm:flex-row gap-2">
         <button
           type="button"
-          disabled={!phone.trim() || savePhone.isPending}
-          onClick={() => savePhone.mutate()}
-          className="px-4 py-2.5 rounded-xl bg-[color:var(--action)] text-[color:var(--action-text)] text-xs font-black uppercase tracking-wide disabled:opacity-50"
+          disabled={sendCode.isPending || !profile?.email}
+          onClick={() => sendCode.mutate()}
+          className="px-4 py-2.5 rounded-xl bg-[color:var(--bg-card)] border border-[color:var(--border-strong)] text-[color:var(--text-primary)] text-xs font-black uppercase tracking-wide disabled:opacity-50"
         >
-          {savePhone.isPending ? "Saving…" : "Save number"}
+          {sendCode.isPending ? "Sending…" : sent ? "Resend code" : "Send code"}
         </button>
+        {sent ? (
+          <>
+            <input
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="6-digit code"
+              className="flex-1 rounded-xl border border-[color:var(--border-strong)] bg-[color:var(--bg-card)] px-3 py-2.5 text-sm tracking-[0.3em] text-[color:var(--text-primary)]"
+            />
+            <button
+              type="button"
+              disabled={code.length !== 6 || verifyCode.isPending}
+              onClick={() => verifyCode.mutate()}
+              className="px-4 py-2.5 rounded-xl bg-[color:var(--roadman-green)] text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
+            >
+              {verifyCode.isPending ? "Checking…" : "Verify"}
+            </button>
+          </>
+        ) : null}
       </div>
-
-      {profile?.phone ? (
-        <div className="mt-3 flex flex-col sm:flex-row gap-2">
-          <button
-            type="button"
-            disabled={sendCode.isPending}
-            onClick={() => sendCode.mutate()}
-            className="px-4 py-2.5 rounded-xl bg-[color:var(--bg-card)] border border-[color:var(--border-strong)] text-[color:var(--text-primary)] text-xs font-black uppercase tracking-wide disabled:opacity-50"
-          >
-            {sendCode.isPending ? "Sending…" : sent ? "Resend code" : "Send code"}
-          </button>
-          {sent ? (
-            <>
-              <input
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
-                placeholder="6-digit code"
-                className="flex-1 rounded-xl border border-[color:var(--border-strong)] bg-[color:var(--bg-card)] px-3 py-2.5 text-sm tracking-[0.3em] text-[color:var(--text-primary)]"
-              />
-              <button
-                type="button"
-                disabled={code.length !== 6 || verifyCode.isPending}
-                onClick={() => verifyCode.mutate()}
-                className="px-4 py-2.5 rounded-xl bg-[color:var(--roadman-green)] text-white text-xs font-black uppercase tracking-wide disabled:opacity-50"
-              >
-                {verifyCode.isPending ? "Checking…" : "Verify"}
-              </button>
-            </>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

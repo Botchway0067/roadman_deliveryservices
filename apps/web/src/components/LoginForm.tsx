@@ -92,6 +92,7 @@ export function LoginForm({ next }: { next?: string }) {
               {loading ? <><Loader2 size={17} className="animate-spin" /> Logging in…</> : <>Log in <ArrowRight size={17} /></>}
             </button>
           </form>
+          <p className="auth-switch"><Link href="/forgot-password">Forgot your password?</Link></p>
           <p className="auth-switch">New to RoadMan? <Link href="/register">Create an account</Link></p>
           <div className="auth-partner-links">
             <Link href="/register?role=vendor"><Store size={14} /> Join as a vendor</Link>

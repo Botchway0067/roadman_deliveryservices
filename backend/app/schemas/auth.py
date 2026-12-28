@@ -68,3 +68,27 @@ class PhoneOtpOut(BaseModel):
 
 class PhoneOtpVerify(BaseModel):
     code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class EmailOtpOut(BaseModel):
+    message: str
+    expires_at: datetime
+    dev_code: str | None = None
+
+
+class EmailOtpVerify(BaseModel):
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetRequestOut(BaseModel):
+    message: str
+    dev_token: str | None = None
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=10, max_length=256)
+    new_password: str = Field(min_length=8, max_length=128)

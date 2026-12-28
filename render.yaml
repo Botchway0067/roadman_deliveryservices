@@ -19,6 +19,8 @@ envVarGroups:
         sync: false
       - key: RESEND_FROM_EMAIL
         sync: false
+      - key: REQUIRE_EMAIL_VERIFICATION
+        sync: false
       - key: HUBTEL_SMS_CLIENT_ID
         sync: false
       - key: HUBTEL_SMS_CLIENT_SECRET

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.deps import require_roles
 from app.db.session import get_db
+from app.models.base import utcnow
 from app.models.enums import LedgerAccountType, OrderStatus, PaymentMethod, UserRole
 from app.models.ledger import LedgerEntry
 from app.models.order import Order, OrderStatusHistory
@@ -85,14 +86,25 @@ def update_vendor_pickup(
 @router.patch("/profile", response_model=VendorProfileOut)
 def update_vendor_profile(
     payload: VendorProfileUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, VENDOR_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> Vendor:
     vendor = _get_my_vendor(db, current_user)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(vendor, field, value)
+    first_submission = current_user.application_submitted_at is None
+    if first_submission:
+        current_user.application_submitted_at = utcnow()
     db.commit()
     db.refresh(vendor)
+    if first_submission:
+        background.add_task(
+            notifications.send_vendor_application_submitted,
+            to=current_user.email,
+            full_name=current_user.full_name,
+            business_name=vendor.name,
+        )
     return vendor
 
 

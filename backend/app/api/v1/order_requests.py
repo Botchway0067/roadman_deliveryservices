@@ -20,7 +20,7 @@ from app.schemas.order_request import (
     VendorRequestDecline,
     VendorRequestOfferOut,
 )
-from app.services import order_request_service, phone_verification_service
+from app.services import email_verification_service, order_request_service
 
 router = APIRouter(tags=["order requests"])
 CUSTOMER_ONLY = Depends(require_roles(UserRole.CUSTOMER))
@@ -38,11 +38,11 @@ def create_order_request(
     db: Annotated[Session, Depends(get_db)],
 ) -> object:
     try:
-        phone_verification_service.require_verified_phone(current_user)
+        email_verification_service.require_contact_verification(current_user)
         return order_request_service.create_request(
             db, customer_id=current_user.id, payload=payload
         )
-    except phone_verification_service.PhoneVerificationError as exc:
+    except email_verification_service.EmailVerificationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except order_request_service.RoutingUnavailableError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
@@ -94,14 +94,14 @@ def confirm_my_order_request(
     db: Annotated[Session, Depends(get_db)],
 ) -> object:
     try:
-        phone_verification_service.require_verified_phone(current_user)
+        email_verification_service.require_contact_verification(current_user)
         return order_request_service.confirm_customer_request(
             db,
             request_id=request_id,
             customer_id=current_user.id,
             payload=payload,
         )
-    except phone_verification_service.PhoneVerificationError as exc:
+    except email_verification_service.EmailVerificationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except order_request_service.RequestStateError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc

@@ -30,6 +30,22 @@ class User(UUIDMixin, TimestampMixin, Base):
     phone_otp_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     phone_otp_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    email_verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_otp_hash: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    email_otp_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_otp_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    email_otp_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    application_submitted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    password_reset_token_hash: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    password_reset_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    password_reset_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
     @property
     def phone_verified(self) -> bool:
         return self.phone_verified_at is not None and bool(self.phone)
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None and bool(self.email)

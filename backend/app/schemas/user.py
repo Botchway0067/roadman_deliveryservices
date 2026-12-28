@@ -14,5 +14,7 @@ class UserOut(BaseModel):
     is_verified: bool = False
     phone_verified: bool = False
     phone_verified_at: datetime | None = None
+    email_verified: bool = False
+    email_verified_at: datetime | None = None
 
     model_config = {"from_attributes": True}

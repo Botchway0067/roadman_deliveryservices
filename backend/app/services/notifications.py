@@ -174,23 +174,466 @@ def send_push(messages: list[PushMessage]) -> list[str]:
     return invalid_tokens
 
 
-def _email_layout(title: str, lines: list[str], cta_url: str | None = None) -> str:
-    body = "".join(f"<p style='margin:0 0 12px;color:#1f2937'>{html.escape(line)}</p>" for line in lines)
-    cta = (
-        f"<p style='margin:20px 0 0'><a href='{html.escape(cta_url)}' "
-        "style='background:#0f9d58;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none'>"
-        "View order</a></p>"
+def _email_layout(
+    title: str,
+    lines: list[str],
+    cta_url: str | None = None,
+    *,
+    cta_label: str = "View order",
+    preheader: str = "",
+) -> str:
+    return _fresh_email_layout(
+        title,
+        lines,
+        preheader=preheader or lines[0] if lines else preheader,
+        cta_url=cta_url,
+        cta_label=cta_label,
+    )
+
+
+def _fresh_email_layout(
+    title: str,
+    paragraphs: list[str],
+    *,
+    preheader: str = "",
+    details: list[tuple[str, str]] | None = None,
+    cta_url: str | None = None,
+    cta_label: str = "Open RoadMan",
+    footer_note: str | None = None,
+    accent: str = "#0E6B4F",
+    badge: str | None = None,
+) -> str:
+    """Build a mobile-friendly RoadMan Fresh transactional email."""
+    safe_title = html.escape(title)
+    preheader_html = (
+        f"<div style='display:none;font-size:1px;color:#F7F5EF;line-height:1px;"
+        f"max-height:0;max-width:0;opacity:0;overflow:hidden'>{html.escape(preheader)}</div>"
+        if preheader
+        else ""
+    )
+    paragraphs_html = "".join(
+        "<p style='margin:0 0 14px;font-size:15px;line-height:1.65;color:#24332D'>"
+        f"{html.escape(paragraph)}</p>"
+        for paragraph in paragraphs
+    )
+    badge_html = (
+        f"<div style='display:inline-block;margin:0 0 14px;padding:5px 11px;border-radius:999px;"
+        f"background:#E8F5EE;color:{html.escape(accent)};font-size:11px;font-weight:800;"
+        f"letter-spacing:0.08em;text-transform:uppercase'>{html.escape(badge)}</div>"
+        if badge
+        else ""
+    )
+    details_html = ""
+    if details:
+        rows = []
+        for label, value in details:
+            rows.append(
+                "<tr>"
+                f"<td style='padding:9px 0;border-bottom:1px solid #E7E2D6;font-size:12px;"
+                f"font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#6E7A73;"
+                f"width:38%'>{html.escape(label)}</td>"
+                f"<td style='padding:9px 0;border-bottom:1px solid #E7E2D6;font-size:14px;"
+                f"font-weight:700;color:#12241D;text-align:right'>{html.escape(value)}</td>"
+                "</tr>"
+            )
+        details_html = (
+            "<table role='presentation' cellpadding='0' cellspacing='0' width='100%' "
+            "style='margin:6px 0 20px;border-collapse:collapse'>"
+            + "".join(rows)
+            + "</table>"
+        )
+    cta_html = (
+        "<table role='presentation' cellpadding='0' cellspacing='0' style='margin:24px 0 4px'>"
+        "<tr><td style='border-radius:12px;background:#0E6B4F'>"
+        f"<a href='{html.escape(cta_url)}' style='display:inline-block;padding:13px 22px;"
+        "font-size:14px;font-weight:800;color:#FFFFFF;text-decoration:none;border-radius:12px'>"
+        f"{html.escape(cta_label)}</a></td></tr></table>"
         if cta_url
         else ""
     )
-    return (
-        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px'>"
-        "<p style='font-size:18px;font-weight:700;color:#0f9d58;margin:0 0 16px'>RoadMan Delivery</p>"
-        f"<h1 style='font-size:20px;margin:0 0 16px;color:#111827'>{html.escape(title)}</h1>"
-        f"{body}{cta}"
-        "<p style='margin:24px 0 0;font-size:12px;color:#6b7280'>Accra, Ghana</p>"
-        "</div>"
+    footer_note_html = (
+        f"<p style='margin:0 0 8px;font-size:12px;line-height:1.6;color:#6E7A73'>"
+        f"{html.escape(footer_note)}</p>"
+        if footer_note
+        else ""
     )
+    return (
+        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+        "<body style='margin:0;padding:0;background:#F7F5EF'>"
+        f"{preheader_html}"
+        "<table role='presentation' cellpadding='0' cellspacing='0' width='100%' "
+        "style='background:#F7F5EF;padding:28px 14px'>"
+        "<tr><td align='center'>"
+        "<table role='presentation' cellpadding='0' cellspacing='0' width='100%' "
+        "style='max-width:600px;border-collapse:separate'>"
+        "<tr><td style='padding:0 6px 16px'>"
+        "<table role='presentation' cellpadding='0' cellspacing='0' width='100%'>"
+        "<tr>"
+        "<td style='font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:800;"
+        "letter-spacing:-0.02em;color:#082A20'>RoadMan "
+        "<span style='color:#0E6B4F'>Fresh</span></td>"
+        "<td align='right' style='font-family:Arial,Helvetica,sans-serif;font-size:11px;"
+        "font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6E7A73'>"
+        "Accra delivery</td>"
+        "</tr></table></td></tr>"
+        "<tr><td style='background:#FFFFFF;border:1px solid #E7E2D6;border-radius:22px;"
+        "padding:30px 28px;font-family:Arial,Helvetica,sans-serif;box-shadow:0 12px 30px rgba(8,42,32,0.06)'>"
+        f"{badge_html}"
+        f"<h1 style='margin:0 0 16px;font-size:24px;line-height:1.2;letter-spacing:-0.02em;"
+        f"color:#082A20'>{safe_title}</h1>"
+        f"{paragraphs_html}{details_html}{cta_html}"
+        "</td></tr>"
+        "<tr><td style='padding:18px 10px 0;text-align:center;font-family:Arial,Helvetica,sans-serif'>"
+        f"{footer_note_html}"
+        "<p style='margin:0;font-size:11px;line-height:1.6;color:#8A948F'>"
+        "RoadMan Delivery · Accra, Ghana<br>"
+        "You are receiving this email because you have a RoadMan account."
+        "</p></td></tr>"
+        "</table></td></tr></table></body></html>"
+    )
+
+
+def _public_url(path: str = "") -> str:
+    base = settings.PUBLIC_WEB_URL.rstrip("/")
+    if not path:
+        return base
+    return f"{base}/{path.lstrip('/')}"
+
+
+def _send_html(*, to: str, subject: str, html_body: str) -> bool:
+    try:
+        return send_email(to=to, subject=subject, html_body=html_body)
+    except Exception:
+        logger.exception("Email send failed for %s (%s)", to, subject)
+        return False
+
+
+def send_email_verification_code(
+    *, to: str, full_name: str, code: str, expires_minutes: int
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    body = _fresh_email_layout(
+        "Verify your email address",
+        [
+            f"Hi {first_name}, enter this 6-digit code to finish verifying your RoadMan email.",
+            f"The code expires in {expires_minutes} minutes. Never share it with anyone.",
+        ],
+        preheader=f"Your RoadMan verification code: {code}",
+        badge="Email verification",
+        details=[("Verification code", code), ("Expires", f"{expires_minutes} minutes")],
+        footer_note="If you did not request this code, you can safely ignore this email.",
+    )
+    return _send_html(to=to, subject=f"RoadMan verification code: {code}", html_body=body)
+
+
+def send_welcome_email(
+    *, to: str, full_name: str, role: str, business_name: str | None = None
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    role_key = (role or "customer").lower()
+    if role_key == "vendor":
+        store = business_name or "your storefront"
+        title = "Welcome to RoadMan Fresh"
+        paragraphs = [
+            f"Hi {first_name}, your vendor account for {store} is ready.",
+            "Verify your email, complete your storefront details and upload your business documents. Our team reviews every vendor before the store goes live.",
+        ]
+        cta_url, cta_label = _public_url("/vendor"), "Open vendor workspace"
+    elif role_key == "rider":
+        title = "Welcome to the RoadMan rider team"
+        paragraphs = [
+            f"Hi {first_name}, your rider account is ready to set up.",
+            "Verify your email, complete your onboarding profile and upload your identity and vehicle documents. Once approved, you can go online and start accepting jobs.",
+        ]
+        cta_url, cta_label = _public_url("/rider"), "Open rider workspace"
+    else:
+        title = "Welcome to RoadMan Fresh"
+        paragraphs = [
+            f"Hi {first_name}, your RoadMan account is ready.",
+            "Shop food, pharmacy, everyday goods and auto care from local vendors, then follow your delivery from order to doorstep.",
+        ]
+        cta_url, cta_label = _public_url("/"), "Start shopping"
+    body = _fresh_email_layout(
+        title,
+        paragraphs,
+        preheader="Your RoadMan account is ready.",
+        badge="Welcome aboard",
+        cta_url=cta_url,
+        cta_label=cta_label,
+        footer_note="Verify your email from your account page to unlock ordering.",
+    )
+    return _send_html(to=to, subject=f"Welcome to RoadMan, {first_name}", html_body=body)
+
+
+def send_rider_application_submitted(*, to: str, full_name: str) -> bool:
+    first_name = (full_name or "there").split()[0]
+    body = _fresh_email_layout(
+        "We received your rider application",
+        [
+            f"Hi {first_name}, thanks for submitting your rider profile and delivery modes.",
+            "Our verification team is reviewing your details and documents. We will email you as soon as there is an update.",
+            "You can track document status from your rider workspace in the meantime.",
+        ],
+        preheader="Your rider application is under review.",
+        badge="Application received",
+        cta_url=_public_url("/rider"),
+        cta_label="View rider workspace",
+        footer_note="Make sure your email is verified so we can reach you about your application.",
+    )
+    return _send_html(to=to, subject="RoadMan rider application received", html_body=body)
+
+
+def send_vendor_application_submitted(
+    *, to: str, full_name: str, business_name: str
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    body = _fresh_email_layout(
+        "We received your vendor application",
+        [
+            f"Hi {first_name}, we have your storefront details for {business_name}.",
+            "Upload any remaining business documents and verify your email. Our team reviews every storefront before it goes live on RoadMan.",
+        ],
+        preheader=f"{business_name} is being set up on RoadMan.",
+        badge="Application received",
+        details=[("Storefront", business_name)],
+        cta_url=_public_url("/vendor"),
+        cta_label="Open vendor workspace",
+        footer_note="We will email you when your storefront is approved or if we need anything else.",
+    )
+    return _send_html(to=to, subject="RoadMan vendor application received", html_body=body)
+
+
+def send_verification_document_reviewed(
+    *,
+    to: str,
+    full_name: str,
+    kind_label: str,
+    approved: bool,
+    note: str | None = None,
+    role: str = "rider",
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    path = "/vendor" if role == "vendor" else "/rider"
+    if approved:
+        title = f"{kind_label} approved"
+        paragraphs = [
+            f"Hi {first_name}, your {kind_label.lower()} has been approved.",
+            "You can upload any remaining documents or continue setting up your workspace.",
+        ]
+        subject = f"RoadMan: {kind_label} approved"
+        badge = "Document approved"
+    else:
+        title = f"{kind_label} needs attention"
+        paragraphs = [
+            f"Hi {first_name}, your {kind_label.lower()} could not be approved.",
+            "Upload a new copy from your verification panel and our team will review it again.",
+        ]
+        if note:
+            paragraphs.insert(1, f"Reviewer note: {note}")
+        subject = f"RoadMan: {kind_label} needs attention"
+        badge = "Document rejected"
+    body = _fresh_email_layout(
+        title,
+        paragraphs,
+        preheader=title,
+        badge=badge,
+        accent="#0E6B4F" if approved else "#B42318",
+        details=[("Document", kind_label), ("Status", "Approved" if approved else "Rejected")]
+        + ([("Note", note)] if note and not approved else []),
+        cta_url=_public_url(path),
+        cta_label="Open verification panel",
+    )
+    return _send_html(to=to, subject=subject, html_body=body)
+
+
+def send_vendor_verification_update(
+    *,
+    to: str,
+    full_name: str,
+    vendor_name: str,
+    approved: bool,
+    note: str | None = None,
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    if approved:
+        title = "Your storefront is live"
+        paragraphs = [
+            f"Hi {first_name}, {vendor_name} has been approved and is now live on RoadMan Fresh.",
+            "Add your products, keep your pickup details accurate and start receiving orders.",
+        ]
+        subject = f"{vendor_name} is approved on RoadMan"
+        badge = "Storefront approved"
+    else:
+        title = "Your storefront needs changes"
+        paragraphs = [
+            f"Hi {first_name}, {vendor_name} was not approved in its current form.",
+            "Review the note below, update your details or documents, then resubmit for review.",
+        ]
+        if note:
+            paragraphs.insert(1, f"Reviewer note: {note}")
+        subject = f"Update needed for {vendor_name} on RoadMan"
+        badge = "Review update"
+    body = _fresh_email_layout(
+        title,
+        paragraphs,
+        preheader=title,
+        badge=badge,
+        accent="#0E6B4F" if approved else "#B42318",
+        details=[("Storefront", vendor_name), ("Status", "Approved" if approved else "Not approved")]
+        + ([("Note", note)] if note and not approved else []),
+        cta_url=_public_url("/vendor"),
+        cta_label="Open vendor workspace",
+    )
+    return _send_html(to=to, subject=subject, html_body=body)
+
+
+def send_vendor_status_update(
+    *, to: str, full_name: str, vendor_name: str, is_active: bool, note: str | None = None
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    if is_active:
+        title = f"{vendor_name} is active again"
+        paragraphs = [f"Hi {first_name}, your storefront has been reactivated on RoadMan."]
+        badge = "Storefront active"
+    else:
+        title = f"{vendor_name} has been paused"
+        paragraphs = [
+            f"Hi {first_name}, your storefront has been paused by the RoadMan team and is not accepting orders.",
+        ]
+        if note:
+            paragraphs.append(f"Note: {note}")
+        badge = "Storefront paused"
+    body = _fresh_email_layout(
+        title,
+        paragraphs,
+        preheader=title,
+        badge=badge,
+        accent="#0E6B4F" if is_active else "#B42318",
+        details=[("Storefront", vendor_name)],
+        cta_url=_public_url("/vendor"),
+        cta_label="Open vendor workspace",
+    )
+    return _send_html(to=to, subject=f"RoadMan: {vendor_name} status updated", html_body=body)
+
+
+def send_partner_account_update(
+    *, to: str, full_name: str, approved: bool
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    if approved:
+        title = "Your rider account is approved"
+        paragraphs = [
+            f"Hi {first_name}, your RoadMan rider account has been verified.",
+            "Go online in the rider workspace when you are ready to receive nearby delivery jobs.",
+        ]
+        subject = "Your RoadMan rider account is approved"
+        badge = "Account approved"
+    else:
+        title = "Your rider verification changed"
+        paragraphs = [
+            f"Hi {first_name}, your rider account verification was removed.",
+            "Complete or update your profile and documents, then wait for the team to review your account again.",
+        ]
+        subject = "RoadMan rider verification update"
+        badge = "Verification paused"
+    body = _fresh_email_layout(
+        title,
+        paragraphs,
+        preheader=title,
+        badge=badge,
+        accent="#0E6B4F" if approved else "#B42318",
+        cta_url=_public_url("/rider"),
+        cta_label="Open rider workspace",
+    )
+    return _send_html(to=to, subject=subject, html_body=body)
+
+
+_DELIVERY_MODE_LABELS = {
+    "walk": "Walk",
+    "cycle": "Cycle",
+    "moto": "Moto",
+    "drive": "Drive",
+}
+
+
+def send_partner_mode_update(
+    *,
+    to: str,
+    full_name: str,
+    mode: str,
+    approved: bool,
+    note: str | None = None,
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    mode_label = _DELIVERY_MODE_LABELS.get(mode, mode.title())
+    if approved:
+        title = f"{mode_label} delivery approved"
+        paragraphs = [
+            f"Hi {first_name}, your {mode_label.lower()} delivery mode has been approved.",
+            "Select it as your active mode and go online when you are ready to accept jobs.",
+        ]
+        subject = f"RoadMan: {mode_label} delivery approved"
+        badge = "Mode approved"
+    else:
+        title = f"{mode_label} delivery not approved"
+        paragraphs = [
+            f"Hi {first_name}, your {mode_label.lower()} delivery mode was not approved.",
+            "Check the reviewer note, update the required details or documents, then resubmit.",
+        ]
+        if note:
+            paragraphs.insert(1, f"Reviewer note: {note}")
+        subject = f"RoadMan: {mode_label} delivery needs attention"
+        badge = "Mode update"
+    body = _fresh_email_layout(
+        title,
+        paragraphs,
+        preheader=title,
+        badge=badge,
+        accent="#0E6B4F" if approved else "#B42318",
+        details=[("Delivery mode", mode_label), ("Status", "Approved" if approved else "Not approved")]
+        + ([("Note", note)] if note and not approved else []),
+        cta_url=_public_url("/rider"),
+        cta_label="Open rider workspace",
+    )
+    return _send_html(to=to, subject=subject, html_body=body)
+
+
+def send_password_reset_email(
+    *, to: str, full_name: str, reset_url: str, expires_minutes: int
+) -> bool:
+    first_name = (full_name or "there").split()[0]
+    body = _fresh_email_layout(
+        "Reset your RoadMan password",
+        [
+            f"Hi {first_name}, we received a request to reset your RoadMan password.",
+            f"Use the button below within {expires_minutes} minutes. The link works once and then expires.",
+            "If you did not ask for this, ignore this email and your password will stay the same.",
+        ],
+        preheader="Reset your RoadMan password.",
+        badge="Password reset",
+        cta_url=reset_url,
+        cta_label="Choose a new password",
+        footer_note="For your security, RoadMan will never ask you to share this link or your password.",
+    )
+    return _send_html(to=to, subject="Reset your RoadMan password", html_body=body)
+
+
+def send_password_changed_email(*, to: str, full_name: str) -> bool:
+    first_name = (full_name or "there").split()[0]
+    body = _fresh_email_layout(
+        "Your password was changed",
+        [
+            f"Hi {first_name}, your RoadMan password was just changed.",
+            "If this was you, no further action is needed. If you did not make this change, reset your password immediately and contact RoadMan support.",
+        ],
+        preheader="Your RoadMan password was changed.",
+        badge="Security alert",
+        accent="#B42318",
+        cta_url=_public_url("/login"),
+        cta_label="Go to login",
+    )
+    return _send_html(to=to, subject="RoadMan password changed", html_body=body)
 
 
 def _amount(pesewas: int) -> str:

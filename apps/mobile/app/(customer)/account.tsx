@@ -5,7 +5,7 @@ import { KeyRound, LogOut, PackageCheck, ReceiptText, ShieldCheck, UserRound } f
 
 import { Button } from '@/components/Button';
 import { NotificationSettingsCard } from '@/components/NotificationSettingsCard';
-import { PhoneVerificationCard } from '@/components/PhoneVerificationCard';
+import { EmailVerificationCard } from '@/components/EmailVerificationCard';
 import { AppHeader, RefreshControlView, Screen } from '@/components/Screen';
 import { Avatar, Badge, Card, Divider, KeyValueRow, Stat } from '@/components/Surface';
 import { Text } from '@/components/Text';
@@ -77,7 +77,7 @@ export default function CustomerAccountScreen() {
         <KeyValueRow label="Total spent (delivered)" value={formatMoney(spent)} />
       </Card>
 
-      <PhoneVerificationCard />
+      <EmailVerificationCard />
       <NotificationSettingsCard />
 
       <View style={styles.statRow}>

@@ -4,11 +4,12 @@ import asyncio
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.auth_protection import auth_protection
+from app.core.config import settings
 from app.core.deps import get_current_user
 from app.core.security import (
     create_access_token,
@@ -22,7 +23,12 @@ from app.models.enums import VendorCategory
 from app.models.user import User
 from app.schemas.auth import (
     ChangePasswordRequest,
+    EmailOtpOut,
+    EmailOtpVerify,
     LoginRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    PasswordResetRequestOut,
     PhoneOtpOut,
     PhoneOtpVerify,
     PhoneUpdate,
@@ -31,7 +37,13 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.user import UserOut
-from app.services import auth_service, phone_verification_service
+from app.services import (
+    auth_service,
+    email_verification_service,
+    notifications,
+    password_reset_service,
+    phone_verification_service,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -97,11 +109,105 @@ def verify_phone_otp(
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
+@router.post("/email/send-otp", response_model=EmailOtpOut)
+def send_email_otp(
+    current_user: Annotated[User, Depends(get_current_user)],
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+) -> EmailOtpOut:
+    try:
+        expires_at, dev_code = email_verification_service.issue_otp(db, current_user)
+    except email_verification_service.EmailVerificationError as exc:
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        raise HTTPException(status_code=exc.status_code, detail=str(exc), headers=headers) from exc
+    response.headers["Cache-Control"] = "no-store"
+    return EmailOtpOut(
+        message="Verification code sent to your email",
+        expires_at=expires_at,
+        dev_code=dev_code,
+    )
+
+
+@router.post("/email/verify-otp", response_model=UserOut)
+def verify_email_otp(
+    payload: EmailOtpVerify,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    try:
+        return email_verification_service.verify_otp(db, current_user, payload.code)
+    except email_verification_service.EmailVerificationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/password/forgot", response_model=PasswordResetRequestOut, status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    payload: PasswordResetRequest,
+    request: Request,
+    background: BackgroundTasks,
+    db: Annotated[Session, Depends(get_db)],
+) -> PasswordResetRequestOut:
+    key = auth_protection.check_request(request, "password-reset")
+    user, token = await asyncio.to_thread(
+        password_reset_service.request_reset,
+        db,
+        email=str(payload.email).lower(),
+    )
+    auth_protection.record_success(key)
+    if user and token:
+        background.add_task(
+            notifications.send_password_reset_email,
+            to=user.email,
+            full_name=user.full_name,
+            reset_url=password_reset_service.reset_url(token),
+            expires_minutes=settings.PASSWORD_RESET_TTL_SECONDS // 60,
+        )
+    dev_token = (
+        token
+        if token and not settings.email_notifications_enabled and not settings.is_production
+        else None
+    )
+    return PasswordResetRequestOut(
+        message="If that email belongs to a RoadMan account, a reset link is on its way.",
+        dev_token=dev_token,
+    )
+
+
+@router.post("/password/reset", response_model=PasswordResetRequestOut)
+async def reset_password(
+    payload: PasswordResetConfirm,
+    request: Request,
+    background: BackgroundTasks,
+    db: Annotated[Session, Depends(get_db)],
+) -> PasswordResetRequestOut:
+    key = auth_protection.check_request(request, "password-reset-confirm")
+    try:
+        user = await asyncio.to_thread(
+            password_reset_service.reset_password,
+            db,
+            token=payload.token,
+            new_password=payload.new_password,
+        )
+    except password_reset_service.PasswordResetError as exc:
+        auth_protection.record_failure(key)
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    auth_protection.record_success(key)
+    background.add_task(
+        notifications.send_password_changed_email,
+        to=user.email,
+        full_name=user.full_name,
+    )
+    return PasswordResetRequestOut(
+        message="Password updated. You can now log in with your new password."
+    )
+
+
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     payload: RegisterRequest,
     request: Request,
     response: Response,
+    background: BackgroundTasks,
     db: Annotated[Session, Depends(get_db)],
 ) -> TokenResponse:
     key = auth_protection.check_request(request, "register")
@@ -121,6 +227,13 @@ async def register(
         auth_protection.record_failure(key)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     auth_protection.record_success(key)
+    background.add_task(
+        notifications.send_welcome_email,
+        to=user.email,
+        full_name=user.full_name,
+        role=user.role.value,
+        business_name=payload.business_name,
+    )
     response.headers["Cache-Control"] = "no-store"
     return TokenResponse(
         access_token=create_access_token(str(user.id), user.role.value),

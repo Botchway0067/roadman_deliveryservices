@@ -86,6 +86,18 @@ export default function LoginScreen() {
         />
       </View>
 
+      <View style={styles.forgotRow}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push('/(auth)/forgot-password' as never)}
+          hitSlop={6}
+        >
+          <Text variant="smallStrong" color={colors.green}>
+            Forgot your password?
+          </Text>
+        </Pressable>
+      </View>
+
       <View style={styles.footer}>
         <Text variant="small">New to RoadMan?</Text>
         <Pressable
@@ -107,11 +119,15 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     marginTop: spacing.lg,
   },
+  forgotRow: {
+    alignItems: 'center',
+    marginTop: spacing.lg,
+  },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs + 2,
-    marginTop: spacing.xxl,
+    marginTop: spacing.xl,
   },
 });

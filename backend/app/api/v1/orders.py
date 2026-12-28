@@ -13,7 +13,7 @@ from app.models.order import Order, OrderStatusHistory
 from app.models.user import User
 from app.models.vendor import Vendor
 from app.schemas.order import OrderCreate, OrderOut
-from app.services import dispatch_service, notifications, order_service, phone_verification_service
+from app.services import dispatch_service, email_verification_service, notifications, order_service
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -29,9 +29,9 @@ def create_order(
     db: Annotated[Session, Depends(get_db)],
 ) -> Order:
     try:
-        phone_verification_service.require_verified_phone(current_user)
+        email_verification_service.require_contact_verification(current_user)
         order = order_service.create_order(db, customer_id=current_user.id, payload=payload)
-    except phone_verification_service.PhoneVerificationError as exc:
+    except email_verification_service.EmailVerificationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

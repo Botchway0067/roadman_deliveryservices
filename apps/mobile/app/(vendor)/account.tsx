@@ -8,7 +8,7 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { NotificationSettingsCard } from '@/components/NotificationSettingsCard';
-import { PhoneVerificationCard } from '@/components/PhoneVerificationCard';
+import { EmailVerificationCard } from '@/components/EmailVerificationCard';
 import {
   AppHeader,
   ErrorState,
@@ -173,7 +173,7 @@ export default function VendorAccountScreen() {
             <KeyValueRow label="Platform commission" value={commission} />
           </Card>
 
-          <PhoneVerificationCard />
+          <EmailVerificationCard />
           <NotificationSettingsCard />
 
           <VerificationCard subtitle="Upload your business registration, category licence, and a premises photo. Admins approve these before your store is verified." />

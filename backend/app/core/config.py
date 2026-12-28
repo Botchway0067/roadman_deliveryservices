@@ -59,6 +59,17 @@ class Settings(BaseSettings):
     PHONE_OTP_MAX_ATTEMPTS: int = 5
     REQUIRE_PHONE_VERIFICATION: bool = True
 
+    # Email-first verification. Existing phone-verified accounts continue to
+    # work while REQUIRE_EMAIL_VERIFICATION is false; once the Resend sending
+    # domain is live, flip the flag to enforce email verification for everyone
+    # (the migration grandfathers existing accounts).
+    EMAIL_OTP_TTL_SECONDS: int = 600
+    EMAIL_OTP_RESEND_SECONDS: int = 60
+    EMAIL_OTP_MAX_ATTEMPTS: int = 5
+    REQUIRE_EMAIL_VERIFICATION: bool = False
+    PASSWORD_RESET_TTL_SECONDS: int = 1800
+    PASSWORD_RESET_RESEND_SECONDS: int = 60
+
     @property
     def is_production(self) -> bool:
         return self.ENV.strip().lower() in {"production", "prod"}

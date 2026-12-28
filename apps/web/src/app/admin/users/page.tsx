@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BadgeCheck, Phone, Search, UserCheck, Users } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Mail, Phone, Search, UserCheck, Users } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
@@ -27,6 +27,7 @@ type AdminUser = {
   is_active: boolean;
   is_verified: boolean;
   phone_verified: boolean;
+  email_verified: boolean;
   created_at: string;
 };
 
@@ -109,6 +110,28 @@ export default function AdminUsersPage() {
     },
   });
 
+  const updateEmailVerification = useMutation({
+    mutationFn: async ({ id, isVerified }: { id: string; isVerified: boolean }) => {
+      const { data } = await api.patch<AdminUser>(`/admin/users/${id}/email-verification`, {
+        is_verified: isVerified,
+      });
+      return data;
+    },
+    onSuccess: async (updatedUser) => {
+      queryClient.setQueryData<AdminUser[]>(["admin", "users"], (current) =>
+        current?.map((account) => account.id === updatedUser.id ? updatedUser : account),
+      );
+      setNotice({
+        type: "success",
+        message: `${updatedUser.full_name || updatedUser.email}'s email was marked ${updatedUser.email_verified ? "verified" : "unverified"}.`,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+    onError: (error) => {
+      setNotice({ type: "error", message: errorMessage(error) });
+    },
+  });
+
   const users = usersQuery.data ?? [];
   const normalizedSearch = search.trim().toLowerCase();
   const filteredUsers = users.filter((account) => {
@@ -144,6 +167,18 @@ export default function AdminUsersPage() {
     updatePhoneVerification.mutate({ id: account.id, isVerified: !account.phone_verified });
   };
 
+  const changeEmailVerification = (account: AdminUser) => {
+    if (!account.email) return;
+    if (account.email_verified && !window.confirm(
+      `Remove email verification for ${account.full_name || account.email}? They will need to verify again before placing orders.`,
+    )) {
+      return;
+    }
+    setNotice(null);
+    updateEmailVerification.mutate({ id: account.id, isVerified: !account.email_verified });
+  };
+
+  const emailVerifiedCount = users.filter((account) => account.email_verified).length;
   const phoneVerifiedCount = users.filter((account) => account.phone_verified).length;
   const activeCount = users.filter((account) => account.is_active).length;
   const verifiedCount = users.filter((account) => account.is_verified).length;
@@ -156,7 +191,7 @@ export default function AdminUsersPage() {
             <div>
               <span className="workspace-eyebrow">Admin console</span>
               <h1>User management</h1>
-              <p>Review every account, verify phone numbers and control access across all RoadMan roles.</p>
+              <p>Review every account, verify emails and phone numbers, and control access across all RoadMan roles.</p>
             </div>
             <div className="workspace-heading-actions">
               <Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link>
@@ -174,7 +209,8 @@ export default function AdminUsersPage() {
               <WorkspaceStat label="Total accounts" value={users.length} detail="Across every RoadMan role" icon={Users} />
               <WorkspaceStat label="Active access" value={activeCount} detail={`${users.length - activeCount} deactivated`} icon={UserCheck} />
               <WorkspaceStat label="Verified accounts" value={verifiedCount} detail="Approved by an admin" icon={BadgeCheck} />
-              <WorkspaceStat label="Phones verified" value={phoneVerifiedCount} detail="Ready for cash orders" icon={Phone} />
+              <WorkspaceStat label="Emails verified" value={emailVerifiedCount} detail="Ready for account emails" icon={Mail} />
+              <WorkspaceStat label="Phones verified" value={phoneVerifiedCount} detail="Legacy contact check" icon={Phone} />
             </section>
           ) : null}
 
@@ -247,6 +283,7 @@ export default function AdminUsersPage() {
                           <th scope="col">Role</th>
                           <th scope="col">Access</th>
                           <th scope="col">Account</th>
+                          <th scope="col">Email</th>
                           <th scope="col">Phone</th>
                           <th scope="col">Joined</th>
                           <th scope="col">Actions</th>
@@ -257,6 +294,8 @@ export default function AdminUsersPage() {
                           const isSelf = account.id === user?.id;
                           const isUpdating = updateUserStatus.isPending && updateUserStatus.variables?.id === account.id;
                           const isPhoneUpdating = updatePhoneVerification.isPending && updatePhoneVerification.variables?.id === account.id;
+                          const isEmailUpdating = updateEmailVerification.isPending && updateEmailVerification.variables?.id === account.id;
+                          const emailStatus = account.email_verified ? "verified" : "pending";
                           const phoneStatus = account.phone_verified ? "verified" : account.phone ? "pending" : "missing";
                           return (
                             <tr key={account.id}>
@@ -267,6 +306,21 @@ export default function AdminUsersPage() {
                               <td><WorkspaceStatus status={account.role} /></td>
                               <td><WorkspaceStatus status={account.is_active ? "active" : "inactive"} /></td>
                               <td><WorkspaceStatus status={account.is_verified ? "verified" : "unverified"} /></td>
+                              <td>
+                                <div className="flex flex-col items-start gap-1.5">
+                                  <span className="status-badge" data-status={emailStatus}>
+                                    {account.email_verified ? "Email verified" : "Email unverified"}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className={`table-action${account.email_verified ? " danger" : ""}`}
+                                    disabled={!account.email || isEmailUpdating}
+                                    onClick={() => changeEmailVerification(account)}
+                                  >
+                                    {isEmailUpdating ? "Saving…" : account.email_verified ? "Unverify email" : "Verify email"}
+                                  </button>
+                                </div>
+                              </td>
                               <td>
                                 <div className="flex flex-col items-start gap-1.5">
                                   <span className="status-badge" data-status={phoneStatus}>

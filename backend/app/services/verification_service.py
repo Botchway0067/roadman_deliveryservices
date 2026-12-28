@@ -61,6 +61,13 @@ class VerificationError(ValueError):
     pass
 
 
+def kind_label(kind: str) -> str:
+    try:
+        return KIND_LABELS[VerificationDocumentKind(kind)]
+    except ValueError:
+        return kind.replace("_", " ").title()
+
+
 def _root() -> Path:
     return Path(settings.VERIFICATION_DOCUMENT_DIR).resolve()
 

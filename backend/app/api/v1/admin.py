@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
@@ -30,6 +30,7 @@ from app.models.verification import VerificationDocument
 from app.schemas.admin import (
     AdminOrderOut,
     AdminOverviewOut,
+    AdminUserEmailVerificationUpdate,
     AdminUserOut,
     AdminUserPhoneVerificationUpdate,
     AdminUserStatusUpdate,
@@ -46,7 +47,7 @@ from app.schemas.delivery import (
     DispatchMonitorOrderOut,
 )
 from app.schemas.verification import AdminVerificationDocumentOut, AdminVerificationReview
-from app.services import delivery_config_service, delivery_operation_service, verification_service
+from app.services import delivery_config_service, delivery_operation_service, notifications, verification_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -110,6 +111,7 @@ def _partner_to_out(db: Session, user: User, profile: RiderProfile | None) -> Ad
         is_active=user.is_active,
         is_verified=user.is_verified,
         phone_verified=user.phone_verified,
+        email_verified=user.email_verified,
         is_available=profile.is_available if profile else False,
         active_mode=profile.active_mode if profile else None,
         modes=modes,
@@ -135,6 +137,7 @@ def list_delivery_partners(
 def update_partner_verification(
     user_id: uuid.UUID,
     payload: AdminPartnerVerificationUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, ADMIN_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> AdminPartnerOut:
@@ -152,6 +155,8 @@ def update_partner_verification(
         except verification_service.VerificationError as exc:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     user.is_verified = payload.is_verified
+    if not payload.is_verified:
+        user.application_submitted_at = None
     if profile:
         profile.is_verified = payload.is_verified
         if not payload.is_verified:
@@ -164,6 +169,12 @@ def update_partner_verification(
         details={"is_verified": payload.is_verified},
     ))
     db.commit()
+    background.add_task(
+        notifications.send_partner_account_update,
+        to=user.email,
+        full_name=user.full_name,
+        approved=payload.is_verified,
+    )
     return _partner_to_out(db, user, profile)
 
 
@@ -171,6 +182,7 @@ def update_partner_verification(
 def review_partner_mode(
     mode_id: uuid.UUID,
     payload: AdminPartnerModeUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, ADMIN_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> AdminPartnerOut:
@@ -201,6 +213,15 @@ def review_partner_mode(
         details={"status": payload.status.value, "note": payload.note},
     ))
     db.commit()
+    if user and payload.status != PartnerModeStatus.PENDING:
+        background.add_task(
+            notifications.send_partner_mode_update,
+            to=user.email,
+            full_name=user.full_name,
+            mode=capability.mode.value,
+            approved=payload.status == PartnerModeStatus.APPROVED,
+            note=payload.note,
+        )
     return _partner_to_out(db, user, profile)
 
 
@@ -383,6 +404,40 @@ def update_admin_user_phone_verification(
     return user
 
 
+@router.patch("/users/{user_id}/email-verification", response_model=AdminUserOut)
+def update_admin_user_email_verification(
+    user_id: uuid.UUID,
+    payload: AdminUserEmailVerificationUpdate,
+    current_user: Annotated[User, ADMIN_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+) -> User:
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if payload.is_verified and not user.email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add an email address before verifying it",
+        )
+    if payload.is_verified:
+        user.email_verified_at = utcnow()
+        user.email_otp_hash = None
+        user.email_otp_expires_at = None
+        user.email_otp_attempts = 0
+    else:
+        user.email_verified_at = None
+    db.add(AdminAuditLog(
+        actor_id=current_user.id,
+        action="user_email_verification_updated",
+        entity_type="user",
+        entity_id=str(user.id),
+        details={"email_verified": payload.is_verified},
+    ))
+    db.commit()
+    db.refresh(user)
+    return user
+
+
 @router.get("/vendors", response_model=list[AdminVendorOut])
 def list_admin_vendors(
     current_user: Annotated[User, ADMIN_ONLY],
@@ -414,6 +469,7 @@ def list_admin_vendors(
 def update_admin_vendor_verification(
     vendor_id: uuid.UUID,
     payload: AdminVendorVerificationUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, ADMIN_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> dict:
@@ -428,8 +484,8 @@ def update_admin_vendor_verification(
     target_status = payload.verification_status or (
         VendorVerificationStatus.APPROVED if payload.is_verified else VendorVerificationStatus.PENDING
     )
+    owner = db.get(User, vendor.owner_id)
     if target_status == VendorVerificationStatus.APPROVED:
-        owner = db.get(User, vendor.owner_id)
         if not owner:
             raise HTTPException(status_code=404, detail="Vendor owner not found")
         try:
@@ -444,6 +500,8 @@ def update_admin_vendor_verification(
     vendor.verification_status = target_status.value
     vendor.is_verified = target_status == VendorVerificationStatus.APPROVED
     vendor.verification_note = payload.note
+    if target_status == VendorVerificationStatus.REJECTED and owner:
+        owner.application_submitted_at = None
     db.add(AdminAuditLog(
         actor_id=current_user.id,
         action="vendor.verification",
@@ -452,6 +510,27 @@ def update_admin_vendor_verification(
         details={"verification_status": target_status.value, "note": payload.note},
     ))
     db.commit()
+    if owner and target_status in (
+        VendorVerificationStatus.APPROVED,
+        VendorVerificationStatus.REJECTED,
+    ):
+        background.add_task(
+            notifications.send_vendor_verification_update,
+            to=owner.email,
+            full_name=owner.full_name,
+            vendor_name=vendor.name,
+            approved=target_status == VendorVerificationStatus.APPROVED,
+            note=payload.note,
+        )
+    elif owner and target_status == VendorVerificationStatus.SUSPENDED:
+        background.add_task(
+            notifications.send_vendor_status_update,
+            to=owner.email,
+            full_name=owner.full_name,
+            vendor_name=vendor.name,
+            is_active=False,
+            note=payload.note,
+        )
     return _vendor_to_out(db, vendor)
 
 
@@ -459,6 +538,7 @@ def update_admin_vendor_verification(
 def update_admin_vendor_status(
     vendor_id: uuid.UUID,
     payload: AdminVendorStatusUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, ADMIN_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> dict:
@@ -478,6 +558,16 @@ def update_admin_vendor_status(
         details={"is_active": payload.is_active, "note": payload.note},
     ))
     db.commit()
+    owner = db.get(User, vendor.owner_id)
+    if owner:
+        background.add_task(
+            notifications.send_vendor_status_update,
+            to=owner.email,
+            full_name=owner.full_name,
+            vendor_name=vendor.name,
+            is_active=payload.is_active,
+            note=payload.note,
+        )
     return _vendor_to_out(db, vendor)
 
 
@@ -555,6 +645,7 @@ def get_verification_document_file(
 def review_verification_document(
     document_id: uuid.UUID,
     payload: AdminVerificationReview,
+    background: BackgroundTasks,
     current_user: Annotated[User, ADMIN_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> AdminVerificationDocumentOut:
@@ -579,6 +670,17 @@ def review_verification_document(
         details={"status": document.status, "kind": document.kind, "note": payload.note},
     ))
     db.commit()
+    owner = db.get(User, document.user_id)
+    if owner:
+        background.add_task(
+            notifications.send_verification_document_reviewed,
+            to=owner.email,
+            full_name=owner.full_name,
+            kind_label=verification_service.kind_label(document.kind),
+            approved=document.status == VerificationDocumentStatus.APPROVED.value,
+            note=document.review_note,
+            role=owner.role.value,
+        )
     return AdminVerificationDocumentOut(**verification_service.document_public(db, document))
 
 

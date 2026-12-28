@@ -326,6 +326,7 @@ class AdminPartnerOut(BaseModel):
     is_active: bool
     is_verified: bool
     phone_verified: bool = False
+    email_verified: bool = False
     is_available: bool
     active_mode: DeliveryMode | None
     modes: list[PartnerModeOut]

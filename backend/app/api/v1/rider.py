@@ -136,6 +136,7 @@ def get_rider_profile(
 @router.patch("/profile/onboarding", response_model=RiderProfileOut)
 def update_rider_onboarding(
     payload: RiderOnboardingUpdate,
+    background: BackgroundTasks,
     current_user: Annotated[User, RIDER_ONLY],
     db: Annotated[Session, Depends(get_db)],
 ) -> RiderProfileOut:
@@ -160,8 +161,17 @@ def update_rider_onboarding(
         for field, value in mode_input.model_dump().items():
             if field != "mode":
                 setattr(capability, field, value)
+    first_submission = current_user.application_submitted_at is None
+    if first_submission:
+        current_user.application_submitted_at = utcnow()
     db.commit()
     db.refresh(profile)
+    if first_submission:
+        background.add_task(
+            notifications.send_rider_application_submitted,
+            to=current_user.email,
+            full_name=current_user.full_name,
+        )
     return _profile_response(db, profile)
 
 
