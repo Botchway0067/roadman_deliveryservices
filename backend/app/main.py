@@ -1,9 +1,21 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.auth_protection import auth_protection
 from app.core.config import settings
+from app.db.migrations import run_migrations
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.is_production and settings.RUN_MIGRATIONS_ON_STARTUP:
+        await asyncio.to_thread(run_migrations)
+    yield
+
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -12,6 +24,7 @@ app = FastAPI(
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None if settings.is_production else "/redoc",
     openapi_url=None if settings.is_production else "/openapi.json",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

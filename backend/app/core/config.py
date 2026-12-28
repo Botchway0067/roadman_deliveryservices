@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     APP_NAME: str = "RoadMan Delivery"
     ENV: str = "development"
     DEBUG: bool = False
+    # Apply pending Alembic migrations before serving traffic in production.
+    # Kept on by default so a deploy cannot start new code against an old schema.
+    RUN_MIGRATIONS_ON_STARTUP: bool = True
     API_V1_PREFIX: str = "/api/v1"
 
     JWT_SECRET: str = "change-me"
