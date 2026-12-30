@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BadgeCheck, Mail, Phone, Search, UserCheck, Users } from "lucide-react";
+import { BadgeCheck, Mail, Phone, Search, UserCheck, Users } from "lucide-react";
+import { AdminPageHeader, AdminTabs, type AdminTabOption } from "@/components/AdminUi";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
@@ -45,6 +45,13 @@ const ROLE_FILTERS: { value: RoleFilter; label: string }[] = [
   { value: "rider", label: "Riders" },
   { value: "admin", label: "Admins" },
 ];
+
+function initials(name: string, fallback: string): string {
+  const source = (name || fallback || "?").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return `${parts[0]?.charAt(0) ?? ""}${parts.length > 1 ? parts[parts.length - 1]?.charAt(0) ?? "" : ""}`.toUpperCase();
+}
 
 export default function AdminUsersPage() {
   const { user } = useAuth();
@@ -182,21 +189,21 @@ export default function AdminUsersPage() {
   const phoneVerifiedCount = users.filter((account) => account.phone_verified).length;
   const activeCount = users.filter((account) => account.is_active).length;
   const verifiedCount = users.filter((account) => account.is_verified).length;
+  const roleTabs: AdminTabOption<RoleFilter>[] = ROLE_FILTERS.map((filter) => ({
+    ...filter,
+    count: filter.value === "all" ? users.length : users.filter((account) => account.role === filter.value).length,
+  }));
 
   return (
     <RoleGuard role="admin">
       <WorkspaceShell role="admin">
         <div className="stack">
-          <header className="workspace-heading">
-            <div>
-              <span className="workspace-eyebrow">Admin console</span>
-              <h1>User management</h1>
-              <p>Review every account, verify emails and phone numbers, and control access across all RoadMan roles.</p>
-            </div>
-            <div className="workspace-heading-actions">
-              <Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link>
-            </div>
-          </header>
+          <AdminPageHeader
+            title="User management"
+            description="Review every account, verify emails and phone numbers, and control access across all RoadMan roles."
+            icon={Users}
+            backHref="/admin"
+          />
 
           {notice?.type === "success" ? (
             <div className="success-banner" role="status">{notice.message}</div>
@@ -205,7 +212,7 @@ export default function AdminUsersPage() {
           ) : null}
 
           {users.length > 0 ? (
-            <section className="stat-grid" aria-label="User statistics">
+            <section className="admin-stat-grid" aria-label="User statistics">
               <WorkspaceStat label="Total accounts" value={users.length} detail="Across every RoadMan role" icon={Users} />
               <WorkspaceStat label="Active access" value={activeCount} detail={`${users.length - activeCount} deactivated`} icon={UserCheck} />
               <WorkspaceStat label="Verified accounts" value={verifiedCount} detail="Approved by an admin" icon={BadgeCheck} />
@@ -237,32 +244,25 @@ export default function AdminUsersPage() {
               />
             ) : (
               <>
-                <div className="panel-body">
-                  <div className="catalog-toolbar">
-                    <label className="w-full max-w-md">
+                <div className="panel-body admin-panel-toolbar">
+                  <AdminTabs
+                    options={roleTabs}
+                    value={roleFilter}
+                    onChange={setRoleFilter}
+                    ariaLabel="Filter users by role"
+                  />
+                  <div className="admin-toolbar">
+                    <label className="admin-search">
                       <span className="sr-only">Search users by name, email or phone</span>
+                      <Search size={16} aria-hidden="true" />
                       <input
                         type="search"
-                        className="auth-input"
                         placeholder="Search name, email or phone"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                       />
                     </label>
-                    <div className="category-list" role="group" aria-label="Filter users by role">
-                      {ROLE_FILTERS.map((filter) => (
-                        <button
-                          key={filter.value}
-                          type="button"
-                          className={`category-chip${roleFilter === filter.value ? " active" : ""}`}
-                          aria-pressed={roleFilter === filter.value}
-                          onClick={() => setRoleFilter(filter.value)}
-                        >
-                          {filter.label}
-                        </button>
-                      ))}
-                    </div>
-                    <span className="text-xs font-semibold text-[color:var(--text-muted)]">
+                    <span className="admin-result-count">
                       {filteredUsers.length} of {users.length} users
                     </span>
                   </div>
@@ -300,8 +300,13 @@ export default function AdminUsersPage() {
                           return (
                             <tr key={account.id}>
                               <td>
-                                <strong>{account.full_name || "Unnamed user"}{isSelf ? " (You)" : ""}</strong>
-                                <span>{account.email}</span>
+                                <div className="admin-person">
+                                  <span className="admin-avatar small" aria-hidden="true">{initials(account.full_name, account.email)}</span>
+                                  <div>
+                                    <strong>{account.full_name || "Unnamed user"}{isSelf ? " (You)" : ""}</strong>
+                                    <span>{account.email}</span>
+                                  </div>
+                                </div>
                               </td>
                               <td><WorkspaceStatus status={account.role} /></td>
                               <td><WorkspaceStatus status={account.is_active ? "active" : "inactive"} /></td>

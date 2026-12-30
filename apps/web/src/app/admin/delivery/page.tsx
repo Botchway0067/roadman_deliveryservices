@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
-  ArrowLeft,
   BadgeCheck,
   Bike,
   BusFront,
@@ -17,6 +16,7 @@ import {
   Plus,
   Radio,
   RefreshCw,
+  Route,
   Save,
   Search,
   ShieldCheck,
@@ -24,6 +24,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { AdminPageHeader, AdminTabs, type AdminTabOption } from "@/components/AdminUi";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
@@ -41,6 +42,7 @@ type DeliveryMode = "walk" | "cycle" | "moto" | "drive";
 type PriorityKey = "ECONOMY" | "STANDARD" | "EXPRESS" | "IMMEDIATE";
 type PartnerModeStatus = "pending" | "approved" | "rejected" | "suspended";
 type DeliverySection = "configuration" | "partners" | "dispatch";
+type ConfigSection = "policy" | DeliveryMode;
 type Notice = { type: "success" | "error"; message: string } | null;
 
 type DispatchPolicyInput = {
@@ -163,14 +165,15 @@ const PRIORITY_DEFAULTS: Record<PriorityKey, Record<string, number>> = {
   IMMEDIATE: { fee_multiplier: 1.5, eta_extra_minutes: -20, dispatch_timeout_multiplier: 0.65 },
 };
 const PARTNER_MODE_STATUSES: PartnerModeStatus[] = ["pending", "approved", "rejected", "suspended"];
-const SECTIONS: { value: DeliverySection; label: string; icon: typeof ShieldCheck }[] = [
-  { value: "configuration", label: "Configuration", icon: ShieldCheck },
-  { value: "partners", label: "Partners", icon: Users },
-  { value: "dispatch", label: "Dispatch monitor", icon: Radio },
-];
 
 function modeLabel(mode: DeliveryMode): string {
   return mode.charAt(0).toUpperCase() + mode.slice(1);
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return `${parts[0]?.charAt(0) ?? ""}${parts.length > 1 ? parts[parts.length - 1]?.charAt(0) ?? "" : ""}`.toUpperCase();
 }
 
 function copyPolicy(policy: DispatchPolicyInput): DispatchPolicyInput {
@@ -526,15 +529,35 @@ function PartnerDirectory({
     return matchesSearch && (statusFilter === "all" || partner.modes.some((mode) => mode.status === statusFilter));
   });
   const disabled = busyAction !== null;
+  const totalCapabilities = partners.reduce((total, partner) => total + partner.modes.length, 0);
+  const capabilityCount = (status: PartnerModeStatus) =>
+    partners.reduce((total, partner) => total + partner.modes.filter((mode) => mode.status === status).length, 0);
+  const statusTabs: AdminTabOption<"all" | PartnerModeStatus>[] = [
+    { value: "all", label: "All modes", count: totalCapabilities },
+    ...PARTNER_MODE_STATUSES.map((status) => ({
+      value: status,
+      label: statusLabel(status),
+      count: capabilityCount(status),
+    })),
+  ];
 
   return (
     <section className="panel">
       <div className="panel-header"><div><h2>Partner verification and capabilities</h2><p>Account/profile verification and each requested mode are reviewed separately.</p></div><span className="status-badge">{partners.length} partners</span></div>
-      <div className="panel-body">
-        <div className="catalog-toolbar">
-          <label className="w-full max-w-md"><span className="sr-only">Search delivery partners</span><input type="search" className="auth-input" placeholder="Search name, email or phone" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-          <label><span className="sr-only">Filter partners by mode status</span><select className="role-secondary-button" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | PartnerModeStatus)}><option value="all">All mode statuses</option>{PARTNER_MODE_STATUSES.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
-          <span className="text-xs font-semibold text-[color:var(--text-muted)]">{filtered.length} of {partners.length} shown</span>
+      <div className="panel-body admin-panel-toolbar">
+        <AdminTabs
+          options={statusTabs}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          ariaLabel="Filter partners by mode status"
+        />
+        <div className="admin-toolbar">
+          <label className="admin-search">
+            <span className="sr-only">Search delivery partners</span>
+            <Search size={16} aria-hidden="true" />
+            <input type="search" placeholder="Search name, email or phone" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          <span className="admin-result-count">{filtered.length} of {partners.length} partners shown</span>
         </div>
       </div>
       {filtered.length === 0 ? (
@@ -544,10 +567,21 @@ function PartnerDirectory({
           {filtered.map((partner) => (
             <article className="delivery-partner-card" key={partner.user_id}>
               <div className="delivery-partner-summary">
-                <div><strong>{partner.full_name || "Unnamed partner"}</strong><span>{partner.email}</span><small>{partner.phone || "No phone number"} · {partner.active_mode ? `Active mode: ${modeLabel(partner.active_mode)}` : "No active mode"}</small></div>
-                <div className="delivery-partner-actions"><PartnerProfileStatus partner={partner} /><button type="button" className={`table-action${partner.is_verified ? " danger" : ""}`} disabled={disabled} onClick={() => onVerify(partner, !partner.is_verified)}>{busyAction?.kind === "verification" && busyAction.id === partner.user_id ? "Saving…" : partner.is_verified ? "Remove verification" : "Verify account & profile"}</button></div>
+                <div className="admin-person">
+                  <span className="admin-avatar" aria-hidden="true">{initials(partner.full_name || partner.email)}</span>
+                  <div>
+                    <strong>{partner.full_name || "Unnamed partner"}</strong>
+                    <span>{partner.email}</span>
+                    <small>{partner.phone || "No phone number"} · {partner.active_mode ? `Active mode: ${modeLabel(partner.active_mode)}` : "No active mode"}</small>
+                  </div>
+                </div>
+                <div className="delivery-partner-actions"><PartnerProfileStatus partner={partner} /><button type="button" className={`admin-action${partner.is_verified ? " reject" : " approve"}`} disabled={disabled} onClick={() => onVerify(partner, !partner.is_verified)}>{busyAction?.kind === "verification" && busyAction.id === partner.user_id ? "Saving…" : partner.is_verified ? "Remove verification" : "Verify account & profile"}</button></div>
               </div>
-              {!partner.is_verified && <p className="delivery-partner-warning">Removing verification also marks the rider profile unverified and takes the partner offline.</p>}
+              {!partner.is_verified ? (
+                <p className="delivery-partner-warning">Account not verified yet. Approve every required KYC document in the <Link href="/admin/verification">Verification centre</Link> before verifying this partner.</p>
+              ) : (
+                <p className="delivery-partner-hint">Removing verification also marks the rider profile unverified and takes the partner offline.</p>
+              )}
               {partner.modes.length === 0 ? (
                 <p className="delivery-partner-warning">No rider profile or delivery modes have been submitted. Account verification does not create a mode capability.</p>
               ) : (
@@ -557,7 +591,21 @@ function PartnerDirectory({
                     const pending = busyAction?.kind === "partner-mode" && busyAction.id === capability.id;
                     return (
                       <div className="delivery-mode-review" key={capability.id}>
-                        <div className="delivery-capability-heading"><div><strong>{modeLabel(capability.mode)} capability</strong><span>Up to {capability.max_weight_kg} kg · {capability.max_item_count} items · {capability.allowed_package_sizes.join(", ")}</span></div><WorkspaceStatus status={capability.status} /></div>
+                        {(() => {
+                          const ModeIcon = MODE_ICONS[capability.mode];
+                          return (
+                            <div className="delivery-capability-heading">
+                              <div>
+                                <span className="delivery-capability-icon" aria-hidden="true"><ModeIcon size={17} /></span>
+                                <div>
+                                  <strong>{modeLabel(capability.mode)} capability</strong>
+                                  <span>Up to {capability.max_weight_kg} kg · {capability.max_item_count} items · {capability.allowed_package_sizes.join(", ")}</span>
+                                </div>
+                              </div>
+                              <WorkspaceStatus status={capability.status} />
+                            </div>
+                          );
+                        })()}
                         <dl className="delivery-reference-list">
                           <div><dt>Licence</dt><dd>{capability.licence_reference || "Not supplied"}</dd></div>
                           <div><dt>Insurance</dt><dd>{capability.insurance_reference || "Not supplied"}</dd></div>
@@ -566,7 +614,7 @@ function PartnerDirectory({
                         </dl>
                         <label className="auth-field"><span className="auth-field-label">Review note<small>Optional · {note.length}/255 · stored in the audit log</small></span><input className="auth-input" maxLength={255} value={note} placeholder="Reason for this decision" onChange={(event) => setNotes((current) => ({ ...current, [capability.id]: event.target.value }))} /></label>
                         <div className="delivery-review-buttons" role="group" aria-label={`${modeLabel(capability.mode)} review actions`}>
-                          {PARTNER_MODE_STATUSES.map((status) => <button key={status} type="button" className={`table-action${status === "rejected" || status === "suspended" ? " danger" : ""}`} disabled={disabled || capability.status === status} onClick={() => onReviewMode(partner, capability, status)}>{pending && busyAction?.kind === "partner-mode" && busyAction.status === status ? "Saving…" : statusLabel(status)}</button>)}
+                          {PARTNER_MODE_STATUSES.map((status) => <button key={status} type="button" className={`admin-action${status === "approved" ? " approve" : status === "rejected" || status === "suspended" ? " reject" : ""}`} disabled={disabled || capability.status === status} onClick={() => onReviewMode(partner, capability, status)}>{pending && busyAction?.kind === "partner-mode" && busyAction.status === status ? "Saving…" : statusLabel(status)}</button>)}
                         </div>
                         {(capability.status === "rejected" || capability.status === "suspended") && partner.active_mode === capability.mode && <p className="delivery-partner-warning">This was the active mode; the partner will be taken offline when the decision is saved.</p>}
                       </div>
@@ -588,8 +636,10 @@ function timestamp(value: string | null): string {
   return Number.isNaN(date.getTime()) ? "Invalid date" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+const DISPATCH_STATUSES: DispatchMonitorOrderOut["dispatch_status"][] = ["searching", "offered", "assigned", "expired"];
+
 function DispatchMonitor({ orders, isFetching, onRefresh }: { orders: DispatchMonitorOrderOut[]; isFetching: boolean; onRefresh: () => void }) {
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | DispatchMonitorOrderOut["dispatch_status"]>("all");
   const [search, setSearch] = useState("");
   const normalized = search.trim().toLowerCase();
   const filtered = orders.filter((order) => {
@@ -599,22 +649,40 @@ function DispatchMonitor({ orders, isFetching, onRefresh }: { orders: DispatchMo
   });
   const activeOffers = orders.reduce((total, order) => total + order.active_offer_count, 0);
   const completedWaves = orders.reduce((total, order) => total + order.completed_wave_count, 0);
+  const statusTabs: AdminTabOption<"all" | DispatchMonitorOrderOut["dispatch_status"]>[] = [
+    { value: "all", label: "All dispatches", count: orders.length },
+    ...DISPATCH_STATUSES.map((status) => ({
+      value: status,
+      label: statusLabel(status),
+      count: orders.filter((order) => order.dispatch_status === status).length,
+    })),
+  ];
 
   return (
     <>
-      <div className="stat-grid">
+      <div className="admin-stat-grid">
         <WorkspaceStat label="Recent dispatches" value={orders.length} detail="Latest 100 matching orders" icon={Activity} />
         <WorkspaceStat label="Searching" value={orders.filter((order) => order.dispatch_status === "searching").length} detail="Awaiting partner assignment" icon={Search} />
         <WorkspaceStat label="Pending offers" value={activeOffers} detail="Across visible orders" icon={Radio} />
         <WorkspaceStat label="Completed waves" value={completedWaves} detail="Across visible orders" icon={PackageCheck} />
       </div>
       <section className="panel">
-        <div className="panel-header"><div><h2>Live dispatch queue</h2><p>Polling every 10 seconds. Times, offers, waves and assignments update automatically.</p></div><button type="button" className="role-secondary-button" disabled={isFetching} onClick={onRefresh}><RefreshCw size={15} /> Refresh now</button></div>
-        <div className="panel-body">
-          <div className="catalog-toolbar">
-            <label className="w-full max-w-md"><span className="sr-only">Search dispatch orders</span><input type="search" className="auth-input" placeholder="Search order, rider or address" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-            <label><span className="sr-only">Filter by dispatch status</span><select className="role-secondary-button" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">All dispatch statuses</option>{["searching", "offered", "assigned", "expired"].map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></label>
+        <div className="panel-header"><div><h2>Live dispatch queue</h2><p>Polling every 10 seconds. Times, offers, waves and assignments update automatically.</p></div><button type="button" className="role-secondary-button" disabled={isFetching} onClick={onRefresh}><RefreshCw size={15} className={isFetching ? "animate-spin" : undefined} /> Refresh now</button></div>
+        <div className="panel-body admin-panel-toolbar">
+          <AdminTabs
+            options={statusTabs}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            ariaLabel="Filter dispatch orders by status"
+          />
+          <div className="admin-toolbar">
+            <label className="admin-search">
+              <span className="sr-only">Search dispatch orders</span>
+              <Search size={16} aria-hidden="true" />
+              <input type="search" placeholder="Search order, rider or address" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
             <span className="delivery-polling-label"><span className="status-dot" />{isFetching ? "Updating…" : "Auto-poll active"}</span>
+            <span className="admin-result-count">{filtered.length} of {orders.length} shown</span>
           </div>
         </div>
         {filtered.length === 0 ? <WorkspaceEmpty title={orders.length === 0 ? "No recent dispatches" : "No matching dispatches"} description={orders.length === 0 ? "Orders with delivery quotes will appear here when dispatch starts." : "Try another status or search."} icon={Radio} /> : (
@@ -665,6 +733,14 @@ function ConfirmationDialog({
             : "This capability will return to pending review and cannot be used for dispatch.";
   const title = action.kind === "config" ? "Publish delivery configuration?" : action.kind === "verification" ? `${action.isVerified ? "Verify" : "Remove verification from"} ${action.partner.full_name || action.partner.email}?` : `Set ${modeLabel(action.capability.mode)} to ${statusLabel(action.status)}?`;
 
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !action.busy) onCancel();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [action.busy, onCancel]);
+
   return (
     <div className="delivery-dialog-backdrop" role="presentation">
       <section className="delivery-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delivery-confirm-title" aria-describedby="delivery-confirm-description">
@@ -683,6 +759,7 @@ export default function AdminDeliveryPage() {
   const queryClient = useQueryClient();
   const isAdmin = user?.role === "admin";
   const [section, setSection] = useState<DeliverySection>("configuration");
+  const [configSection, setConfigSection] = useState<ConfigSection>("policy");
   const [notice, setNotice] = useState<Notice>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
@@ -727,6 +804,52 @@ export default function AdminDeliveryPage() {
   const partners = partnersQuery.data ?? [];
   const verifiedPartners = partners.filter((partner) => partner.is_verified).length;
   const pendingReviews = partners.reduce((total, partner) => total + partner.modes.filter((mode) => mode.status === "pending").length, 0);
+  const dispatchOrders = dispatchQuery.data ?? [];
+  const searchingDispatches = dispatchOrders.filter((order) => order.dispatch_status === "searching" || order.dispatch_status === "offered").length;
+
+  const policyChanged = Boolean(activeDraft && savedDraft && JSON.stringify(activeDraft.policy) !== JSON.stringify(savedDraft.policy));
+  const modeChanged = (name: DeliveryMode) => {
+    if (!activeDraft || !savedDraft) return false;
+    const current = activeDraft.modes.find((mode) => mode.mode === name);
+    const saved = savedDraft.modes.find((mode) => mode.mode === name);
+    return JSON.stringify(current) !== JSON.stringify(saved);
+  };
+  const configTabs: AdminTabOption<ConfigSection>[] = config && activeDraft ? [
+    {
+      value: "policy",
+      label: "Global policy",
+      icon: ShieldCheck,
+      hint: policyChanged ? "edited" : `v${config.policy.version}`,
+    },
+    ...MODE_ORDER.map((name) => {
+      const savedMode = config.modes.find((mode) => mode.mode === name);
+      return {
+        value: name as ConfigSection,
+        label: modeLabel(name),
+        icon: MODE_ICONS[name],
+        hint: `v${savedMode?.version ?? 0}${modeChanged(name) ? " · edited" : ""}`,
+      };
+    }),
+  ] : [];
+  const selectedConfigMode = configSection === "policy"
+    ? null
+    : activeDraft?.modes.find((mode) => mode.mode === configSection) ?? null;
+
+  const sectionTabs: AdminTabOption<DeliverySection>[] = [
+    { value: "configuration", label: "Configuration", icon: ShieldCheck },
+    {
+      value: "partners",
+      label: "Partners",
+      icon: Users,
+      count: partnersQuery.data ? pendingReviews : undefined,
+    },
+    {
+      value: "dispatch",
+      label: "Dispatch monitor",
+      icon: Radio,
+      count: dispatchQuery.data ? searchingDispatches : undefined,
+    },
+  ];
 
   const startReview = (target: ReviewTarget, note = "") => {
     setReviewError(null);
@@ -830,37 +953,54 @@ export default function AdminDeliveryPage() {
     <RoleGuard role="admin">
       <WorkspaceShell role="admin">
         <div className="stack">
-          <header className="workspace-heading">
-            <div><span className="workspace-eyebrow">Admin console</span><h1>Delivery operations</h1><p>Version delivery policy, review partner capabilities and monitor dispatch.</p></div>
-            <div className="workspace-heading-actions"><Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link></div>
-          </header>
+          <AdminPageHeader
+            title="Delivery operations"
+            description="Version delivery policy, review partner capabilities and monitor live dispatch from one workspace."
+            icon={Route}
+            backHref="/admin"
+          />
 
           {notice?.type === "success" ? <div className="success-banner" role="status"><CheckCircle2 size={17} />{notice.message}</div> : null}
           {reviewError ? <WorkspaceError message={reviewError} /> : null}
 
-          <div className="category-list" role="tablist" aria-label="Delivery operations sections">
-            {SECTIONS.map((item) => {
-              const Icon = item.icon;
-              return <button key={item.value} type="button" role="tab" id={`delivery-tab-${item.value}`} aria-selected={section === item.value} aria-controls={`delivery-panel-${item.value}`} className={`category-chip${section === item.value ? " active" : ""}`} disabled={busy} onClick={() => { setSection(item.value); setNotice(null); setReviewError(null); }}><Icon size={14} /> {item.label}</button>;
-            })}
+          <div className="delivery-section-tabs">
+            <AdminTabs
+              options={sectionTabs}
+              value={section}
+              onChange={(value) => { setSection(value); setNotice(null); setReviewError(null); }}
+              ariaLabel="Delivery operations sections"
+              disabled={busy}
+            />
           </div>
 
           {section === "configuration" ? (
-            <div role="tabpanel" id="delivery-panel-configuration" aria-labelledby="delivery-tab-configuration">
+            <div>
               {configQuery.isLoading || (!draft && configQuery.isFetching) ? <section className="panel"><WorkspaceLoading /></section> : configQuery.isError ? (
                 <section className="panel"><div className="panel-body"><WorkspaceError message={`Could not load delivery configuration: ${errorMessage(configQuery.error)}`} /><button type="button" className="role-secondary-button" onClick={() => void configQuery.refetch()}><RefreshCw size={15} /> Retry configuration</button></div></section>
               ) : config && activeDraft ? (
-                <form onSubmit={submitConfiguration} noValidate>
-                  <div className="stat-grid">
+                <form className="delivery-config-form" onSubmit={submitConfiguration} noValidate>
+                  <div className="admin-stat-grid">
                     <WorkspaceStat label="Policy version" value={`v${config.policy.version}`} detail={hasChanges ? "Unpublished changes" : "Published configuration"} icon={ShieldCheck} />
                     {config.modes.map((mode) => <WorkspaceStat key={mode.mode} label={`${modeLabel(mode.mode)} version`} value={`v${mode.version}`} detail={mode.is_active ? "Active mode" : "Inactive mode"} icon={MODE_ICONS[mode.mode]} />)}
                   </div>
                   <div className="delivery-version-banner"><Info size={16} /><span>Policy v{config.policy.version} · {config.modes.map((mode) => `${modeLabel(mode.mode)} v${mode.version}`).join(" · ")}</span><span>{hasChanges ? "Draft differs from published" : "No unpublished changes"}</span></div>
                   {invalidMessage ? <WorkspaceError message={invalidMessage} /> : null}
-                  <PolicyFields policy={activeDraft.policy} onChange={(policy) => { setDraft((current) => { const base = current ?? activeDraft; return { ...base, policy }; }); setReviewError(null); }} />
-                  {activeDraft.modes.map((mode) => <ModeEditor key={mode.mode} mode={mode} version={config.modes.find((saved) => saved.mode === mode.mode)?.version ?? 0} disabled={busy} onChange={(updated) => { setDraft((current) => { const base = current ?? activeDraft; return { ...base, modes: updateMode(base.modes, mode.mode, () => updated) }; }); setReviewError(null); }} />)}
+                  <div className="delivery-config-tabs">
+                    <AdminTabs
+                      options={configTabs}
+                      value={configSection}
+                      onChange={setConfigSection}
+                      ariaLabel="Configure global policy or a delivery mode"
+                      disabled={busy}
+                    />
+                  </div>
+                  {configSection === "policy" ? (
+                    <PolicyFields policy={activeDraft.policy} onChange={(policy) => { setDraft((current) => { const base = current ?? activeDraft; return { ...base, policy }; }); setReviewError(null); }} />
+                  ) : selectedConfigMode ? (
+                    <ModeEditor key={selectedConfigMode.mode} mode={selectedConfigMode} version={config.modes.find((saved) => saved.mode === selectedConfigMode.mode)?.version ?? 0} disabled={busy} onChange={(updated) => { setDraft((current) => { const base = current ?? activeDraft; return { ...base, modes: updateMode(base.modes, selectedConfigMode.mode, () => updated) }; }); setReviewError(null); }} />
+                  ) : null}
                   <section className="panel delivery-publish-bar">
-                    <div><strong>{hasChanges ? "Ready to publish a new version" : "Configuration matches the published version"}</strong><p>The PUT request always includes the complete policy and exactly Walk, Cycle, Moto and Drive. Active job limit stays at 1.</p></div>
+                    <div><strong>{hasChanges ? "Ready to publish a new version" : "Configuration matches the published version"}</strong><p>Publishing sends the complete policy and all four modes together. Active job limit stays at 1.</p></div>
                     <div className="workspace-heading-actions"><button type="button" className="role-secondary-button" disabled={!hasChanges || busy} onClick={() => { setDraft(copyConfig(config)); setReviewError(null); }}>Discard changes</button><button type="submit" className="role-primary-button" disabled={!hasChanges || busy || invalidMessage !== null}><Save size={16} /> Review & publish</button></div>
                   </section>
                 </form>
@@ -869,14 +1009,14 @@ export default function AdminDeliveryPage() {
           ) : null}
 
           {section === "partners" ? (
-            <div role="tabpanel" id="delivery-panel-partners" aria-labelledby="delivery-tab-partners">
-              <div className="stat-grid"><WorkspaceStat label="Delivery partners" value={partners.length} detail="All rider accounts" icon={Users} /><WorkspaceStat label="Verified profiles" value={verifiedPartners} detail={`${partners.length - verifiedPartners} awaiting verification`} icon={BadgeCheck} /><WorkspaceStat label="Pending mode reviews" value={pendingReviews} detail="Capability decisions needed" icon={ShieldCheck} /><WorkspaceStat label="Available partners" value={partners.filter((partner) => partner.is_available).length} detail="Currently marked available" icon={Activity} /></div>
+            <div>
+              <div className="admin-stat-grid"><WorkspaceStat label="Delivery partners" value={partners.length} detail="All rider accounts" icon={Users} /><WorkspaceStat label="Verified profiles" value={verifiedPartners} detail={`${partners.length - verifiedPartners} awaiting verification`} icon={BadgeCheck} /><WorkspaceStat label="Pending mode reviews" value={pendingReviews} detail="Capability decisions needed" icon={ShieldCheck} /><WorkspaceStat label="Available partners" value={partners.filter((partner) => partner.is_available).length} detail="Currently marked available" icon={Activity} /></div>
               {partnersQuery.isLoading ? <section className="panel"><WorkspaceLoading /></section> : partnersQuery.isError ? <section className="panel"><div className="panel-body"><WorkspaceError message={`Could not load delivery partners: ${errorMessage(partnersQuery.error)}`} /><button type="button" className="role-secondary-button" onClick={() => void partnersQuery.refetch()}><RefreshCw size={15} /> Retry partners</button></div></section> : <PartnerDirectory partners={partners} notes={notes} setNotes={setNotes} busyAction={pendingAction} onVerify={(partner, isVerified) => startReview({ kind: "verification", partner, isVerified })} onReviewMode={(partner, capability, status) => startReview({ kind: "partner-mode", partner, capability, status }, notes[capability.id] ?? "")} />}
             </div>
           ) : null}
 
           {section === "dispatch" ? (
-            <div role="tabpanel" id="delivery-panel-dispatch" aria-labelledby="delivery-tab-dispatch">
+            <div>
               {dispatchQuery.isLoading ? <section className="panel"><WorkspaceLoading /></section> : dispatchQuery.isError ? <section className="panel"><div className="panel-body"><WorkspaceError message={`Could not load dispatch monitor: ${errorMessage(dispatchQuery.error)}`} /><button type="button" className="role-secondary-button" onClick={() => void dispatchQuery.refetch()}><RefreshCw size={15} /> Retry monitor</button></div></section> : <DispatchMonitor orders={dispatchQuery.data ?? []} isFetching={dispatchQuery.isFetching} onRefresh={() => void dispatchQuery.refetch()} />}
               {dispatchQuery.data ? <p className="delivery-updated-at">Last successful update: {formatDate(new Date(dispatchQuery.dataUpdatedAt).toISOString())}</p> : null}
             </div>

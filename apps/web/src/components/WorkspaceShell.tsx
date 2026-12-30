@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Bike,
   ClipboardList,
@@ -19,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { api } from "@/lib/api";
 import { ROLE_HOME, ROLE_LABEL, type Role } from "@/lib/roles";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -108,6 +110,19 @@ function WorkspaceShellContent({ role, children }: { role: WorkspaceRole; childr
   const config = CONFIG[role];
   const RoleIcon = config.icon;
 
+  const pendingVerificationQuery = useQuery({
+    queryKey: ["admin", "verification", "pending-count"],
+    queryFn: async () => {
+      const { data } = await api.get<{ id: string }[]>("/admin/verification?status=pending");
+      return data;
+    },
+    enabled: role === "admin" && user?.role === "admin",
+    refetchInterval: 60_000,
+  });
+  const pendingVerificationCount = role === "admin" ? pendingVerificationQuery.data?.length ?? 0 : 0;
+  const badgeFor = (href: string) =>
+    href === "/admin/verification" && pendingVerificationCount > 0 ? pendingVerificationCount : null;
+
   return (
     <div className="workspace-shell" data-role={role}>
       <a href="#workspace-content" className="skip-link">Skip to content</a>
@@ -128,10 +143,16 @@ function WorkspaceShellContent({ role, children }: { role: WorkspaceRole; childr
         <nav className="workspace-nav" aria-label={`${ROLE_LABEL[role]} navigation`}>
           {config.nav.map((item) => {
             const Icon = item.icon;
+            const badge = badgeFor(item.href);
             return (
               <Link key={item.label} href={item.href} className={isActive(pathname, item.href, currentView) ? "active" : ""} aria-current={isActive(pathname, item.href, currentView) ? "page" : undefined}>
                 <Icon size={19} />
-                <span>{item.label}</span>
+                <span className="workspace-nav-label">{item.label}</span>
+                {badge !== null ? (
+                  <span className="workspace-nav-badge" aria-label={`${badge} pending document${badge === 1 ? "" : "s"}`}>
+                    {badge}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
@@ -170,10 +191,12 @@ function WorkspaceShellContent({ role, children }: { role: WorkspaceRole; childr
       <nav className="workspace-mobile-nav" aria-label={`${ROLE_LABEL[role]} mobile navigation`}>
         {config.nav.map((item) => {
           const Icon = item.icon;
+          const badge = badgeFor(item.href);
           return (
             <Link key={item.label} href={item.href} className={isActive(pathname, item.href, currentView) ? "active" : ""} aria-current={isActive(pathname, item.href, currentView) ? "page" : undefined}>
               <Icon size={20} />
-              <span>{item.label}</span>
+              <span className="workspace-nav-label">{item.label}</span>
+              {badge !== null ? <span className="workspace-nav-badge">{badge}</span> : null}
             </Link>
           );
         })}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ClipboardList, ReceiptText, ShieldCheck, Store, Users, WalletCards } from "lucide-react";
+import { ArrowRight, ClipboardList, ReceiptText, Route, ShieldCheck, Store, Users, WalletCards } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
@@ -42,6 +42,11 @@ type AdminOrder = {
   created_at: string;
 };
 
+type AdminVendorSummary = {
+  id: string;
+  verification_status: string;
+};
+
 export default function AdminOverviewPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -75,9 +80,78 @@ export default function AdminOverviewPage() {
     refetchInterval: 60_000,
   });
 
+  const vendorsQuery = useQuery({
+    queryKey: ["admin", "vendors"],
+    queryFn: async () => {
+      const { data } = await api.get<AdminVendorSummary[]>("/admin/vendors");
+      return data;
+    },
+    enabled: isAdmin,
+  });
+
   const overview = overviewQuery.data;
   const recentOrders = ordersQuery.data?.slice(0, 6) ?? [];
   const pendingDocuments = verificationQuery.data?.length ?? null;
+  const pendingVendors = vendorsQuery.data
+    ? vendorsQuery.data.filter((vendor) => vendor.verification_status === "pending").length
+    : null;
+
+  const hubItems = [
+    {
+      href: "/admin/verification",
+      title: "Verification centre",
+      description: "Review KYC documents grouped by applicant",
+      meta: pendingDocuments === null
+        ? "Open review queue"
+        : pendingDocuments > 0
+          ? `${pendingDocuments} document${pendingDocuments === 1 ? "" : "s"} waiting for review`
+          : "Review queue is clear",
+      icon: ShieldCheck,
+      tone: pendingDocuments ? "warn" : "default",
+    },
+    {
+      href: "/admin/vendors",
+      title: "Vendor oversight",
+      description: "Approve, reject or suspend partner businesses",
+      meta: pendingVendors === null
+        ? overview ? `${overview.active_vendors} active vendors` : "Open vendor directory"
+        : pendingVendors > 0
+          ? `${pendingVendors} vendor${pendingVendors === 1 ? "" : "s"} pending review`
+          : overview ? `${overview.active_vendors} active vendors` : "Open vendor directory",
+      icon: Store,
+      tone: pendingVendors ? "warn" : "default",
+    },
+    {
+      href: "/admin/orders",
+      title: "Order operations",
+      description: "Track fulfillment status and rider assignments",
+      meta: overview
+        ? `${overview.active_orders} active · ${overview.total_orders} total orders`
+        : "Monitor orders",
+      icon: ReceiptText,
+      tone: "default",
+    },
+    {
+      href: "/admin/delivery",
+      title: "Delivery operations",
+      description: "Tune dispatch policy, partners and live dispatch",
+      meta: overview
+        ? `${overview.available_riders} riders available now`
+        : "Configure and monitor dispatch",
+      icon: Route,
+      tone: "default",
+    },
+    {
+      href: "/admin/users",
+      title: "User management",
+      description: "Accounts, contact verification and access control",
+      meta: overview
+        ? `${overview.total_users} accounts · ${overview.riders} riders`
+        : "Manage users",
+      icon: Users,
+      tone: "default",
+    },
+  ];
 
   return (
     <RoleGuard role="admin">
@@ -95,17 +169,11 @@ export default function AdminOverviewPage() {
               { label: "Live capacity", value: overview.available_riders, detail: `${overview.active_vendors} active vendors` },
             ] : []}
             actions={<>
-              <Link href="/admin/orders" className="role-primary-button">
-                <ReceiptText size={16} /> Monitor orders
-              </Link>
-              <Link href="/admin/verification" className="role-secondary-button">
+              <Link href="/admin/verification" className="role-primary-button">
                 <ShieldCheck size={16} /> Review verification{pendingDocuments ? ` (${pendingDocuments})` : ""}
               </Link>
-              <Link href="/admin/users" className="role-secondary-button">
-                <Users size={16} /> Manage users
-              </Link>
-              <Link href="/admin/vendors" className="role-secondary-button">
-                <Store size={16} /> Review vendors
+              <Link href="/admin/orders" className="role-secondary-button">
+                <ReceiptText size={16} /> Monitor orders
               </Link>
             </>}
           />
@@ -115,7 +183,7 @@ export default function AdminOverviewPage() {
           ) : overviewQuery.isError ? (
             <WorkspaceError message={`Could not load platform overview: ${errorMessage(overviewQuery.error)}`} />
           ) : overview ? (
-            <div className="stat-grid">
+            <div className="admin-stat-grid">
               <WorkspaceStat
                 label="Total users"
                 value={overview.total_users}
@@ -142,6 +210,32 @@ export default function AdminOverviewPage() {
               />
             </div>
           ) : null}
+
+          <section className="admin-hub" aria-labelledby="admin-hub-heading">
+            <div className="admin-hub-heading">
+              <div>
+                <span className="workspace-eyebrow">Operations hub</span>
+                <h2 id="admin-hub-heading">Jump into an admin workspace</h2>
+                <p>Every admin area, with the live queue that needs attention.</p>
+              </div>
+            </div>
+            <div className="admin-hub-grid">
+              {hubItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link key={item.href} href={item.href} className="admin-hub-card" data-tone={item.tone}>
+                    <span className="admin-hub-icon" aria-hidden="true"><Icon size={20} /></span>
+                    <span className="admin-hub-copy">
+                      <strong>{item.title}</strong>
+                      <small>{item.description}</small>
+                    </span>
+                    <ArrowRight size={16} className="admin-hub-arrow" aria-hidden="true" />
+                    <span className="admin-hub-meta">{item.meta}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
 
           <div className="workspace-grid">
             <section className="panel">

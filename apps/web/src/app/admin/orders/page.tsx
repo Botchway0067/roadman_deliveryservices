@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, RefreshCw, Search } from "lucide-react";
+import { Activity, AlertCircle, BadgeCheck, ClipboardList, RefreshCw, Search } from "lucide-react";
+import { AdminPageHeader, AdminTabs, type AdminTabOption } from "@/components/AdminUi";
 import { RoleGuard } from "@/components/RoleGuard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import {
   WorkspaceEmpty,
   WorkspaceError,
   WorkspaceLoading,
+  WorkspaceStat,
   WorkspaceStatus,
 } from "@/components/WorkspaceUi";
 import { useAuth } from "@/lib/auth-context";
@@ -27,6 +28,8 @@ type AdminOrder = {
   created_at: string;
 };
 
+type OrderGroup = "all" | "active" | "completed" | "attention";
+
 const ORDER_STATUSES = [
   "placed",
   "paid",
@@ -43,9 +46,28 @@ const ORDER_STATUSES = [
   "disputed",
 ];
 
+const ACTIVE_STATUSES = new Set([
+  "placed",
+  "paid",
+  "accepted",
+  "preparing",
+  "ready",
+  "rider_assigned",
+  "picked_up",
+]);
+const COMPLETED_STATUSES = new Set(["delivered", "completed"]);
+
+function matchesGroup(status: string, group: OrderGroup): boolean {
+  if (group === "all") return true;
+  if (group === "active") return ACTIVE_STATUSES.has(status);
+  if (group === "completed") return COMPLETED_STATUSES.has(status);
+  return !ACTIVE_STATUSES.has(status) && !COMPLETED_STATUSES.has(status);
+}
+
 export default function AdminOrdersPage() {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState<OrderGroup>("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const isAdmin = user?.role === "admin";
 
@@ -59,80 +81,136 @@ export default function AdminOrdersPage() {
     refetchInterval: 30_000,
   });
 
+  const orders = ordersQuery.data ?? [];
   const normalizedSearch = search.trim().toLowerCase();
-  const filteredOrders = (ordersQuery.data ?? []).filter((order) => {
+  const filteredOrders = orders.filter((order) => {
+    const matchesStage = matchesGroup(order.status, groupFilter);
     const matchesStatus = statusFilter === "all" || order.status === statusFilter;
-    const matchesSearch = [
+    const matchesSearch = !normalizedSearch || [
       order.id,
       order.customer_name,
       order.vendor_name,
       order.rider_name ?? "",
       order.delivery_address,
     ].some((value) => value.toLowerCase().includes(normalizedSearch));
-    return matchesStatus && matchesSearch;
+    return matchesStage && matchesStatus && matchesSearch;
   });
+
+  const activeCount = orders.filter((order) => ACTIVE_STATUSES.has(order.status)).length;
+  const completedCount = orders.filter((order) => COMPLETED_STATUSES.has(order.status)).length;
+  const attentionCount = orders.length - activeCount - completedCount;
+  const totalValue = orders.reduce((total, order) => total + order.total_pesewas, 0);
+
+  const changeGroup = (value: OrderGroup) => {
+    setGroupFilter(value);
+    if (statusFilter !== "all" && !matchesGroup(statusFilter, value)) {
+      setStatusFilter("all");
+    }
+  };
+
+  const groupTabs: AdminTabOption<OrderGroup>[] = [
+    { value: "all", label: "All orders", count: orders.length },
+    { value: "active", label: "In progress", count: activeCount },
+    { value: "completed", label: "Completed", count: completedCount },
+    { value: "attention", label: "Needs attention", count: attentionCount },
+  ];
 
   return (
     <RoleGuard role="admin">
       <WorkspaceShell role="admin">
         <div className="stack">
-          <header className="workspace-heading">
-            <div>
-              <span className="workspace-eyebrow">Admin console</span>
-              <h1>Order operations</h1>
-              <p>Monitor the latest 100 orders, fulfillment status and rider assignments.</p>
-            </div>
-            <div className="workspace-heading-actions">
-              <Link href="/admin" className="role-secondary-button"><ArrowLeft size={16} /> Back to overview</Link>
+          <AdminPageHeader
+            title="Order operations"
+            description="Monitor the latest 100 orders, fulfillment progress and rider assignments. The list refreshes automatically every 30 seconds."
+            icon={ClipboardList}
+            backHref="/admin"
+            actions={
               <button
                 type="button"
                 className="role-secondary-button"
                 disabled={ordersQuery.isFetching}
                 onClick={() => void ordersQuery.refetch()}
               >
-                <RefreshCw size={16} /> Refresh orders
+                <RefreshCw size={16} className={ordersQuery.isFetching ? "animate-spin" : undefined} /> Refresh orders
               </button>
-            </div>
-          </header>
+            }
+          />
 
-          <div className="catalog-toolbar">
-            <label className="w-full max-w-md">
-              <span className="sr-only">Search orders</span>
-              <input
-                type="search"
-                className="auth-input"
-                placeholder="Search order, customer, vendor, rider or address"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
-            <label>
-              <span className="sr-only">Filter orders by status</span>
-              <select
-                className="role-secondary-button"
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
-              >
-                <option value="all">All statuses</option>
-                {ORDER_STATUSES.map((status) => (
-                  <option key={status} value={status}>{statusLabel(status)}</option>
-                ))}
-              </select>
-            </label>
-            {ordersQuery.data ? (
-              <span className="text-xs font-semibold text-[color:var(--text-muted)]">
-                {filteredOrders.length} of {ordersQuery.data.length} orders
-              </span>
-            ) : null}
-          </div>
+          <section className="admin-stat-grid" aria-label="Order statistics">
+            <WorkspaceStat
+              label="Orders loaded"
+              value={orders.length}
+              detail="Latest 100 orders"
+              icon={ClipboardList}
+            />
+            <WorkspaceStat
+              label="In progress"
+              value={activeCount}
+              detail="Placed through picked up"
+              icon={Activity}
+            />
+            <WorkspaceStat
+              label="Completed"
+              value={completedCount}
+              detail="Delivered or completed"
+              icon={BadgeCheck}
+            />
+            <WorkspaceStat
+              label="Needs attention"
+              value={attentionCount}
+              detail="Cancelled, failed, refunded or disputed"
+              icon={AlertCircle}
+            />
+          </section>
 
           <section className="panel">
             <div className="panel-header">
               <div>
                 <h2>All orders</h2>
-                <p>Newest first, with the latest 100 orders shown.</p>
+                <p>Newest first. {formatPesewas(totalValue)} combined value across the loaded orders.</p>
               </div>
-              {ordersQuery.data ? <span className="status-badge">{ordersQuery.data.length} loaded</span> : null}
+              {ordersQuery.data ? (
+                <span className="status-badge">{filteredOrders.length} showing</span>
+              ) : null}
+            </div>
+
+            <div className="panel-body admin-panel-toolbar">
+              <AdminTabs
+                options={groupTabs}
+                value={groupFilter}
+                onChange={changeGroup}
+                ariaLabel="Filter orders by fulfillment stage"
+              />
+              <div className="admin-toolbar">
+                <label className="admin-search">
+                  <span className="sr-only">Search orders</span>
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    placeholder="Search order, customer, vendor, rider or address"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span className="sr-only">Filter orders by exact status</span>
+                  <select
+                    className="auth-input admin-select"
+                    value={statusFilter}
+                    onChange={(event) => setStatusFilter(event.target.value)}
+                  >
+                    <option value="all">All statuses</option>
+                    {ORDER_STATUSES.map((status) => (
+                      <option key={status} value={status}>{statusLabel(status)}</option>
+                    ))}
+                  </select>
+                </label>
+                {ordersQuery.data ? (
+                  <span className="admin-result-count">
+                    {filteredOrders.length} of {ordersQuery.data.length} orders
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             {ordersQuery.isLoading ? (
@@ -140,6 +218,9 @@ export default function AdminOrdersPage() {
             ) : ordersQuery.isError ? (
               <div className="panel-body">
                 <WorkspaceError message={`Could not load orders: ${errorMessage(ordersQuery.error)}`} />
+                <button type="button" className="role-secondary-button" onClick={() => void ordersQuery.refetch()}>
+                  Retry
+                </button>
               </div>
             ) : ordersQuery.data?.length === 0 ? (
               <WorkspaceEmpty
@@ -150,12 +231,12 @@ export default function AdminOrdersPage() {
             ) : filteredOrders.length === 0 ? (
               <WorkspaceEmpty
                 title="No matching orders"
-                description="Try a different search or order status."
+                description="Try another search, stage or status filter."
                 icon={Search}
               />
             ) : (
               <div className="data-table-wrap">
-                <table className="data-table">
+                <table className="data-table admin-orders-table">
                   <thead>
                     <tr>
                       <th scope="col">Order</th>
@@ -185,7 +266,14 @@ export default function AdminOrdersPage() {
                             {order.rider_name ? <span>{order.rider_name}</span> : null}
                           </div>
                         </td>
-                        <td><span className="max-w-[220px] break-words">{order.delivery_address}</span></td>
+                        <td>
+                          <span
+                            className="block max-w-[240px] break-words text-[11.5px] leading-relaxed text-[color:var(--text-muted)]"
+                            title={order.delivery_address}
+                          >
+                            {order.delivery_address}
+                          </span>
+                        </td>
                         <td><strong>{formatPesewas(order.total_pesewas)}</strong></td>
                         <td><WorkspaceStatus status={order.status} /></td>
                       </tr>
