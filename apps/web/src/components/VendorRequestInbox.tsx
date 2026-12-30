@@ -137,19 +137,19 @@ export function VendorRequestInbox() {
   const eligibleProducts = products.filter((product) => product.is_active && product.is_available);
 
   return (
-    <section className="panel" aria-labelledby="vendor-requests-heading">
+    <section className="panel vendor-requests" aria-labelledby="vendor-requests-heading">
       <div className="panel-header">
-        <div>
-          <h2 id="vendor-requests-heading" className="flex items-center gap-2">
-            <Broadcast size={18} className="text-[color:var(--roadman-green)]" aria-hidden="true" />
-            Category request inbox
-          </h2>
-          <p>
-            Send a final quote for a request you can fulfil, or decline it for another vendor.
-            Accepting creates a quote for the customer to confirm — no order is created and no stock is reserved yet.
-          </p>
+        <div className="vendor-request-title">
+          <span className="vendor-request-icon" aria-hidden="true"><Broadcast size={18} /></span>
+          <div>
+            <h2 id="vendor-requests-heading">Category request desk</h2>
+            <p>
+              Send a final quote for a request you can fulfil, or pass it to another vendor. Accepting prepares a
+              quote for the customer to confirm — no order is created and no stock is reserved yet.
+            </p>
+          </div>
         </div>
-        <span className="status-badge">{offers.length} open</span>
+        <span className="vendor-live-pill">{offers.length} open</span>
       </div>
       {productsQuery.isError && (
         <div className="panel-body">
@@ -171,7 +171,7 @@ export function VendorRequestInbox() {
           description="New requests from customers in your vendor category will appear here."
         />
       ) : (
-        <div className="order-list">
+        <div className="vendor-request-list">
           {offers.map((offer) => {
             const request = offer.request;
             const isPending = respond.isPending && respond.variables?.offerId === offer.id;
@@ -192,53 +192,71 @@ export function VendorRequestInbox() {
             const responseError = respond.isError && respond.variables?.offerId === offer.id;
 
             return (
-              <article key={offer.id} className="order-row" aria-busy={isPending}>
-                <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <WorkspaceStatus status={offer.status} />
-                    <WorkspaceStatus status={request.status} />
-                    <span className="text-[10px] font-bold text-[color:var(--text-muted)]">
-                      #{offer.id.slice(0, 8).toUpperCase()} · {formatDate(request.created_at)}
-                    </span>
-                  </div>
-                  <h3>{request.quantity}× {request.item_name}</h3>
-                  <p>
-                    {vendorCategoryLabel(request.vendor_category)} · {request.offer_count} matching{" "}
-                    {request.offer_count === 1 ? "vendor" : "vendors"} notified
-                  </p>
-                  {request.delivery_mode && (
-                    <p className="mt-1">
-                      {DELIVERY_MODES[request.delivery_mode].label} · {request.delivery_priority?.replaceAll("_", " ")} priority
-                    </p>
-                  )}
-                  {request.source_product_id && (
-                    <p className="mt-1">Source listing #{request.source_product_id.slice(0, 8).toUpperCase()} · compare it with your substitute below</p>
-                  )}
-                  <p className="mt-1 flex items-start gap-1">
-                    <MapPin size={13} className="mt-0.5 shrink-0" aria-hidden="true" /> {request.delivery_address}
-                  </p>
-                  {request.delivery_notes && <p className="mt-1">Note: {request.delivery_notes}</p>}
-                  {request.delivery_latitude !== null && request.delivery_longitude !== null && (
-                    <p className="mt-1">
-                      Delivery pin: {request.delivery_latitude.toFixed(6)}, {request.delivery_longitude.toFixed(6)}
-                    </p>
-                  )}
-                  <p className="mt-1 flex items-center gap-1">
-                    <Clock size={13} aria-hidden="true" /> Vendor response window ends {formatDate(request.expires_at)}
-                  </p>
+              <article key={offer.id} className="vendor-request" aria-busy={isPending}>
+                <div className="vendor-request-main">
+                  <header className="vendor-request-head">
+                    <div className="vendor-request-tags">
+                      <WorkspaceStatus status={offer.status} />
+                      <WorkspaceStatus status={request.status} />
+                      <span className="vendor-request-id">
+                        #{offer.id.slice(0, 8).toUpperCase()} · {formatDate(request.created_at)}
+                      </span>
+                    </div>
+                    <h3>{request.quantity}× {request.item_name}</h3>
+                    <div className="vendor-request-meta">
+                      <span>{vendorCategoryLabel(request.vendor_category)}</span>
+                      <span>
+                        {request.offer_count} matching {request.offer_count === 1 ? "vendor" : "vendors"} notified
+                      </span>
+                      {request.delivery_mode && (
+                        <span>
+                          {DELIVERY_MODES[request.delivery_mode].label} · {request.delivery_priority?.replaceAll("_", " ")} priority
+                        </span>
+                      )}
+                    </div>
+                  </header>
 
-                  <div className="mt-4 rounded-xl bg-[color:var(--roadman-green-soft)] p-4 text-[11px] leading-5 text-[color:var(--text-secondary)]">
-                    <p className="font-extrabold">Two-stage request</p>
-                    <p className="mt-1">
-                      Accepting prepares a final product and delivery quote for the customer. It does not create an order or reserve stock.
-                      The order is created only after the customer confirms the quote.
-                    </p>
+                  <dl className="vendor-request-details">
+                    <div>
+                      <dt><MapPin size={12} aria-hidden="true" /> Delivery address</dt>
+                      <dd>
+                        {request.delivery_address}
+                        {request.delivery_notes ? ` · Note: ${request.delivery_notes}` : ""}
+                      </dd>
+                    </div>
+                    {request.delivery_latitude !== null && request.delivery_longitude !== null && (
+                      <div>
+                        <dt>Delivery pin</dt>
+                        <dd>{request.delivery_latitude.toFixed(6)}, {request.delivery_longitude.toFixed(6)}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt><Clock size={12} aria-hidden="true" /> Response window</dt>
+                      <dd>Ends {formatDate(request.expires_at)}</dd>
+                    </div>
+                    {request.source_product_id && (
+                      <div>
+                        <dt>Source listing</dt>
+                        <dd>#{request.source_product_id.slice(0, 8).toUpperCase()} · compare it with your substitute below</dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  <p className="vendor-request-explainer">
+                    <strong>Two-stage request</strong>
+                    Accepting prepares a final product and delivery quote for the customer. It does not create an order
+                    or reserve stock. The order is created only after the customer confirms the quote.
+                  </p>
+                </div>
+
+                <div className="vendor-quote-builder">
+                  <div className="vendor-quote-builder-head">
+                    <span className="vendor-ticket-section-label">Your quote</span>
+                    <span className="vendor-quote-state">{responseDraft.confirmed ? "Confirm step" : "Not sent"}</span>
                   </div>
 
-                  <label className="mt-4 block max-w-md">
-                    <span className="mb-1 block text-[10px] font-black uppercase tracking-[0.08em] text-[color:var(--text-muted)]">
-                      Your matching inventory item
-                    </span>
+                  <label className="vendor-quote-field">
+                    <span>Your matching inventory item</span>
                     <select
                       className="auth-input"
                       value={selectedProductId}
@@ -262,21 +280,26 @@ export function VendorRequestInbox() {
                     </select>
                   </label>
                   {productsQuery.isSuccess && matchingProducts.length === 0 && (
-                    <p className="mt-2 text-[11px] font-bold text-[color:var(--roadman-amber)]">
+                    <p className="vendor-quote-warning">
                       No available listing currently has enough stock for {request.quantity}. You can decline this request.
                     </p>
                   )}
-                  {stockProblem && <p className="mt-2 text-[11px] font-bold text-[color:var(--roadman-red)]">{stockProblem}</p>}
-                  {quotedSubtotal !== null && (
-                    <p className="mt-2 text-xs font-bold text-[color:var(--text-secondary)]">
-                      Product subtotal: {formatPesewas(quotedSubtotal)}. Delivery and service fees are calculated by the final quote.
+                  {stockProblem && <p className="vendor-quote-error">{stockProblem}</p>}
+
+                  {quotedSubtotal !== null ? (
+                    <div className="vendor-quote-subtotal">
+                      <span>Product subtotal</span>
+                      <strong>{formatPesewas(quotedSubtotal)}</strong>
+                      <small>Delivery and service fees are calculated by the final quote.</small>
+                    </div>
+                  ) : (
+                    <p className="vendor-quote-hint">
+                      Pick a listing to preview the product subtotal. Delivery and service fees are calculated by the final quote.
                     </p>
                   )}
 
-                  <label className="mt-4 block max-w-md">
-                    <span className="mb-1 block text-[10px] font-black uppercase tracking-[0.08em] text-[color:var(--text-muted)]">
-                      Response note <span className="font-normal normal-case tracking-normal">(optional)</span>
-                    </span>
+                  <label className="vendor-quote-field">
+                    <span>Response note <em>(optional)</em></span>
                     <input
                       type="text"
                       className="auth-input"
@@ -284,7 +307,6 @@ export function VendorRequestInbox() {
                       value={responseDraft.note}
                       disabled={isPending}
                       placeholder="Preparation time, substitution detail or reason"
-                      aria-label={`Response note for request ${request.id.slice(0, 8).toUpperCase()}`}
                       onChange={(event) =>
                         setResponseNotes((current) => ({
                           ...current,
@@ -295,9 +317,8 @@ export function VendorRequestInbox() {
                   </label>
 
                   {responseError && <WorkspaceError message={errorMessage(respond.error)} />}
-                </div>
-                <div className="order-row-total">
-                  <div className="order-row-actions">
+
+                  <div className="vendor-quote-actions">
                     <button
                       type="button"
                       className="role-primary-button"
@@ -351,7 +372,7 @@ export function VendorRequestInbox() {
                       Decline
                     </button>
                   </div>
-                  <p className="mt-3 max-w-[220px] text-[10px] leading-5 text-[color:var(--text-muted)]">
+                  <p className="vendor-quote-footnote">
                     {responseDraft.confirmed
                       ? "Click again to send the quote. Nothing has been ordered or reserved yet."
                       : statusLabel("Final_quote_awaits_customer_confirmation")}
