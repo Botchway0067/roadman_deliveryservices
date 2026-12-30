@@ -14,11 +14,16 @@ import {
   LocateFixed,
   Loader2,
   MapPin,
+  Package,
   PackageCheck,
+  Radar,
   ShieldCheck,
+  Store,
   WalletCards,
   XCircle,
+  type LucideIcon,
 } from "lucide-react";
+import { RiderJobMap } from "@/components/RiderJobMap";
 import { RoleGuard } from "@/components/RoleGuard";
 import { VerificationPanel } from "@/components/VerificationPanel";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -73,6 +78,10 @@ type RiderOffer = {
   expires_at: string;
   pickup_area: string;
   destination_area: string;
+  pickup_latitude?: number | null;
+  pickup_longitude?: number | null;
+  delivery_latitude?: number | null;
+  delivery_longitude?: number | null;
   pickup_distance_km: number;
   delivery_distance_km: number;
   estimated_pickup_minutes: number;
@@ -205,6 +214,7 @@ function RiderWorkspace() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [now, setNow] = useState(0);
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const canLoad = user?.role === "rider";
 
   useEffect(() => {
@@ -399,6 +409,15 @@ function RiderWorkspace() {
     offer.status === "pending" && (secondsRemaining(offer.expires_at, now) ?? 1) > 0,
   );
   const activeJobs = jobs.filter(isActiveJob);
+  const effectiveOfferId =
+    selectedOfferId && offers.some((offer) => offer.id === selectedOfferId)
+      ? selectedOfferId
+      : offers[0]?.id ?? null;
+  const riderLocation =
+    profile?.latitude != null && profile?.longitude != null
+      ? { latitude: profile.latitude, longitude: profile.longitude }
+      : null;
+  const currentJob = activeJobs.find((job) => job.status === "picked_up") ?? activeJobs[0] ?? null;
   const deliveredJobs = jobs.filter((job) => job.status === "delivered" || job.status === "completed");
   const compensationTotal = deliveredJobs.reduce(
     (total, job) => total + (job.partner_compensation_pesewas ?? 0),
@@ -477,7 +496,7 @@ function RiderWorkspace() {
           <WorkspaceHero
             eyebrow="Partner dashboard"
             title={`Welcome back, ${user?.full_name?.trim().split(/\s+/)[0] || "partner"}.`}
-            description="Manage your approved modes, receive targeted nearby offers, and complete deliveries securely."
+            description="Track nearby jobs on the live radar, manage your availability, and complete deliveries securely."
             icon={Bike}
             signals={[
               {
@@ -506,10 +525,20 @@ function RiderWorkspace() {
               <Link href="/rider?view=earnings" className="role-secondary-button"><WalletCards size={15} /> Earnings</Link>
             </>}
           />
+
+          <RiderJobMap
+            offers={offers}
+            selectedOfferId={effectiveOfferId}
+            onSelect={setSelectedOfferId}
+            riderLocation={riderLocation}
+            activeJob={currentJob}
+            now={now}
+          />
+
           <div className="workspace-grid">
             <div className="stack">
               <CurrentDelivery jobs={activeJobs} onPickup={(job) => jobMutation.mutate({ job, action: "picked_up" })} pendingJobId={jobMutation.isPending ? jobMutation.variables?.job.id ?? null : null} onVerify={(job, pin) => jobMutation.mutate({ job, action: "verify-pin", pin })} onProof={(job, file) => proofMutation.mutate({ job, file })} proofPending={proofMutation.isPending} />
-              <OfferInbox offers={offers} now={now} disabled={!profile?.is_available || !canAcceptJobs || Boolean(activeJobs.length)} pendingOfferId={offerMutation.isPending ? offerMutation.variables?.offerId ?? null : null} onAction={(offerId, action) => offerMutation.mutate({ offerId, action })} compact />
+              <OfferInbox offers={offers} now={now} disabled={!profile?.is_available || !canAcceptJobs || Boolean(activeJobs.length)} pendingOfferId={offerMutation.isPending ? offerMutation.variables?.offerId ?? null : null} selectedOfferId={effectiveOfferId} onSelect={setSelectedOfferId} onAction={(offerId, action) => offerMutation.mutate({ offerId, action })} compact />
             </div>
             <div className="stack">
               <AvailabilityPanel profile={profile} canAcceptJobs={canAcceptJobs} pending={availabilityMutation.isPending} locationPending={locationMutation.isPending} onToggle={(isAvailable) => availabilityMutation.mutate(isAvailable)} onLocate={updateLocation} />
@@ -522,10 +551,23 @@ function RiderWorkspace() {
 
       {view === "jobs" && (
         <>
-          <WorkspaceHeading eyebrow="Delivery jobs" title="Offers and active deliveries" description="Only offers matched to your approved mode and operational location appear here." />
+          <RiderHeading
+            eyebrow="Delivery jobs"
+            title="Offers and active deliveries"
+            description="Live radar, pickup and drop-off estimates, and every job matched to your approved mode and operational location."
+            icon={Radar}
+          />
+          <RiderJobMap
+            offers={offers}
+            selectedOfferId={effectiveOfferId}
+            onSelect={setSelectedOfferId}
+            riderLocation={riderLocation}
+            activeJob={currentJob}
+            now={now}
+          />
           <div className="workspace-grid">
             <div className="stack">
-              <OfferInbox offers={offers} now={now} disabled={!profile?.is_available || !canAcceptJobs || Boolean(activeJobs.length)} pendingOfferId={offerMutation.isPending ? offerMutation.variables?.offerId ?? null : null} onAction={(offerId, action) => offerMutation.mutate({ offerId, action })} />
+              <OfferInbox offers={offers} now={now} disabled={!profile?.is_available || !canAcceptJobs || Boolean(activeJobs.length)} pendingOfferId={offerMutation.isPending ? offerMutation.variables?.offerId ?? null : null} selectedOfferId={effectiveOfferId} onSelect={setSelectedOfferId} onAction={(offerId, action) => offerMutation.mutate({ offerId, action })} />
               <CurrentDelivery jobs={activeJobs} onPickup={(job) => jobMutation.mutate({ job, action: "picked_up" })} pendingJobId={jobMutation.isPending ? jobMutation.variables?.job.id ?? null : null} onVerify={(job, pin) => jobMutation.mutate({ job, action: "verify-pin", pin })} onProof={(job, file) => proofMutation.mutate({ job, file })} proofPending={proofMutation.isPending} />
             </div>
             <AvailabilityPanel profile={profile} canAcceptJobs={canAcceptJobs} pending={availabilityMutation.isPending} locationPending={locationMutation.isPending} onToggle={(isAvailable) => availabilityMutation.mutate(isAvailable)} onLocate={updateLocation} />
@@ -538,11 +580,24 @@ function RiderWorkspace() {
   );
 }
 
-function WorkspaceHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
+function RiderHeading({ eyebrow, title, description, icon: Icon, action }: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  action?: ReactNode;
+}) {
   return (
-    <header className="workspace-heading">
-      <div><div className="workspace-eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>
-      {action && <div className="workspace-heading-actions">{action}</div>}
+    <header className="rider-page-header">
+      <div className="rider-page-header-main">
+        <span className="rider-page-header-icon" aria-hidden="true"><Icon size={21} /></span>
+        <div>
+          <span className="workspace-eyebrow">{eyebrow}</span>
+          <h1>{title}</h1>
+          <p>{description}</p>
+        </div>
+      </div>
+      {action && <div className="rider-page-header-actions">{action}</div>}
     </header>
   );
 }
@@ -756,11 +811,13 @@ function OnboardingPanel({ profile, pending, onSave, onActiveMode }: {
   );
 }
 
-function OfferInbox({ offers, now, disabled, pendingOfferId, onAction, compact = false }: {
+function OfferInbox({ offers, now, disabled, pendingOfferId, selectedOfferId, onSelect, onAction, compact = false }: {
   offers: RiderOffer[];
   now: number;
   disabled: boolean;
   pendingOfferId: string | null;
+  selectedOfferId?: string | null;
+  onSelect?: (offerId: string) => void;
   onAction: (offerId: string, action: "accept" | "decline") => void;
   compact?: boolean;
 }) {
@@ -768,37 +825,85 @@ function OfferInbox({ offers, now, disabled, pendingOfferId, onAction, compact =
   return (
     <section className="panel" aria-labelledby="offer-inbox-heading">
       <div className="panel-header">
-        <div><h2 id="offer-inbox-heading">Targeted offer inbox</h2><p>{disabled ? "Enable verified availability with no active job to accept offers." : "Ranked nearby offers refresh every 10 seconds."}</p></div>
+        <div>
+          <h2 id="offer-inbox-heading">Targeted offer inbox</h2>
+          <p>{disabled ? "Enable verified availability with no active job to accept offers." : "Ranked nearby offers refresh every 10 seconds. Tap a job to preview its route on the radar."}</p>
+        </div>
         <span className="status-badge">{offers.length} open</span>
       </div>
       {visibleOffers.length === 0 ? (
         <WorkspaceEmpty icon={ClipboardList} title="No targeted offers right now" description="RoadMan shares only matched approximate areas and package details before you accept." />
       ) : (
-        <div className="order-list">
-          {visibleOffers.map((offer) => {
+        <div className="rider-offer-list">
+          {visibleOffers.map((offer, index) => {
             const pending = pendingOfferId === offer.id;
             const expired = (secondsRemaining(offer.expires_at, now) ?? 1) <= 0;
+            const selected = selectedOfferId === offer.id;
+            const customerLegMinutes = Math.max(1, offer.estimated_delivery_minutes - offer.estimated_pickup_minutes);
             return (
-              <article key={offer.id} className="order-row" aria-busy={pending}>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><WorkspaceStatus status={offer.status} /><span className="text-[10px] font-bold text-[color:var(--text-muted)]">{DELIVERY_MODES[offer.mode].label} · #{offer.order_id.slice(0, 8).toUpperCase()}</span></div>
-                  <h3>{offer.package_summary}</h3>
-                  <p><MapPin size={13} className="inline" /> Pickup area: {offer.pickup_area}</p>
-                  <p>Destination area: {offer.destination_area}</p>
-                  <p>{offer.pickup_distance_km.toFixed(1)} km to pickup · {offer.delivery_distance_km.toFixed(1)} km delivery · {offer.item_count} items{offer.total_weight_kg !== null ? ` · ${offer.total_weight_kg} kg` : ""}</p>
-                  {offer.is_fragile && <p><strong>Fragile items:</strong> handle with care.</p>}
-                  <p><strong>Why you matched:</strong> {offer.explanation.join(" · ")}</p>
-                  <p className="flex items-center gap-1"><Clock3 size={13} /> Respond within {countdown(offer.expires_at, now)}</p>
-                  <p className="text-[11px]">Exact addresses and operational notes are shared after acceptance.</p>
-                </div>
-                <div className="order-row-total">
-                  <strong>{formatPesewas(offer.partner_compensation_pesewas)}</strong><p>Your compensation</p>
-                  <p className="font-bold text-[color:var(--roadman-green)]">Pickup ~{offer.estimated_pickup_minutes} min</p>
-                  <p>Delivery ~{offer.estimated_delivery_minutes} min</p>
-                  <div className="order-row-actions">
-                    <button type="button" className="role-primary-button" disabled={disabled || pending || expired} onClick={() => onAction(offer.id, "accept")}>{pending ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} Accept</button>
+              <article key={offer.id} className={`rider-offer${selected ? " is-selected" : ""}${expired ? " is-expired" : ""}`} aria-busy={pending}>
+                <button
+                  type="button"
+                  className="rider-offer-select"
+                  onClick={() => onSelect?.(offer.id)}
+                  aria-pressed={selected}
+                >
+                  <span className="rider-offer-top">
+                    <span className="rider-offer-index">{index + 1}</span>
+                    <WorkspaceStatus status={offer.status} />
+                    <span className="rider-offer-id">{DELIVERY_MODES[offer.mode].label} · #{offer.order_id.slice(0, 8).toUpperCase()}</span>
+                    <span className={`rider-offer-countdown${expired ? " is-expired" : ""}`}>
+                      <Clock3 size={12} aria-hidden="true" />
+                      {expired ? "Expired" : countdown(offer.expires_at, now)}
+                    </span>
+                  </span>
+                  <span className="rider-offer-summary">
+                    <span className="rider-offer-package">{offer.package_summary}</span>
+                    <span className="rider-offer-meta">
+                      <span><Package size={12} aria-hidden="true" /> {offer.item_count} item{offer.item_count === 1 ? "" : "s"}</span>
+                      {offer.total_weight_kg !== null ? <span>{offer.total_weight_kg} kg</span> : null}
+                      {offer.is_fragile ? <span className="is-fragile">Fragile · handle with care</span> : null}
+                    </span>
+                  </span>
+                  <span className="rider-route">
+                    <span className="rider-route-stop">
+                      <span className="rider-route-icon is-vendor" aria-hidden="true"><Store size={14} /></span>
+                      <span className="rider-route-copy">
+                        <span className="rider-route-label">Vendor pickup</span>
+                        <strong>{offer.pickup_area}</strong>
+                        <small>{offer.pickup_distance_km.toFixed(1)} km from you · ~{offer.estimated_pickup_minutes} min to pick up</small>
+                      </span>
+                    </span>
+                    <span className="rider-route-leg">
+                      <ArrowRight size={11} aria-hidden="true" />
+                      ~{customerLegMinutes} min to customer · {offer.delivery_distance_km.toFixed(1)} km
+                    </span>
+                    <span className="rider-route-stop">
+                      <span className="rider-route-icon is-customer" aria-hidden="true"><MapPin size={14} /></span>
+                      <span className="rider-route-copy">
+                        <span className="rider-route-label">Customer drop-off</span>
+                        <strong>{offer.destination_area}</strong>
+                        <small>Approximate area shared until you accept</small>
+                      </span>
+                    </span>
+                  </span>
+                  <span className="rider-offer-why">Why you matched: {offer.explanation.join(" · ")}</span>
+                </button>
+                <div className="rider-offer-side">
+                  <div className="rider-offer-pay">
+                    <span>Your compensation</span>
+                    <strong>{formatPesewas(offer.partner_compensation_pesewas)}</strong>
+                  </div>
+                  <dl className="rider-eta-chips">
+                    <div><dt>Pickup</dt><dd>{offer.estimated_pickup_minutes} min</dd></div>
+                    <div><dt>To customer</dt><dd>{customerLegMinutes} min</dd></div>
+                    <div><dt>Total trip</dt><dd>{offer.estimated_delivery_minutes} min</dd></div>
+                  </dl>
+                  <div className="rider-offer-actions">
+                    <button type="button" className="role-primary-button" disabled={disabled || pending || expired} onClick={() => onAction(offer.id, "accept")}>{pending ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} Accept job</button>
                     <button type="button" className="role-secondary-button" disabled={pending || expired} onClick={() => onAction(offer.id, "decline")}><XCircle size={15} /> Decline</button>
                   </div>
+                  <p className="rider-offer-note">Exact addresses and operational notes are shared after acceptance.</p>
                 </div>
               </article>
             );
@@ -836,32 +941,114 @@ function JobCard({ job, onPickup, pending, onVerify, onProof, proofPending }: {
 }) {
   const [pin, setPin] = useState("");
   const [proof, setProof] = useState<File | null>(null);
+  const pickupDetails = [
+    ["Landmark", job.pickup_landmark],
+    ["Building reference", job.pickup_building_reference],
+    ["Instructions", job.pickup_instructions],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const deliveryDetails = [
+    ["Building", job.building_name],
+    ["Building reference", job.building_reference],
+    ["Compound", job.compound_name],
+    ["Unit", job.unit_number],
+    ["Floor", job.floor],
+    ["Entrance", job.entrance],
+    ["Landmark", job.destination_landmark],
+    ["Notes", job.delivery_notes],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
   return (
-    <article className="order-row" aria-busy={pending || proofPending}>
-      <div className="min-w-0 flex-1">
-        <WorkspaceStatus status={job.status} />
-        <h3>{job.vendor_name}</h3><p>#{job.id.slice(0, 8).toUpperCase()} · {formatDate(job.created_at)}</p>
-        <div className="mt-3 rounded-xl bg-[color:var(--bg-soft)] p-3"><p><strong>Pickup:</strong> {job.pickup_address || job.pickup_landmark || "See vendor instructions"}</p>{job.pickup_landmark && <p>Landmark: {job.pickup_landmark}</p>}{job.pickup_building_reference && <p>Building reference: {job.pickup_building_reference}</p>}{job.pickup_instructions && <p>Instructions: {job.pickup_instructions}</p>}</div>
-        <div className="mt-3 rounded-xl bg-[color:var(--bg-soft)] p-3"><p><strong>Deliver to:</strong> {job.delivery_address}</p>{job.building_name && <p>Building: {job.building_name}</p>}{job.building_reference && <p>Building reference: {job.building_reference}</p>}{job.compound_name && <p>Compound: {job.compound_name}</p>}{job.unit_number && <p>Unit: {job.unit_number}</p>}{job.floor && <p>Floor: {job.floor}</p>}{job.entrance && <p>Entrance: {job.entrance}</p>}{job.destination_landmark && <p>Landmark: {job.destination_landmark}</p>}{job.delivery_notes && <p>Notes: {job.delivery_notes}</p>}</div>
-        <p className="mt-3"><strong>Items:</strong> {job.items.map((item) => `${item.quantity}× ${item.product_name}`).join(", ")}</p>
-        {job.status === "rider_assigned" && <button type="button" className="role-primary-button mt-4" onClick={() => onPickup(job)} disabled={pending}>{pending ? <Loader2 size={15} className="animate-spin" /> : <PackageCheck size={15} />} Mark picked up</button>}
-        {job.status === "picked_up" && (
-          <div className="mt-4 space-y-4">
-            <form className="stack" onSubmit={(event) => { event.preventDefault(); if (pin.length === 6) onVerify?.(job, pin); }}>
-              <label className="text-xs font-bold">Customer delivery PIN<input className="auth-input mt-1" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Six digits" /></label>
-              <p className="text-[11px]">Five incorrect attempts lock the current PIN. Ask the customer to regenerate it if needed.</p>
-              <button type="submit" className="role-primary-button" disabled={pending || pin.length !== 6}>{pending ? <Loader2 size={15} className="animate-spin" /> : <ShieldCheck size={15} />} Verify PIN &amp; complete</button>
-            </form>
-            <form className="stack" onSubmit={(event) => { event.preventDefault(); if (proof) onProof?.(job, proof); }}>
-              <label className="text-xs font-bold">Delivery proof image<input type="file" accept="image/jpeg,image/png,image/webp" className="auth-input mt-1" onChange={(event) => setProof(event.target.files?.[0] ?? null)} /></label>
-              <p className="text-[11px]">Stored privately. The authenticated customer can download it after delivery.</p>
-              <button type="submit" className="role-secondary-button" disabled={!proof || proofPending}>{proofPending ? <Loader2 size={15} className="animate-spin" /> : <FileImage size={15} />} Upload private proof</button>
-            </form>
-          </div>
-        )}
-        {job.delivery_proof_uploaded_at && <p className="mt-3 flex items-center gap-1 text-xs"><FileImage size={14} /> Proof uploaded {formatDate(job.delivery_proof_uploaded_at)}</p>}
+    <article className="rider-job" aria-busy={pending || proofPending}>
+      <div className="rider-job-head">
+        <div>
+          <span className="rider-offer-top">
+            <WorkspaceStatus status={job.status} />
+            <span className="rider-offer-id">#{job.id.slice(0, 8).toUpperCase()} · {formatDate(job.created_at)}</span>
+          </span>
+          <h3>{job.vendor_name}</h3>
+        </div>
+        <div className="rider-job-pay">
+          <span>Your compensation</span>
+          <strong>{formatPesewas(job.partner_compensation_pesewas ?? 0)}</strong>
+        </div>
       </div>
-      <div className="order-row-total"><strong>{formatPesewas(job.partner_compensation_pesewas ?? 0)}</strong><p>Partner compensation</p><p>Customer delivery fee {formatPesewas(job.delivery_fee_pesewas)}</p>{job.distance_km !== null && <p>{job.distance_km.toFixed(1)} km from your last location</p>}<p>Order total {formatPesewas(job.total_pesewas)}</p></div>
+
+      <div className="rider-job-grid">
+        <section className="rider-stop-card" aria-label="Pickup from vendor">
+          <header>
+            <span className="rider-route-icon is-vendor" aria-hidden="true"><Store size={15} /></span>
+            <div>
+              <span className="rider-route-label">Pickup from vendor</span>
+              <strong>{job.pickup_address || job.pickup_landmark || "See vendor instructions"}</strong>
+            </div>
+          </header>
+          {pickupDetails.length > 0 ? (
+            <dl className="rider-stop-details">
+              {pickupDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          ) : null}
+        </section>
+
+        <section className="rider-stop-card is-customer" aria-label="Deliver to customer">
+          <header>
+            <span className="rider-route-icon is-customer" aria-hidden="true"><MapPin size={15} /></span>
+            <div>
+              <span className="rider-route-label">Deliver to customer</span>
+              <strong>{job.delivery_address}</strong>
+            </div>
+          </header>
+          {deliveryDetails.length > 0 ? (
+            <dl className="rider-stop-details">
+              {deliveryDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          ) : null}
+        </section>
+      </div>
+
+      <div className="rider-job-items">
+        <span className="rider-route-label">Order items</span>
+        <p>{job.items.map((item) => `${item.quantity}× ${item.product_name}`).join(", ")}</p>
+      </div>
+
+      {job.status === "rider_assigned" && (
+        <div className="rider-job-actions">
+          <button type="button" className="role-primary-button" onClick={() => onPickup(job)} disabled={pending}>
+            {pending ? <Loader2 size={15} className="animate-spin" /> : <PackageCheck size={15} />} Mark picked up
+          </button>
+        </div>
+      )}
+
+      {job.status === "picked_up" && (
+        <div className="rider-job-actions-grid">
+          <form className="rider-job-form" onSubmit={(event) => { event.preventDefault(); if (pin.length === 6) onVerify?.(job, pin); }}>
+            <label htmlFor={`delivery-pin-${job.id}`}>Customer delivery PIN
+              <input id={`delivery-pin-${job.id}`} className="auth-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Six digits" />
+            </label>
+            <p className="rider-job-hint">Five incorrect attempts lock the current PIN. Ask the customer to regenerate it if needed.</p>
+            <button type="submit" className="role-primary-button" disabled={pending || pin.length !== 6}>
+              {pending ? <Loader2 size={15} className="animate-spin" /> : <ShieldCheck size={15} />} Verify PIN &amp; complete
+            </button>
+          </form>
+          <form className="rider-job-form" onSubmit={(event) => { event.preventDefault(); if (proof) onProof?.(job, proof); }}>
+            <label htmlFor={`delivery-proof-${job.id}`}>Delivery proof image
+              <input id={`delivery-proof-${job.id}`} type="file" accept="image/jpeg,image/png,image/webp" className="auth-input" onChange={(event) => setProof(event.target.files?.[0] ?? null)} />
+            </label>
+            <p className="rider-job-hint">Stored privately. The authenticated customer can download it after delivery.</p>
+            <button type="submit" className="role-secondary-button" disabled={!proof || proofPending}>
+              {proofPending ? <Loader2 size={15} className="animate-spin" /> : <FileImage size={15} />} Upload private proof
+            </button>
+          </form>
+        </div>
+      )}
+
+      {job.delivery_proof_uploaded_at && (
+        <p className="rider-job-proof-note"><FileImage size={14} /> Proof uploaded {formatDate(job.delivery_proof_uploaded_at)}</p>
+      )}
+
+      <dl className="rider-job-metrics">
+        <div><dt>Customer delivery fee</dt><dd>{formatPesewas(job.delivery_fee_pesewas)}</dd></div>
+        {job.distance_km !== null && <div><dt>Distance from your last location</dt><dd>{job.distance_km.toFixed(1)} km</dd></div>}
+        <div><dt>Order total</dt><dd>{formatPesewas(job.total_pesewas)}</dd></div>
+      </dl>
     </article>
   );
 }
@@ -869,7 +1056,7 @@ function JobCard({ job, onPickup, pending, onVerify, onProof, proofPending }: {
 function EarningsView({ jobs, total }: { jobs: RiderJob[]; total: number }) {
   return (
     <>
-      <WorkspaceHeading eyebrow="Delivery earnings" title="Recorded partner compensation" description="Compensation attached to recent delivered records, separate from the customer delivery fee." />
+      <RiderHeading eyebrow="Delivery earnings" title="Recorded partner compensation" description="Compensation attached to recent delivered records, separate from the customer delivery fee." icon={WalletCards} />
       <div className="stat-grid"><WorkspaceStat label="Delivered records" value={jobs.length} detail="Latest 20 returned by RoadMan" icon={PackageCheck} /><WorkspaceStat label="Recorded compensation" value={formatPesewas(total)} detail="Not a payout statement" icon={WalletCards} /></div>
       <section className="panel"><div className="panel-header"><div><h2>How to read this total</h2><p>Operational records, not verified settlement.</p></div></div><div className="panel-body"><p>This total covers only recent delivered jobs returned by the API. It does not include deductions, adjustments, payment status, or lifetime earnings. A real payout provider and settlement webhook are required before this can be presented as money owed.</p></div></section>
       <section className="panel"><div className="panel-header"><div><h2>Recent delivered jobs</h2><p>Partner compensation per completed delivery</p></div></div>{jobs.length === 0 ? <WorkspaceEmpty icon={WalletCards} title="No delivered records" description="Completed deliveries and their compensation will appear here." /> : <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Job</th><th>Vendor</th><th>Status</th><th>Compensation</th></tr></thead><tbody>{jobs.map((job) => <tr key={job.id}><td><strong>#{job.id.slice(0, 8).toUpperCase()}</strong><span>{formatDate(job.created_at)}</span></td><td>{job.vendor_name}</td><td><WorkspaceStatus status={job.status} /></td><td><strong>{formatPesewas(job.partner_compensation_pesewas ?? 0)}</strong></td></tr>)}</tbody></table></div>}</section>
