@@ -21,7 +21,7 @@ from app.models.rider import RiderProfile
 from app.models.user import User
 from app.models.vendor import Vendor
 from app.schemas.delivery import DeliveryPinOut, DeliveryTrackingOut
-from app.services import delivery_eligibility_service, ledger_service, rider_service
+from app.services import delivery_eligibility_service, file_security, ledger_service, rider_service
 
 
 class DeliveryOperationError(ValueError):
@@ -301,15 +301,17 @@ async def upload_delivery_proof(db: Session, *, rider_id: uuid.UUID, order_id: u
     content = await upload.read(settings.DELIVERY_PROOF_MAX_BYTES + 1)
     if not content or len(content) > settings.DELIVERY_PROOF_MAX_BYTES:
         raise DeliveryOperationError("Proof image is empty or exceeds the size limit")
-    extension = None
-    if content.startswith(b"\xff\xd8\xff"):
-        extension = "jpg"
-    elif content.startswith(b"\x89PNG\r\n\x1a\n"):
-        extension = "png"
-    elif content.startswith(b"RIFF") and content[8:12] == b"WEBP":
-        extension = "webp"
-    if not extension:
-        raise DeliveryOperationError("Proof must be a JPEG, PNG, or WebP image")
+    try:
+        sanitized = file_security.sanitize_image(
+            content,
+            max_bytes=settings.DELIVERY_PROOF_MAX_BYTES,
+            max_dimension=2048,
+            output_quality=88,
+        )
+    except file_security.UploadSecurityError as exc:
+        raise DeliveryOperationError(str(exc)) from exc
+    content = sanitized.content
+    extension = sanitized.extension
     key = f"{order_id}/{uuid.uuid4().hex}.{extension}"
     previous_key = order.delivery_proof_key
     path = proof_path(key)

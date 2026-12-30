@@ -57,6 +57,14 @@ class Settings(BaseSettings):
 
     VERIFICATION_DOCUMENT_DIR: str = "./private_verification_docs"
     VERIFICATION_DOCUMENT_MAX_BYTES: int = 8_388_608
+
+    # Public vendor listing photos. Files are re-encoded server-side before
+    # storage and served through the read-only /media route.
+    VENDOR_MEDIA_DIR: str = "./private_vendor_media"
+    VENDOR_MEDIA_MAX_BYTES: int = 8_388_608
+    VENDOR_MEDIA_MAX_DIMENSION: int = 2048
+    VENDOR_MEDIA_IMAGE_QUALITY: int = 85
+    VENDOR_MEDIA_QUOTA_BYTES: int = 52_428_800
     PHONE_OTP_TTL_SECONDS: int = 600
     PHONE_OTP_RESEND_SECONDS: int = 60
     PHONE_OTP_MAX_ATTEMPTS: int = 5

@@ -41,7 +41,10 @@ app.add_middleware(
 async def add_security_headers(request: Request, call_next) -> Response:
     response = await call_next(request)
     auth_protection.add_security_headers(response)
-    if request.url.path.startswith(settings.API_V1_PREFIX):
+    if (
+        request.url.path.startswith(settings.API_V1_PREFIX)
+        and not request.url.path.startswith(f"{settings.API_V1_PREFIX}/media/")
+    ):
         response.headers["Cache-Control"] = "no-store"
     return response
 

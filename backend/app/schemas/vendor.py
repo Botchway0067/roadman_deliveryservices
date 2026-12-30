@@ -54,6 +54,13 @@ class VendorProductOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class VendorProductImageOut(BaseModel):
+    url: str
+    width: int
+    height: int
+    size_bytes: int
+
+
 class VendorPickupUpdate(BaseModel):
     address: str | None = Field(default=None, max_length=255)
     pickup_latitude: float | None = Field(default=None, ge=-90, le=90)

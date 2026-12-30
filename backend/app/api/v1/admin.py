@@ -3,11 +3,12 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from fastapi.responses import FileResponse
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.deps import require_roles
 from app.db.session import get_db
 from app.models.base import utcnow
@@ -47,7 +48,7 @@ from app.schemas.delivery import (
     DispatchMonitorOrderOut,
 )
 from app.schemas.verification import AdminVerificationDocumentOut, AdminVerificationReview
-from app.services import delivery_config_service, delivery_operation_service, notifications, verification_service
+from app.services import delivery_config_service, delivery_operation_service, file_security, notifications, verification_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -624,7 +625,7 @@ def get_verification_document_file(
     document_id: uuid.UUID,
     current_user: Annotated[User, ADMIN_ONLY],
     db: Annotated[Session, Depends(get_db)],
-) -> FileResponse:
+) -> Response:
     document = db.get(VerificationDocument, document_id)
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
@@ -634,10 +635,22 @@ def get_verification_document_file(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Document file is missing")
-    return FileResponse(
-        path,
-        media_type=document.content_type,
-        headers={"Cache-Control": "no-store"},
+    try:
+        safe = file_security.sanitize_verification_document(
+            path.read_bytes(),
+            max_bytes=settings.VERIFICATION_DOCUMENT_MAX_BYTES,
+        )
+    except (OSError, file_security.UploadSecurityError) as exc:
+        raise HTTPException(status_code=422, detail="Document failed safety checks") from exc
+    return Response(
+        content=safe.content,
+        media_type=safe.content_type,
+        headers={
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox; default-src 'none'",
+            "Content-Disposition": f'inline; filename="document-{document_id}.{safe.extension}"',
+        },
     )
 
 

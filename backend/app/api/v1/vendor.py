@@ -6,7 +6,7 @@ import uuid
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -27,13 +27,14 @@ from app.schemas.vendor import (
     VendorEarningsOut,
     VendorOrderOut,
     VendorProductCreate,
+    VendorProductImageOut,
     VendorProductOut,
     VendorProductUpdate,
     VendorProfileOut,
     VendorProfileUpdate,
     VendorPickupUpdate,
 )
-from app.services import dispatch_service, notifications, order_service
+from app.services import dispatch_service, media_service, notifications, order_service
 
 router = APIRouter(prefix="/vendor", tags=["vendor"])
 
@@ -47,6 +48,16 @@ def _get_my_vendor(db: Session, user: User) -> Vendor:
     if not vendor:
         raise HTTPException(status_code=404, detail="Active vendor profile not found")
     return vendor
+
+
+def _validate_product_image_url(db: Session, vendor: Vendor, raw: str | None) -> None:
+    if not raw or not raw.startswith(media_service.PRODUCT_MEDIA_URL_PREFIX):
+        return
+    if not media_service.is_vendor_product_image_url(raw, vendor.id):
+        raise HTTPException(status_code=400, detail="Use the image uploader to add listing photos")
+    path = media_service.managed_product_image_file(raw, vendor.id)
+    if path is None or not path.is_file():
+        raise HTTPException(status_code=400, detail="Uploaded image not found. Upload it again.")
 
 
 def _unique_product_slug(db: Session, name: str) -> str:
@@ -247,6 +258,27 @@ def update_order_status(
     return order
 
 
+@router.post("/products/images", response_model=VendorProductImageOut, status_code=status.HTTP_201_CREATED)
+async def upload_vendor_product_image(
+    current_user: Annotated[User, VENDOR_ONLY],
+    db: Annotated[Session, Depends(get_db)],
+    image: Annotated[UploadFile, File()],
+) -> VendorProductImageOut:
+    vendor = _get_my_vendor(db, current_user)
+    try:
+        saved = await media_service.save_product_image(
+            db, vendor_id=vendor.id, upload=image
+        )
+    except media_service.MediaError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return VendorProductImageOut(
+        url=saved.url,
+        width=saved.width,
+        height=saved.height,
+        size_bytes=saved.size_bytes,
+    )
+
+
 @router.post("/products", response_model=VendorProductOut, status_code=status.HTTP_201_CREATED)
 def create_vendor_product(
     payload: VendorProductCreate,
@@ -254,6 +286,7 @@ def create_vendor_product(
     db: Annotated[Session, Depends(get_db)],
 ) -> Product:
     vendor = _get_my_vendor(db, current_user)
+    _validate_product_image_url(db, vendor, payload.image_url)
     product = Product(
         vendor_id=vendor.id,
         name=payload.name,
@@ -290,12 +323,19 @@ def update_vendor_product(
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     changes = payload.model_dump(exclude_unset=True)
+    if "image_url" in changes and changes["image_url"] != product.image_url:
+        _validate_product_image_url(db, vendor, changes["image_url"])
+    previous_image_url = product.image_url
     if "name" in changes and changes["name"] != product.name:
         product.slug = _unique_product_slug(db, changes["name"])
     for field, value in changes.items():
         setattr(product, field, value)
     db.commit()
     db.refresh(product)
+    if previous_image_url and previous_image_url != product.image_url:
+        media_service.delete_product_image(
+            db, vendor_id=vendor.id, url=previous_image_url, exclude_product_id=product.id
+        )
     return product
 
 

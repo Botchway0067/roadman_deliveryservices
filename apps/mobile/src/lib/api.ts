@@ -14,6 +14,18 @@ export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL?.trim() || fallback
   '',
 );
 
+export function resolveMediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^(https?:)?\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  if (url.startsWith('/')) {
+    const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+    return `${origin}${url}`;
+  }
+  return url;
+}
+
 export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 25_000,

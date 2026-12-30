@@ -1,6 +1,7 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { PackageOpen, Plus } from 'lucide-react-native';
 
+import { resolveMediaUrl } from '@/lib/api';
 import { hapticTap } from '@/lib/device';
 import { formatMoney } from '@/lib/format';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
@@ -20,6 +21,7 @@ export function ProductCard({
   quantity?: number;
   showVendor?: boolean;
 }) {
+  const imageUri = resolveMediaUrl(product.image_url);
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,8 +37,8 @@ export function ProductCard({
       ]}
     >
       <View style={styles.imageWrap}>
-        {product.image_url ? (
-          <Image source={{ uri: product.image_url }} style={styles.image} />
+        {imageUri ? (
+          <Image source={{ uri: imageUri }} style={styles.image} />
         ) : (
           <PackageOpen size={26} color={colors.green} strokeWidth={1.8} />
         )}

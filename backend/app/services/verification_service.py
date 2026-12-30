@@ -22,6 +22,7 @@ from app.models.rider import RiderProfile
 from app.models.user import User
 from app.models.verification import VerificationDocument
 from app.models.vendor import Vendor
+from app.services import file_security
 
 RIDER_BASE_KINDS = (
     VerificationDocumentKind.GHANA_CARD_FRONT,
@@ -80,18 +81,6 @@ def document_path(key: str) -> Path:
     except ValueError as exc:
         raise VerificationError("Invalid document reference") from exc
     return path
-
-
-def _detect_extension(content: bytes) -> tuple[str, str] | None:
-    if content.startswith(b"\xff\xd8\xff"):
-        return "jpg", "image/jpeg"
-    if content.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png", "image/png"
-    if content.startswith(b"RIFF") and content[8:12] == b"WEBP":
-        return "webp", "image/webp"
-    if content.startswith(b"%PDF"):
-        return "pdf", "application/pdf"
-    return None
 
 
 def allowed_kinds_for(user: User) -> set[str]:
@@ -181,10 +170,14 @@ async def save_document(
     content = await upload.read(settings.VERIFICATION_DOCUMENT_MAX_BYTES + 1)
     if not content or len(content) > settings.VERIFICATION_DOCUMENT_MAX_BYTES:
         raise VerificationError("Document is empty or exceeds the size limit")
-    detected = _detect_extension(content)
-    if not detected:
-        raise VerificationError("Upload a JPEG, PNG, WebP image or PDF")
-    extension, content_type = detected
+    try:
+        sanitized = file_security.sanitize_verification_document(
+            content, max_bytes=settings.VERIFICATION_DOCUMENT_MAX_BYTES
+        )
+    except file_security.UploadSecurityError as exc:
+        raise VerificationError(str(exc)) from exc
+    content = sanitized.content
+    extension, content_type = sanitized.extension, sanitized.content_type
 
     existing = db.scalar(
         select(VerificationDocument)

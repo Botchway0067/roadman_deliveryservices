@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Loader2, X } from "lucide-react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import Image from "next/image";
+import { ImagePlus, Loader2, Trash2, Upload, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/workspace";
 
@@ -18,6 +19,16 @@ export type VendorProductRecord = {
   package_size: string | null;
   is_fragile: boolean;
 };
+
+type UploadedProductImage = {
+  url: string;
+  width: number;
+  height: number;
+  size_bytes: number;
+};
+
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type Draft = {
   name: string;
@@ -72,6 +83,7 @@ export function VendorProductEditor({
 }) {
   const [draft, setDraft] = useState<Draft>(() => draftFrom(product));
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -85,6 +97,32 @@ export function VendorProductEditor({
   const update = <Field extends keyof Draft>(field: Field, value: Draft[Field]) => {
     setDraft((current) => ({ ...current, [field]: value }));
     setError(null);
+  };
+
+  const onImageSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setError("Choose a JPEG, PNG or WebP image.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError("Listing image must be 8 MB or smaller.");
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("image", file);
+      const { data } = await api.post<UploadedProductImage>("/vendor/products/images", form);
+      setDraft((current) => ({ ...current, imageUrl: data.url }));
+    } catch (uploadError) {
+      setError(errorMessage(uploadError));
+    } finally {
+      setUploading(false);
+    }
   };
 
   const validate = (): string | null => {
@@ -101,13 +139,14 @@ export function VendorProductEditor({
     }
     if (draft.packageSize.length > 24) return "Package size must be 24 characters or fewer.";
     if (draft.imageUrl.trim() && !/^(https?:\/\/|\/)/i.test(draft.imageUrl.trim())) {
-      return "Image URL must start with http://, https:// or /.";
+      return "Upload the listing image again.";
     }
     return null;
   };
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (uploading) return;
     const validationError = validate();
     if (validationError) {
       setError(validationError);
@@ -141,6 +180,8 @@ export function VendorProductEditor({
       setSaving(false);
     }
   };
+
+  const busy = saving || uploading;
 
   return (
     <div
@@ -189,10 +230,58 @@ export function VendorProductEditor({
             <span className="form-label">Description</span>
             <textarea rows={3} className="auth-input resize-none py-3" value={draft.description} onChange={(event) => update("description", event.target.value)} placeholder="What is included, preparation notes or options" />
           </label>
-          <label className="sm:col-span-2">
-            <span className="form-label">Image URL</span>
-            <input className="auth-input" value={draft.imageUrl} onChange={(event) => update("imageUrl", event.target.value)} placeholder="https://…" />
-          </label>
+          <div className="sm:col-span-2">
+            <span className="form-label">Listing photo</span>
+            <div className="flex items-center gap-4 rounded-xl border border-dashed border-[color:var(--border)] p-3">
+              <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-[color:var(--bg-soft)] text-[color:var(--text-muted)]">
+                {uploading ? (
+                  <Loader2 size={22} className="animate-spin" aria-hidden="true" />
+                ) : draft.imageUrl ? (
+                  <Image
+                    src={draft.imageUrl}
+                    alt="Listing photo preview"
+                    width={96}
+                    height={96}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ImagePlus size={24} aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    className={`table-action inline-flex items-center gap-1.5 ${busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                  >
+                    {uploading ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <Upload size={13} aria-hidden="true" />}
+                    {uploading ? "Uploading..." : draft.imageUrl ? "Replace photo" : "Upload photo"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      disabled={busy}
+                      onChange={onImageSelected}
+                    />
+                  </label>
+                  {draft.imageUrl && !uploading && (
+                    <button
+                      type="button"
+                      className="table-action inline-flex items-center gap-1 text-[color:var(--roadman-red)]"
+                      disabled={busy}
+                      onClick={() => update("imageUrl", "")}
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-[11px] leading-5 text-[color:var(--text-muted)]">
+                  JPEG, PNG or WebP up to 8 MB. Photos are checked, cleaned and resized automatically.
+                </p>
+              </div>
+            </div>
+          </div>
           <label>
             <span className="form-label">Stock quantity</span>
             <input type="number" min="0" step="1" className="auth-input" value={draft.stock} onChange={(event) => update("stock", event.target.value)} placeholder="Blank = unlimited" />
@@ -218,11 +307,11 @@ export function VendorProductEditor({
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-3">
-          <button type="button" className="role-secondary-button" onClick={onClose} disabled={saving}>
+          <button type="button" className="role-secondary-button" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="submit" className="roadman-btn-primary px-5 py-2.5 text-xs" disabled={saving}>
-            {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : product ? "Save changes" : "Add listing"}
+          <button type="submit" className="roadman-btn-primary px-5 py-2.5 text-xs" disabled={busy}>
+            {saving ? <><Loader2 size={14} className="animate-spin" /> Saving...</> : product ? "Save changes" : "Add listing"}
           </button>
         </div>
       </form>

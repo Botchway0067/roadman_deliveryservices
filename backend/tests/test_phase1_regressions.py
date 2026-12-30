@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import create_engine, func, select, text, update
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.dml import Update
@@ -68,6 +69,12 @@ from app.services import (
 )
 from app.services.delivery_eligibility_service import PackageLoad
 from test_routing import RoutingFixture
+
+
+def _image_bytes(fmt: str, size: tuple[int, int] = (32, 32), color: tuple[int, int, int] = (220, 80, 40)) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color).save(buffer, format=fmt)
+    return buffer.getvalue()
 
 
 def _make_user(db: Session, email: str, role: UserRole, *, verified: bool = True) -> User:
@@ -680,10 +687,10 @@ class DeliveryProofTests(Phase1Fixture):
         order = dispatch_service.accept_offer(self.db, rider_id=self.partner.id, offer_id=offer.id)
         other_rider, _ = self._rider("proof-other@example.com")
         self.db.commit()
-        png = b"\x89PNG\r\n\x1a\n" + b"payload"
+        png = _image_bytes("PNG")
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory).resolve()
-            with patch.object(settings, "DELIVERY_PROOF_DIR", str(root)), patch.object(settings, "DELIVERY_PROOF_MAX_BYTES", 32):
+            with patch.object(settings, "DELIVERY_PROOF_DIR", str(root)), patch.object(settings, "DELIVERY_PROOF_MAX_BYTES", 4096):
                 with self.assertRaises(delivery_operation_service.DeliveryOperationError):
                     self._upload(order, other_rider.id, png)
                 order.status = OrderStatus.READY
@@ -692,7 +699,13 @@ class DeliveryProofTests(Phase1Fixture):
                     self._upload(order, self.partner.id, png)
                 order.status = OrderStatus.RIDER_ASSIGNED
                 self.db.commit()
-                for invalid in (b"", b"not-an-image", png + b"x" * 33):
+                for invalid in (
+                    b"",
+                    b"not-an-image",
+                    b"\x89PNG\r\n\x1a\n" + b"payload",
+                    b"<html><script>alert(1)</script></html>",
+                    png + b"x" * 5000,
+                ):
                     with self.subTest(size=len(invalid)):
                         with self.assertRaises(delivery_operation_service.DeliveryOperationError):
                             self._upload(order, self.partner.id, invalid)
@@ -700,18 +713,18 @@ class DeliveryProofTests(Phase1Fixture):
                 self.assertEqual(list(root.rglob("*")), [])
 
                 previous_path = None
-                for content, extension in (
-                    (b"\xff\xd8\xff" + b"jpeg-data", "jpg"),
-                    (png, "png"),
-                    (b"RIFF\x04\x00\x00\x00WEBP" + b"data", "webp"),
-                    (b"\x89PNG\r\n\x1a\n" + b"x" * 24, "png"),
-                ):
+                for fmt, extension in (("JPEG", "jpg"), ("PNG", "png"), ("WEBP", "webp")):
+                    content = _image_bytes(fmt)
                     order = self._upload(order, self.partner.id, content, filename="../../customer-name.jpg")
                     path = delivery_operation_service.proof_path(order.delivery_proof_key)
                     self.assertTrue(path.is_relative_to(root))
                     self.assertTrue(path.parent.is_relative_to(root / str(order.id)))
                     self.assertEqual(path.suffix, f".{extension}")
-                    self.assertEqual(path.read_bytes(), content)
+                    stored = path.read_bytes()
+                    with Image.open(io.BytesIO(stored)) as decoded:
+                        self.assertEqual(decoded.format, fmt)
+                        self.assertEqual(decoded.size, (32, 32))
+                    self.assertLessEqual(len(stored), 4096)
                     self.assertNotIn("customer-name", order.delivery_proof_key)
                     self.assertEqual(order.delivery_proof_uploaded_by_id, self.partner.id)
                     self.assertIsNotNone(order.delivery_proof_uploaded_at)
@@ -722,7 +735,7 @@ class DeliveryProofTests(Phase1Fixture):
 
                 with patch.object(self.db, "commit", side_effect=RuntimeError("forced commit failure")):
                     with self.assertRaisesRegex(RuntimeError, "forced commit failure"):
-                        self._upload(order, self.partner.id, b"\xff\xd8\xff" + b"replacement")
+                        self._upload(order, self.partner.id, _image_bytes("JPEG", color=(10, 10, 10)))
                 self.db.rollback()
                 self.db.refresh(order)
                 self.assertEqual(order.delivery_proof_key, previous_path.relative_to(root).as_posix())
@@ -811,7 +824,7 @@ class OfferPrivacyAndProofApiTests(Phase1ApiFixture):
         other_rider, _ = self._rider("proof-rider@example.com")
         admin = self._user("proof-admin@example.com", UserRole.ADMIN)
         self.db.commit()
-        content = b"\x89PNG\r\n\x1a\n" + b"proof"
+        content = _image_bytes("PNG")
         with tempfile.TemporaryDirectory() as temporary_directory:
             with patch.object(settings, "DELIVERY_PROOF_DIR", temporary_directory):
                 self._upload(order, self.partner.id, content, filename="proof.png")
@@ -819,7 +832,8 @@ class OfferPrivacyAndProofApiTests(Phase1ApiFixture):
                 for user in (self.customer, self.partner, admin):
                     response = self.client.get(url, headers=self._headers(user))
                     self.assertEqual(response.status_code, 200, response.text)
-                    self.assertEqual(response.content, content)
+                    with Image.open(io.BytesIO(response.content)) as decoded:
+                        self.assertEqual(decoded.format, "PNG")
                     self.assertEqual(response.headers["content-type"], "image/png")
                 for user in (other_customer, other_rider, self.owner_a):
                     self.assertEqual(self.client.get(url, headers=self._headers(user)).status_code, 404)

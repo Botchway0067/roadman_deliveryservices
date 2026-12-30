@@ -1,10 +1,11 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin, auth, delivery, health, notifications, order_requests, orders, payments, products, rider, vendor, verification
+from app.api.v1 import admin, auth, delivery, health, media, notifications, order_requests, orders, payments, products, rider, vendor, verification
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
+api_router.include_router(media.router)
 api_router.include_router(products.router)
 api_router.include_router(delivery.router)
 api_router.include_router(orders.router)
