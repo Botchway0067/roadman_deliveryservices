@@ -67,7 +67,7 @@ export default async function HomePage() {
           </div>
         </div>
         <div className="home-hero-visual">
-          <img src="/images/marketplace/hero-rider.webp" alt="Delivery rider with a thermal backpack and a bag of local groceries in an Accra neighborhood" fetchPriority="high" width={1200} height={900} />
+          <img src="/images/marketplace/hero-rider.webp" alt="Delivery rider with a thermal backpack and a bag of local groceries in an Accra neighborhood" width={1200} height={900} />
           <div className="hero-float-card hero-float-one">
             <span className="hero-float-icon"><Bike size={18} /></span>
             <span><strong>Rider on the way</strong><small>Live GPS · ETA updates</small></span>

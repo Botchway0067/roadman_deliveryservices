@@ -631,5 +631,41 @@ class ApiRoutingTests(RoutingFixture):
         )
 
 
+    def test_removed_vendor_product_disappears_from_vendor_and_public_catalogs(self) -> None:
+        listing = self.client.get(
+            "/api/v1/vendor/products", headers=self._headers(self.owner_a)
+        )
+        self.assertEqual(listing.status_code, 200, listing.text)
+        self.assertIn(str(self.product_a.id), {item["id"] for item in listing.json()})
+        public_before = self.client.get("/api/v1/products")
+        self.assertEqual(public_before.status_code, 200, public_before.text)
+        self.assertIn(str(self.product_a.id), {item["id"] for item in public_before.json()})
+
+        removed = self.client.delete(
+            f"/api/v1/vendor/products/{self.product_a.id}",
+            headers=self._headers(self.owner_a),
+        )
+        self.assertEqual(removed.status_code, 204, removed.text)
+
+        listing_after = self.client.get(
+            "/api/v1/vendor/products", headers=self._headers(self.owner_a)
+        )
+        self.assertEqual(listing_after.status_code, 200, listing_after.text)
+        self.assertNotIn(str(self.product_a.id), {item["id"] for item in listing_after.json()})
+        public_after = self.client.get("/api/v1/products")
+        self.assertEqual(public_after.status_code, 200, public_after.text)
+        self.assertNotIn(str(self.product_a.id), {item["id"] for item in public_after.json()})
+        self.assertEqual(
+            self.client.get(f"/api/v1/products/{self.product_a.id}").status_code,
+            404,
+        )
+
+        self.db.expire_all()
+        stored = self.db.get(Product, self.product_a.id)
+        self.assertIsNotNone(stored)
+        self.assertFalse(stored.is_active)
+        self.assertFalse(stored.is_available)
+
+
 if __name__ == "__main__":
     unittest.main()

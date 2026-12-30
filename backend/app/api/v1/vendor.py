@@ -167,7 +167,7 @@ def list_vendor_products(
     vendor = _get_my_vendor(db, current_user)
     stmt = (
         select(Product)
-        .where(Product.vendor_id == vendor.id)
+        .where(Product.vendor_id == vendor.id, Product.is_active.is_(True))
         .order_by(Product.created_at.desc(), Product.id)
     )
     return list(db.scalars(stmt).all())
