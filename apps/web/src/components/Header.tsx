@@ -29,7 +29,7 @@ export function Header() {
   return (
     <header className={`customer-header${scrolled ? " is-scrolled" : ""}`}>
       <div className="customer-header-inner">
-        <Link href="/" className="customer-brand" aria-label="RoadMan Delivery home">
+        <Link href="/" prefetch={false} className="customer-brand" aria-label="RoadMan Delivery home">
           <span className="customer-brand-mark"><BrandMark /></span>
           <span><strong>RoadMan</strong><small>Delivery</small></span>
         </Link>

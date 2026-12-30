@@ -107,7 +107,7 @@ export function RegisterForm({ initialRole }: { initialRole: SignupRole }) {
     <main className="auth-layout">
       <div className="auth-wrap auth-wrap-register">
         <section className="auth-story" aria-label="About RoadMan">
-          <Link href="/" className="auth-brand">
+          <Link href="/" prefetch={false} className="auth-brand">
             <span className="customer-brand-mark"><BrandMark /></span>
             <span><strong>RoadMan</strong><small>Local delivery</small></span>
           </Link>
@@ -125,7 +125,7 @@ export function RegisterForm({ initialRole }: { initialRole: SignupRole }) {
         </section>
 
         <section className="auth-form-panel" aria-labelledby="register-title">
-          <Link href="/" className="auth-brand auth-mobile-brand">
+          <Link href="/" prefetch={false} className="auth-brand auth-mobile-brand">
             <span className="customer-brand-mark"><BrandMark /></span>
             <span><strong>RoadMan</strong><small>Local delivery</small></span>
           </Link>

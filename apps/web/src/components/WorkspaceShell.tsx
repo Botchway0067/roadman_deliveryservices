@@ -159,7 +159,7 @@ function WorkspaceShellContent({ role, children }: { role: WorkspaceRole; childr
         </nav>
 
         <div className="workspace-sidebar-footer">
-          <Link href="/"><ShoppingBag size={18} /> View storefront</Link>
+          <Link href="/" prefetch={false}><ShoppingBag size={18} /> View storefront</Link>
           <button type="button" onClick={logout}><LogOut size={18} /> Log out</button>
         </div>
       </aside>

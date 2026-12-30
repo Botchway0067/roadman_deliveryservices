@@ -34,7 +34,7 @@ function AccountContent() {
 
   return (
     <section className="customer-page max-w-2xl mx-auto">
-      <Link href="/" className="home-text-link mb-6"><ArrowLeft size={15} /> Back to home</Link>
+      <Link href="/" prefetch={false} className="home-text-link mb-6"><ArrowLeft size={15} /> Back to home</Link>
       <div className="roadman-card p-6 sm:p-8">
         <span className="home-kicker">Customer account</span>
         <h1 className="text-3xl font-extrabold tracking-tight mt-2 mb-7">Your account</h1>

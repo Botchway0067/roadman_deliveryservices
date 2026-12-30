@@ -54,7 +54,7 @@ export default function MarketplaceCatalog({ initialProducts, initialCategory }:
   return (
     <CustomerShell>
       <section className="catalog-page">
-        <Link href="/" className="home-text-link mb-6"><ArrowLeft size={14} /> Back home</Link>
+        <Link href="/" prefetch={false} className="home-text-link mb-6"><ArrowLeft size={14} /> Back home</Link>
         <div className="catalog-heading">
           <div>
             <span className="home-kicker">RoadMan marketplace · Accra, Ghana</span>

@@ -18,7 +18,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
       <footer className="customer-footer">
         <div className="footer-main">
           <div className="footer-brand">
-            <Link href="/" className="customer-brand">
+            <Link href="/" prefetch={false} className="customer-brand">
               <span className="customer-brand-mark"><BrandMark /></span>
               <span><strong>RoadMan</strong><small>Delivery</small></span>
             </Link>

@@ -103,7 +103,7 @@ export default function PrivacyPage() {
         <div className="mt-8 flex flex-wrap gap-4 text-sm font-bold">
           <Link href="/terms" className="home-text-link">Terms of Service</Link>
           <Link href="/help" className="home-text-link">Help Centre</Link>
-          <Link href="/" className="home-text-link"><ArrowLeft size={14} /> Back to RoadMan</Link>
+          <Link href="/" prefetch={false} className="home-text-link"><ArrowLeft size={14} /> Back to RoadMan</Link>
         </div>
       </section>
     </CustomerShell>
