@@ -1,5 +1,6 @@
 import asyncio
 import io
+import json
 import struct
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ import zlib
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 from fastapi.testclient import TestClient
 from PIL import Image
 from pypdf import PdfWriter
@@ -133,6 +135,7 @@ class MediaApiTests(RoutingFixture):
             patch.object(settings, "VENDOR_MEDIA_DIR", str(self.media_root)),
             patch.object(settings, "VENDOR_MEDIA_MAX_BYTES", 200_000),
             patch.object(settings, "VENDOR_MEDIA_QUOTA_BYTES", 50_000_000),
+            patch.object(settings, "SUPABASE_SERVICE_ROLE_KEY", ""),
         ]
         for patcher in self.patchers:
             patcher.start()
@@ -253,6 +256,105 @@ class MediaApiTests(RoutingFixture):
         self.assertEqual(self.client.post("/api/v1/vendor/products/images").status_code, 401)
         self.assertEqual(self._upload(self.customer, _image_bytes("PNG")).status_code, 403)
         self.assertEqual(self._upload(self.partner, _image_bytes("PNG")).status_code, 403)
+
+    def test_vendor_uploads_use_supabase_bucket_when_configured(self) -> None:
+        objects: dict[str, bytes] = {}
+        requests: list[tuple[str, str]] = []
+        bucket_prefix = "/storage/v1/object/RoadMan%20Delivery/"
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            raw = request.url.raw_path.decode()
+            requests.append((request.method, raw))
+            self.assertEqual(request.headers.get("authorization"), "Bearer test-service-key")
+            self.assertEqual(request.headers.get("apikey"), "test-service-key")
+            if request.method == "POST" and "/storage/v1/object/list/" in raw:
+                entries = [
+                    {"name": key.rsplit("/", 1)[-1], "metadata": {"size": len(body)}}
+                    for key, body in objects.items()
+                    if key.startswith(f"products/{self.vendor_a.id}/")
+                ]
+                return httpx.Response(200, json=entries)
+            if request.method == "POST" and bucket_prefix in raw:
+                key = raw.split(bucket_prefix, 1)[1]
+                self.assertEqual(request.headers.get("content-type"), "image/webp")
+                self.assertEqual(request.headers.get("x-upsert"), "false")
+                objects[key] = request.content
+                return httpx.Response(200, json={"Key": f"RoadMan Delivery/{key}", "Id": "id"})
+            if request.method == "GET" and bucket_prefix in raw:
+                key = raw.split(bucket_prefix, 1)[1]
+                if key in objects:
+                    return httpx.Response(200, content=objects[key])
+                return httpx.Response(404, json={"message": "not found"})
+            if request.method == "HEAD" and bucket_prefix in raw:
+                key = raw.split(bucket_prefix, 1)[1]
+                if key in objects:
+                    return httpx.Response(200, headers={"content-length": str(len(objects[key]))})
+                return httpx.Response(404)
+            if request.method == "DELETE" and raw.endswith("/storage/v1/object/RoadMan%20Delivery"):
+                payload = request.read().decode()
+                self.assertIn(f'"prefixes":["products/{self.vendor_a.id}/', payload.replace(" ", ""))
+                for prefix in json.loads(payload)["prefixes"]:
+                    objects.pop(prefix, None)
+                return httpx.Response(200, json=[])
+            return httpx.Response(500, json={"message": "unexpected"})
+
+        def sync_client() -> httpx.Client:
+            return httpx.Client(transport=httpx.MockTransport(handler))
+
+        def async_client() -> httpx.AsyncClient:
+            return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+        with (
+            patch.object(settings, "SUPABASE_URL", "https://example.supabase.co/storage/v1"),
+            patch.object(settings, "SUPABASE_SERVICE_ROLE_KEY", "test-service-key"),
+            patch.object(settings, "SUPABASE_STORAGE_BUCKET", "RoadMan Delivery"),
+            patch.object(media_service, "_storage_client", sync_client),
+            patch.object(media_service, "_storage_async_client", async_client),
+        ):
+            response = self._upload(self.owner_a, _image_bytes("JPEG"))
+            self.assertEqual(response.status_code, 201, response.text)
+            url = response.json()["url"]
+            filename = url.rsplit("/", 1)[-1]
+            key = f"products/{self.vendor_a.id}/{filename}"
+            self.assertIn(key, objects)
+            self.assertTrue(objects[key].startswith(b"RIFF"))
+            self.assertFalse((self.media_root / str(self.vendor_a.id) / filename).exists())
+
+            served = self.client.get(url)
+            self.assertEqual(served.status_code, 200, served.text)
+            self.assertEqual(served.headers["content-type"], "image/webp")
+            self.assertEqual(served.headers["x-content-type-options"], "nosniff")
+            self.assertIn("immutable", served.headers["cache-control"])
+            self.assertEqual(served.headers["content-security-policy"], "default-src 'none'")
+            self.assertTrue(served.content.startswith(b"RIFF"))
+
+            created = self.client.post(
+                "/api/v1/vendor/products",
+                headers=self._headers(self.owner_a),
+                json={"name": "Cloud dish", "price_pesewas": 3200, "image_url": url},
+            )
+            self.assertEqual(created.status_code, 201, created.text)
+            product_id = created.json()["id"]
+            replacement = self._upload(
+                self.owner_a, _image_bytes("WEBP", color=(12, 120, 200)), filename="new.webp", content_type="image/webp"
+            )
+            self.assertEqual(replacement.status_code, 201, replacement.text)
+            replacement_url = replacement.json()["url"]
+            replaced_key = f"products/{self.vendor_a.id}/{replacement_url.rsplit('/', 1)[-1]}"
+            updated = self.client.patch(
+                f"/api/v1/vendor/products/{product_id}",
+                headers=self._headers(self.owner_a),
+                json={"image_url": replacement_url},
+            )
+            self.assertEqual(updated.status_code, 200, updated.text)
+            self.assertNotIn(key, objects)
+            self.assertIn(replaced_key, objects)
+
+            missing = self.client.get(
+                f"/api/v1/media/products/{self.vendor_a.id}/{'a' * 32}.webp"
+            )
+            self.assertEqual(missing.status_code, 404, missing.text)
+            self.assertTrue(any(method == "DELETE" for method, _ in requests))
 
     def test_spoofed_or_malicious_uploads_are_rejected_or_reencoded(self) -> None:
         for filename, content_type, content in (

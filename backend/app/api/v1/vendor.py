@@ -55,8 +55,8 @@ def _validate_product_image_url(db: Session, vendor: Vendor, raw: str | None) ->
         return
     if not media_service.is_vendor_product_image_url(raw, vendor.id):
         raise HTTPException(status_code=400, detail="Use the image uploader to add listing photos")
-    path = media_service.managed_product_image_file(raw, vendor.id)
-    if path is None or not path.is_file():
+    filename = raw.rsplit("/", 1)[-1]
+    if not media_service.product_image_exists(vendor.id, filename):
         raise HTTPException(status_code=400, detail="Uploaded image not found. Upload it again.")
 
 

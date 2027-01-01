@@ -7,7 +7,6 @@ export const api = axios.create({
     process.env.NODE_ENV === "development"
       ? "/api/v1"
       : process.env.NEXT_PUBLIC_API_URL ?? "/api/v1",
-  headers: { "Content-Type": "application/json" },
 });
 
 // Attach JWT from cookie on every request

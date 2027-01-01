@@ -59,12 +59,18 @@ class Settings(BaseSettings):
     VERIFICATION_DOCUMENT_MAX_BYTES: int = 8_388_608
 
     # Public vendor listing photos. Files are re-encoded server-side before
-    # storage and served through the read-only /media route.
+    # storage and served through the read-only /media route. When Supabase
+    # Storage credentials are configured, WebP files are stored in the bucket
+    # instead of the local disk; local disk remains the fallback for dev/tests.
     VENDOR_MEDIA_DIR: str = "./private_vendor_media"
     VENDOR_MEDIA_MAX_BYTES: int = 8_388_608
     VENDOR_MEDIA_MAX_DIMENSION: int = 2048
     VENDOR_MEDIA_IMAGE_QUALITY: int = 85
     VENDOR_MEDIA_QUOTA_BYTES: int = 52_428_800
+    SUPABASE_URL: str = "https://yzncoeohbcwoudhdpzcl.supabase.co"
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "RoadMan Delivery"
+    SUPABASE_STORAGE_TIMEOUT_SECONDS: float = 30.0
     PHONE_OTP_TTL_SECONDS: int = 600
     PHONE_OTP_RESEND_SECONDS: int = 60
     PHONE_OTP_MAX_ATTEMPTS: int = 5
@@ -100,6 +106,14 @@ class Settings(BaseSettings):
     @property
     def push_notifications_enabled(self) -> bool:
         return bool(self.PUSH_NOTIFICATIONS_ENABLED)
+
+    @property
+    def supabase_storage_enabled(self) -> bool:
+        return bool(
+            self.SUPABASE_URL.strip()
+            and self.SUPABASE_SERVICE_ROLE_KEY.strip()
+            and self.SUPABASE_STORAGE_BUCKET.strip()
+        )
 
     @property
     def hubtel_payments_enabled(self) -> bool:

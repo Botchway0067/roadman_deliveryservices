@@ -39,6 +39,12 @@ envVarGroups:
         sync: false
       - key: PAYMENT_CALLBACK_BASE_URL
         sync: false
+      - key: SUPABASE_URL
+        value: https://yzncoeohbcwoudhdpzcl.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: RoadMan Delivery
 
 services:
   - type: web
